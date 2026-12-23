@@ -9,6 +9,7 @@ A new, stand-alone game: an endless 3D run up a New York avenue at dusk, leading
 
 ## Work on it
     ./build.sh                       # bundles into dist/ (esbuild)
+    ./build.sh text                  # the same, for hosts that only serve text (the preview page)
     python3 -m http.server 8791      # then open localhost:8791/dist/index.html
     node --test test/rules.test.mjs  # the rules, without graphics
     node test/balance.mjs            # how long four skill levels last
