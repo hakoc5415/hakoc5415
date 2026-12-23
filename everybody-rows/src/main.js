@@ -6,12 +6,12 @@ import { City, BLOCK, GAP, timesSquare } from './city.js';
 import { Decals, Sparks } from './fx.js';
 import { Row, BIG, isShip } from './row.js';
 import { Career, EXTRA } from './goals.js';
-import { Sound } from './sound.js';
+import { Sound, guard } from './sound.js';
 import { UI } from './ui.js';
 
 const BASE = 'assets/', KINDS = ['lars', 'ingrid', 'bjorn'], HOOK = /[?&]test/.test(location.search), TEST = HOOK && !/test=live/.test(location.search);
 const rnd = (a) => { const x = Math.sin(a * 91.7 + 47.3) * 43758.5453; return x - Math.floor(x); }, lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
-const canvas = document.getElementById('view'), career = new Career(safeStore()), sound = new Sound(BASE), ui = new UI(career);
+const canvas = document.getElementById('view'), career = new Career(safeStore()), sound = guard(new Sound(BASE)), ui = new UI(career);
 function safeStore() { try { localStorage.getItem('x'); return localStorage; } catch { return { getItem: () => null, setItem() {} }; } }
 
 const pools = []; let renderer, scene, cam, fans, props, city, decals, sparks, hero, folk, P = {}, ready = false;
@@ -54,9 +54,11 @@ function drumPhase() { let a = -9, b = 1e9; const T = run.t; for (const h of dru
 // ---------- modes
 function fresh() { shipK = 0; bigT = -9; dark = flash = kick = shake = 0; traffic.clear(); drumHits.length = 0; arm.L = arm.R = { at: -9, len: 0, miss: false }; }
 function toMenu() { mode = 'menu'; sound.silence(.6); fresh(); run = new Row(7, { crew: 40 }); run.auto = true; seat(48); S = 20; warmth = .7; synced = false; ui.menu(); }
-function start() { sound.unlock(); sound.silence(.1); fresh(); const lead = career.d.lead; run = new Row((Math.random() * 1e9) | 0, { crew: EXTRA[lead], bias: career.d.bias || 0 }); seat(run.crew); mode = 'run'; overT = 0; S = 6; warmth = 0; synced = false; sound.begin(0); sound.tone(110, 1.2, .16, 'sawtooth', 110.5); sound.tone(164.8, 1.1, .12, 'sawtooth', 165, .12); ui.play(run, career.d.runs < 2); sound.wave(run.waves[0]); }
+function start() { sound.unlock(); sound.silence(.1); fresh(); const lead = career.d.lead; run = new Row((Math.random() * 1e9) | 0, { crew: EXTRA[lead], bias: career.d.bias || 0 }); seat(run.crew); mode = 'run'; overT = 0; S = 6; warmth = 0; synced = false; play(); sound.tone(110, 1.2, .16, 'sawtooth', 110.5); sound.tone(164.8, 1.1, .12, 'sawtooth', 165, .12); ui.play(run, career.d.runs < 2); }
 function over() { mode = 'over'; overT = 0; const r = career.finish(run); sound.silence(.5); sound.miss(); setTimeout(() => { if (mode !== 'over') return; ui.over(run, r, { canRevive: run.revived === 0 && career.d.coins >= 100 }); if (r.record) { sound.good(); confetti(80); } }, TEST ? 30 : 1100); }
-function revive() { if (!run || career.d.coins < 100) return; career.d.coins -= 100; career.save(); run.revive(); mode = 'run'; sound.begin(run.t); synced = false; const w = run.wave; sound.wave({ ...w, booms: w.booms.filter((x) => x.t > run.t) }); sound.wave(run.waves[run.k + 1]); ui.play(run, false); }
+function revive() { if (!run || career.d.coins < 100) return; career.d.coins -= 100; career.save(); run.revive(); mode = 'run'; synced = false; play(); ui.play(run, false); }
+// lay the music under the game from this moment on; also used when a phone's sound wakes up late
+function play() { sound.silence(.04); sound.begin(run.t); for (const w of [run.waves[run.k], run.waves[run.k + 1]]) if (w && w.end > run.t) sound.wave({ ...w, booms: w.booms.filter((x) => x.t > run.t) }); }
 function pause(on) { if (on && mode === 'run') { mode = 'pause'; sound.ctx?.suspend(); ui.pause(true); } else if (!on && mode === 'pause') { mode = 'run'; sound.ctx?.resume(); ui.pause(false); stamp = performance.now(); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 
@@ -167,7 +169,7 @@ function frame(now) {
 function tick(dt) {
   stamp = performance.now(); if (mode !== 'pause') t += dt;
   if (mode === 'run' || mode === 'menu') {
-    let d = dt; if (mode === 'run' && !TEST && sound.running) { const err = sound.now - (run.t + dt); if (!synced || Math.abs(err) > .07) { d = Math.max(0, dt + err); synced = true; } else d = Math.max(0, dt + err * .12); }   // the sound card leads, the picture follows
+    let d = dt; if (mode === 'run') sound.watch(dt); if (mode === 'run' && !TEST && sound.running) { let err = sound.now - (run.t + dt); if (!(Math.abs(err) < .35)) { play(); err = 0; } if (!synced || Math.abs(err) > .07) { d = Math.max(0, dt + err); synced = true; } else d = Math.max(0, dt + err * .12); }   // the sound card leads, the picture follows
     const was = run.s; run.slack = mode === 'run' && !TEST ? Math.min(.3, d + sound.latency) : 0; run.step(Math.min(d, .5)); if (run.auto) { for (const n of run.next(2)) if (run.t >= n.t) run.press(run.t, n.type === 'R' ? 'R' : 'L'); if (run.k > 1) toLoop(); } S += run.s - was; drain(); if (mode === 'run') { for (const g of career.check(run)) { sound.good(); ui.goal(g); } ui.hud(run, run.t - seen()); }
   } else if (mode === 'over') { overT += dt; run.v *= Math.exp(-dt); S += run.v * dt; }
   picture(mode === 'pause' ? 0 : dt);
