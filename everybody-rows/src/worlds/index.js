@@ -1,0 +1,10 @@
+import { Voyage } from './voyage.js';
+import { Mall } from './mall.js';
+import { King } from './king.js';
+import { Storting } from './storting.js';
+import { Square } from './square.js';
+import { Stadium } from './stadium.js';
+import { North } from './aurora.js';
+import { Parade } from './parade.js';
+import { Valhalla } from './valhalla.js';
+export const WORLDS = { voyage: () => Voyage.load(), mall: () => Mall.load(), king: () => King.load(), storting: () => Storting.load(), square: () => Square.load(), stadium: () => Stadium.load(), aurora: () => North.load(), parade: () => Parade.load(), valhalla: () => Valhalla.load() };

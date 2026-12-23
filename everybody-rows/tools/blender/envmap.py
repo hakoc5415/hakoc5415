@@ -1,0 +1,4 @@
+"""a photographed surrounding -> small reflection picture (sqrt coded). python envmap.py file.exr out.webp max gain [turn]"""
+import bpy, numpy as np, cv2, sys
+f, out, M, gain = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]); turn = float(sys.argv[5]) if len(sys.argv) > 5 else 0
+im = bpy.data.images.load(f); w, h = im.size; a = np.zeros(w * h * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(h, w, 4)[::-1, :, :3]; print(w, h, 'mean', a.mean((0, 1)).round(3), 'max', a.max()); a = cv2.resize(a, (512, 256), interpolation=cv2.INTER_AREA) * gain; a = np.roll(a, int(turn / 360 * 512), 1); r = np.random.default_rng(1); e = np.sqrt(np.clip(a / M, 0, 1)) * 255 + r.random((256, 512, 1)) - .5; cv2.imwrite('/home/user/hakoc5415/everybody-rows/assets/' + out, np.clip(e, 0, 255).round().astype(np.uint8)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 93])

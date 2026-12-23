@@ -1,0 +1,27 @@
+// Cloth in the wind: flags on poles, flags in hands, banners. The cloth is a net that ripples from the pole outwards.
+import * as THREE from 'three';
+import { LIGHT, ENV_GLSL, DECK_GLSL } from './light.js';
+const vert = /* glsl */`precision highp float; in vec3 position; in vec4 iA, iB, iC; uniform mat4 viewMatrix, projectionMatrix; uniform float uTime, uGust; ${DECK_GLSL} out vec2 vU; out vec3 vN, vW; flat out float vK;
+// iA place and heading, iB length, height, phase, kind, iC droop, stiffness, deck
+vec3 at(vec2 u) { float x = u.x, a = uTime * (5.5 + iB.z) + iB.z * 40., amp = x * iC.y * uGust; float w = sin(x * 7.5 - a + u.y * 1.4) * .115 + sin(x * 13.7 - a * 1.63 + u.y * 3.1 + iB.z * 9.) * .045 + sin(x * 3.1 - a * .55) * .10; return vec3(x * iB.x * (1. - .10 * uGust) * cos(iC.x * x * .6), u.y * iB.y - x * x * iC.x * iB.x * .75 + cos(x * 6. - a) * .02 * x, w * amp * iB.x); }
+void main() { vec2 u = position.xy; vec3 p = at(u), dx = at(u + vec2(.03, 0.)) - p, dy = at(u + vec2(0., .05)) - p; float c = cos(iA.w), s = sin(iA.w); mat3 r = mat3(c, 0., -s, 0., 1., 0., s, 0., c); mat4 D = deckOf(iC.z * 10.); vN = mat3(D) * r * normalize(cross(dx, dy)); vec4 w = D * vec4(r * p + iA.xyz, 1.); vW = w.xyz; vU = vec2(u.x, 1. - u.y); vK = iB.w; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const frag = /* glsl */`precision highp float; precision highp sampler2D; in vec2 vU; in vec3 vN, vW; flat in float vK; out vec4 outColor; uniform sampler2D uFlag; uniform vec3 cameraPosition; ${ENV_GLSL}
+void main() { vec3 a = pow(texture(uFlag, vec2((vU.x + floor(mod(vK, 2.))) * .5, (vU.y + floor(vK * .5)) * .25)).rgb, vec3(2.2)); vec3 n = normalize(vN), v = normalize(cameraPosition - vW); if (dot(n, v) < 0.) n = -n; float nl = dot(n, uSunDir); vec3 c = a * (uSun * (max(nl, 0.) + max(-nl, 0.) * .45) * .50 + (mix(uGround, uSky, n.y * .5 + .5) + uFill * .45) * .60); outColor = vec4(film(haze(c, vW)), 1.); }`;
+export const FLAG = { norway: 0, usa: 1, red: 2, pennant: 3, white: 4, blue: 5, stripes: 6, ro: 7 };
+function sheet() {   // drawn, not photographed
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d'), W = 512, H = 256, cell = (i, f) => { g.save(); g.beginPath(); g.translate((i % 2) * W, (i >> 1) * H); g.rect(0, 0, W, H); g.clip(); f(); g.restore(); }, R = '#ba0c2f', B = '#00205b', w = '#f7f5f0', r = (q, x, y, a, b) => { g.fillStyle = q; g.fillRect(x, y, a, b); };
+  const cross = () => { r(R, 0, 0, W, H); const u = W / 22, v = H / 16; r(w, 6 * u, 0, 4 * u, H); r(w, 0, 6 * v, W, 4 * v); r(B, 7 * u, 0, 2 * u, H); r(B, 0, 7 * v, W, 2 * v); }; cell(0, cross);
+  cell(1, () => { for (let i = 0; i < 13; i++) r(i % 2 ? w : '#b22234', 0, i * H / 13, W, H / 13 + 1); r('#3c3b6e', 0, 0, W * .4, H * 7 / 13); g.fillStyle = w; for (let y = 0; y < 9; y++) for (let x = 0; x < (y % 2 ? 5 : 6); x++) { const X = W * .4 / 12 * (1 + x * 2 + (y % 2)), Y = H * 7 / 130 * (1 + y); g.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, q = k % 2 ? 2.7 : 6.6; g.lineTo(X + q * Math.cos(a), Y + q * Math.sin(a)); } g.fill(); } });
+  cell(2, () => r(R, 0, 0, W, H)); cell(3, () => { cross(); }); cell(4, () => r(w, 0, 0, W, H)); cell(5, () => r(B, 0, 0, W, H)); cell(6, () => { for (let i = 0; i < 8; i++) r(i % 2 ? w : R, i * W / 8, 0, W / 8 + 1, H); }); cell(7, () => { r(R, 0, 0, W, H); g.fillStyle = w; g.font = '900 210px Archivo, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('RO!', W / 2, H / 2 + 12); });
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t;
+}
+let shared; export class Flags {
+  constructor(max = 40, fine = 22) {
+    const g = new THREE.InstancedBufferGeometry(), nx = fine, ny = Math.max(3, fine >> 1), p = [], ix = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) p.push(i / nx, j / ny, 0); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; ix.push(a, a + 1, a + nx + 2, a, a + nx + 2, a + nx + 1); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); this.at = {}; for (const k of ['iA', 'iB', 'iC']) { this.at[k] = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.at[k].setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, this.at[k]); }
+    this.g = g; this.max = max; this.n = 0; this.time = { value: 0 }; this.gust = { value: 1 }; this.name = 'flags'; this.mesh = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag, side: THREE.DoubleSide, uniforms: { ...LIGHT, uFlag: { value: shared ??= sheet() }, uTime: this.time, uGust: this.gust } })); this.mesh.frustumCulled = false;
+  }
+  begin() { this.n = 0; }
+  // the lower corner at the pole, the way it blows, its length; height follows
+  put(x, y, z, yaw, len = 2, kind = 0, phase = 0, droop = .12, ripple = 1, deck = 0, high = .727) { if (this.n >= this.max) { this.lost = (this.lost || 0) + 1; return; } const i = this.n++ * 4; this.at.iA.array.set([x, y, z, yaw], i); this.at.iB.array.set([len, len * high, phase, kind], i); this.at.iC.array.set([droop, ripple, deck, 0], i); }
+  end() { this.g.instanceCount = this.n; this.mesh.visible = this.n > 0; if (this.n) for (const k in this.at) { this.at[k].clearUpdateRanges(); this.at[k].addUpdateRange(0, this.n * 4); this.at[k].needsUpdate = true; } }
+}

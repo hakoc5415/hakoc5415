@@ -1,17 +1,18 @@
 // Vehicles, obstacles, street furniture, pickups and the longship.
 // No textures: colour, finish and contact shading are stored in every corner point.
 import * as THREE from 'three';
-import { LIGHT, ENV_GLSL, bin } from './light.js';
+import { LIGHT, ENV_GLSL, DECK_GLSL, bin } from './light.js';
 
 const vert = /* glsl */`
 precision highp float;
 in vec3 pos; in vec4 nor, col, fin; in vec4 iPos, iMod, iTint;   // iMod: pitch, roll, scale, glow
 uniform mat4 viewMatrix, projectionMatrix;
+${DECK_GLSL}
 out vec3 vW, vN, vC; out vec4 vF; out float vAo, vGlow; out vec3 vL;
 void main() {
   float a = iMod.x, b = iMod.y, y = iPos.w; float ca = cos(a), sa = sin(a), cb = cos(b), sb = sin(b), cy = cos(y), sy = sin(y);
   mat3 r = mat3(cy, 0., -sy, 0., 1., 0., sy, 0., cy) * mat3(1., 0., 0., 0., ca, sa, 0., -sa, ca) * mat3(cb, sb, 0., -sb, cb, 0., 0., 0., 1.);
-  vec3 w = r * (pos * iMod.z) + iPos.xyz; vW = w; vN = r * nor.xyz; vL = pos;
+  mat4 D = deckOf(iMod.z); vec3 w = (D * vec4(r * (pos * sizeOf(iMod.z)) + iPos.xyz, 1.)).xyz; vW = w; vN = mat3(D) * r * nor.xyz; vL = pos;
   vec3 c = pow(col.rgb, vec3(2.2)); vC = mix(c, c * iTint.rgb, step(.25, fin.w) * iTint.a); vF = fin; vAo = col.a; vGlow = iMod.w;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
 }`;

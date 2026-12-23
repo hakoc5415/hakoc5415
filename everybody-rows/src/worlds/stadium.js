@@ -1,0 +1,64 @@
+// Chapter 6. The stand is one long ship. Quarter-final, semi-final, final: while everybody holds their breath somebody walks up to the spot, and the big RO takes the penalty.
+import * as THREE from 'three';
+import { LIGHT, ENV_GLSL, loadTexture } from '../light.js';
+import { Sets } from '../set.js';
+import { Flags, FLAG } from '../flags.js';
+import { glows, signs, label } from '../glass.js';
+import { Crowd } from '../crowd.js';
+import { make, forge, MADE } from '../forge.js';
+import { G, add, remove, drummer, rings, confetti, person, seeded, phase, rnd, lerp, clamp, smooth, bump, setLight } from '../stage.js';
+const V1 = new THREE.Vector3(), N1 = 22, N2 = 24, Y1 = 3.9, Z1 = 1.25, D1 = .82, S1 = .40, Y2 = Y1 + N1 * D1 + 2.6, Z2 = 13.6, D2 = .80, S2 = .56, AISLE = [-21, -10.5, 0, 10.5, 21], NEAR = 5, SPOT = 20, LINE = 9, HOP = .92, HIT = .56;
+MADE.goal ??= () => forge((k) => { const w = [.9, .9, .9], f = [.3, 0, 0, 1]; k.tube([[-3.72, 0, 0], [-3.72, 2.50, 0]], .06, w, f, 10); k.tube([[3.72, 0, 0], [3.72, 2.50, 0]], .06, w, f, 10); k.tube([[-3.78, 2.50, 0], [3.78, 2.50, 0]], .06, w, f, 10); for (const s of [-1, 1]) { k.tube([[s * 3.72, 2.48, 0], [s * 3.72, 2.44, -.9], [s * 3.72, 0, -2.0]], .022, [.5, .5, .52], f, 6); k.tube([[s * 3.72, .02, 0], [s * 3.72, .02, -2]], .022, [.5, .5, .52], f, 6); } k.tube([[-3.72, .02, -2], [3.72, .02, -2]], .022, [.5, .5, .52], f, 6); });
+function net() {   // the net hangs in the goal and swallows the ball
+  const P = [], U = [], I = [], sheet = (nu, nv, f, w, h) => { const b = P.length / 3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { P.push(...f(i / nu, j / nv)); U.push(i / nu * w, j / nv * h); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = b + j * (nu + 1) + i; I.push(a, a + 1, a + nu + 2, a, a + nu + 2, a + nu + 1); } };
+  sheet(26, 12, (u, v) => [-3.7 + 7.4 * u, 2.44 * v, -2 + 1.1 * v ** 1.2], 7.4, 2.8); sheet(26, 3, (u, v) => [-3.7 + 7.4 * u, 2.45 + .03 * (1 - v) - .06 * Math.sin(Math.PI * v), -.9 + .9 * v], 7.4, .9); for (const s of [-1, 1]) sheet(6, 10, (u, v) => [s * 3.7, 2.44 * v, (-2 + 1.1 * v ** 1.2) * u], 1.8, 2.5);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uvm', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); const u = { uHit: { value: new THREE.Vector4(0, 1, -1, 0) }, uAge: { value: 9 } };
+  const m = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...LIGHT, ...u }, vertexShader: `precision highp float; in vec3 position; in vec2 uvm; uniform mat4 viewMatrix, projectionMatrix; uniform vec4 uHit; uniform float uAge; out vec2 vU; void main() { vec3 p = position; float d = length(p.xy - uHit.xy); float a = uHit.w * exp(-uAge * 1.5) * (1. - exp(-uAge * 22.)) * (.75 + .35 * cos(uAge * 9.)); p.z -= a * 1.15 * exp(-d * d * .9) * step(p.z, -.3); p.z += uHit.w * exp(-uAge * 2.2) * .10 * sin(d * 5. - uAge * 16.) * smoothstep(0., .2, uAge); vU = uvm; gl_Position = projectionMatrix * viewMatrix * vec4(p + vec3(0., 0., ${LINE.toFixed(1)}), 1.); }`,
+    fragmentShader: `precision highp float; in vec2 vU; out vec4 outColor; uniform float uExpo; void main() { vec2 q = vU / .125, w = fwidth(q) * 1.1, d = abs(fract(q) - .5), l = smoothstep(.5 - .09 - w, vec2(.5) - .02, d); float a = max(l.x, l.y) * clamp(.6 / max(w.x, w.y) * .35, .25, 1.); outColor = vec4(vec3(.92) * min(uExpo, 1.1), a * .72); }` })); m.frustumCulled = false; m.renderOrder = 7; m.u = u; m.layers.set(1); return m;
+}
+export class Stadium {
+  static async load() {
+    const c = new Stadium(), B = G.base; c.id = 'stadium'; [c.sets, c.env] = await Promise.all([Sets.load(B, { stand: 'stadium/stand', pitch: 'stadium/pitch' }), loadTexture(B + 'stadium/env.webp', false, { wrapS: THREE.RepeatWrapping }), G.crowd]); c.glow = glows(60); c.flags = new Flags(40); c.net = net();
+    c.board = signs(16, 2, 4, 1024, 160, [label('#0b1a44', '#fbfaf7', 'EVERYBODY ROWS   RO!   EVERYBODY ROWS   RO!', .62), label('#c8102e', '#fbfaf7', 'RO!  RO!  RO!  RO!  RO!  RO!  RO!', .72), label('#0b1a44', '#f0b545', '1/4', .8), label('#0b1a44', '#f0b545', '1/2', .8), label('#0b1a44', '#f0b545', 'FINAL', .8), label('#c8102e', '#fbfaf7', 'GOAL!  GOAL!  GOAL!  GOAL!', .74), label('#f0b545', '#0b1a44', 'CHAMPIONS   CHAMPIONS   CHAMPIONS', .66)]);
+    // everybody has a place; and a card, that together make the flag
+    const K = c.crowd = new Crowd(5600), RED = [.74, .03, .06], WH = [.92, .92, .90], BL = [.02, .05, .26], flag = (x, r) => { const u = 8 / 22 + x / 46, v = r / (N1 + N2), a = Math.abs(u - 8 / 22) * 22, b = Math.abs(v - .5) * 16; return a < 1 || b < 1 ? BL : a < 2 || b < 2 ? WH : RED; };
+    let s = 1; for (let i = 0; i < N1 + N2; i++) { const low = i < N1, j = low ? i : i - N1, z = -((low ? Y1 + j * D1 : Y2 + j * D2) + .42), y = low ? Z1 + j * S1 : Z2 + j * S2; for (let x = -33; x <= 33; x += .60) { const X = x + (rnd(s) - .5) * .12; s++; if (AISLE.some((a) => Math.abs(X - a) < .72) || rnd(s * 1.7) < .02) continue; if (low && i < NEAR && Math.abs(X) < 8) continue; K.put(X, y, z, s, 1, flag(X, i), low ? 1 : .82 - .006 * j); } } K.done(); return c;
+  }
+  enter() {
+    make(G.props, 'goal', 'ball', 'cup'); setLight({ uSunDir: [.30, .66, .69], uSun: [3.3, 3.45, 3.75], uSky: [.40, .46, .60], uGround: [.24, .30, .26], uFill: [.62, .66, .74], uFogC: [.16, .20, .30], uFogK: .0042, uFogE: 1.4, uFogSky: 0, uEnv: this.env, uEnvMax: 8 }); this.crowd.paint(); G.scene.add(this.crowd.mesh, this.net); this.P = {}; this.own = [add(this.sets.pool('stand', 1)), add(this.sets.pool('pitch', 1)), add(this.glow), add(this.flags), add(this.board)]; for (const k of ['goal', 'ball', 'cup']) { const p = add(G.props.pool(k, 2)); this.own.push(p); this.P[k] = p; } this.goals = 0; this.card = 0; this.shot = ''; this.pen = null;
+  }
+  leave() { G.scene.remove(this.crowd.mesh, this.net); for (const p of this.own) remove(p); }
+  drop() { this.sets.drop(); this.env.dispose(); this.crowd.drop(); this.board.tex.dispose(); }
+  wet = false; pace = 0; wind = .06; dim = .34;
+  people() { return 42000; } meter() { return this.goals; }
+  drum() {} pulled() {}
+  big() { this.goals++; if (this.pen) this.pen.goal = true; }
+  miss(e) { if (e.n.type === 'big' && this.pen) this.pen.over = true; }
+  draw(dt) {
+    const { t, w, B, folk, vis } = G, [stand, pitch] = this.own, mine = w && w.ch === 5 && G.mode !== 'menu'; stand.put(0, 0, 0, 0); pitch.put(0, 0, 0, 0); this.crowd.update(G.roar, this.card); const tb = mine ? w.t0 + w.big * w.beat : 1e9, u = vis - tb;   // seconds from the big RO
+    if (mine && G.run.k >= 0 && G.mode === 'run') { if (B >= w.c + .15 && B < w.big && this.pen?.w !== w) this.pen = { w, side: [-1, 1, -1][w.j % 3], goal: false, over: false }; } const p = this.pen?.w === w && mine ? this.pen : null, on = p && u > -4.05 * w.beat && u < (p.goal ? 2.0 : 1.2), cupT = p && w.last && p.goal && u > 1.35; this.shot = on || cupT && u < 6 ? 'pitch' : ''; if (G.mode === 'over') this.shot = '';
+    this.card += ((G.since > .7 && G.since < 5 && mine ? 1.1 : 0) - this.card) * Math.min(1, dt * 3.2);
+    for (let j = 0; j < NEAR; j++) for (let i = 0; i < 27; i++) { const x = (i - 13) * .60 + (rnd(j * 41 + i) - .5) * .1; if (Math.abs(x) < .72) continue; const q = person(j * 27 + i + 3), z = -(Y1 + j * D1 + .42), y = Z1 + j * S1, ph = phase(q, 'L', j * .008); let A = 'pull', C = 'cheer', k = G.roar * (.8 + .2 * q.ph), tC = t * 1.3 + q.ph; if (G.mode === 'over') { k = 0; } if (this.shot && !G.hush) { k = Math.max(k, smooth((u - .5) * 3)); } folk[q.kind](x, y, z, Math.PI + (q.ph - .5) * .16, A, ph, C, tC, k, 0, q.scale, j ? q.jersey : 0, q.skin, q.seed); }
+    for (let i = 0; i < 20; i++) { const x = ((i * .6180339 + .13) % 1 - .5) * 46, r = 7 + Math.floor((i * .7548777 % 1) * 38), low = r < N1, z = -(low ? Y1 + r * D1 : Y2 + (r - N1) * D2) - .2, y = (low ? Z1 + r * S1 : Z2 + (r - N1) * S2) + 2.0; this.flags.put(x, y, z, .3 * Math.sin(t * 1.7 + i) + (i % 2 ? 0 : Math.PI), 1.7 + rnd(i) * .9 + r * .03, i % 4 === 3 ? FLAG.ro : FLAG.norway, rnd(i * 5), .06, 1.5); }
+    for (let i = 0; i < 24; i++) { const x = -34.5 + i * 3; this.glow.put(x, 34.4, -7.2, 5.5, .75, .85, 1.1, .5 * (1 - G.dark * .3)); } const goalOn = p?.goal && u > .4 && u < 4, cell = goalOn ? (w.last && u > 1.6 ? 6 : 5) : (Math.floor(t / 6) % 2 ? 1 : 0); for (const x of [-25.6, 0, 25.6]) this.board.put(x, .18, -2.98, 0, 25.6, .95, 0, 0, cell, 1.5, 1, 0); for (const x of [-25.6, 0, 25.6]) this.board.put(x, Z2 - 1.32, -(Y2 - .75) + .03, 0, 25.6, 1.3, 0, 0, goalOn ? cell : mine ? 2 + (w.j % 3) : 0, 1.4, 1, 0);
+    // the goal, and what happens in front of it
+    this.P.goal.put(0, 0, LINE); const hit = this.net.u; hit.uAge.value = 9; hit.uHit.value.w = 0; let bx = 0, by = .11, bz = SPOT, spin = 0; const FL = .52; if (p && u > 0) { const f = u / FL, s = p.side, tx = s * 2.75, over = p.over && !p.goal, ty = over ? 3.9 : [1.75, 2.05, 1.2][w.j % 3], tz = LINE - 1.15; bx = tx * f; bz = lerp(SPOT, tz, f); by = .11 + (ty - .11) * f + 1.1 * f * (1 - f); spin = f * 22; if (!over && f > 1) { const a = u - FL; bx = tx; bz = tz - .55 * Math.exp(-a * 2.4) + .15; by = Math.max(.11, ty - 4.9 * a * a); hit.uAge.value = a; hit.uHit.value.set(tx, ty, 0, 1); spin = 22; } else if (over && f > 1) { by -= 6 * (f - 1) ** 2; } }
+    if (this.shot || u < 0) { if (bz > -3) { this.P.ball.put(bx, by, bz, spin * .6, spin, 0); G.decals.put(0, bx, 0, bz, .42, .42, .75 * clamp(1 - by * .3)); } }
+    if (this.shot) {
+      const K = w.j, run = (v) => lerp(SPOT + 3.6, SPOT + .42, clamp(v)); const e = u + HIT * HOP, striker = K === 1 ? 'ingrid' : K === 2 ? 'bjorn' : 'lars', to = (kind, x, z, yaw, A, tA, C, tC, k, jer = 0, sc = 1, skin = 0) => { folk[kind](x, 0, z, yaw, A, tA, C, tC, k, 0, sc, jer, skin, 5); G.decals.put(0, x, 0, z, 1.1, 1.1, .7); };
+      if (!cupT) { if (u < .62) { const back = smooth((e + .55) / 1.05), x = lerp(1.35, .34, back), z = run(back); if (e < -.55) to(striker, 1.35, SPOT + 3.6, .25, 'gavel', .5, 'jog', t * .1, .4); else if (e < 0) to(striker, x, z, .25, 'run', t * 1.5, 'run', 0, 0); else to(striker, x, z, .18, 'kick', e / HOP, 'run', 0, 0); } else { const a = u - .62; to(striker, .3 + a * 1.2, SPOT - 1 - a * 2.4, p.goal ? -.3 : .1, p.goal ? 'slide' : 'sit', t, 'run', t * 1.5, p.goal ? clamp(1 - a * 2.5) : 0); if (p.goal) for (let i = 0; i < 3; i++) to(['bjorn', 'lars', 'ingrid'][i], (i - 1) * 2.6 + 1.2, SPOT + 5.4 - a * 5.2 - i * .8, .1 * (1 - i), 'run', t * 1.6 + i * .3, 'cheer', t, .25, 0, 1, i * .3); } }
+      else { const M = ['lars', 'ingrid', 'bjorn', 'lars', 'bjorn', 'ingrid', 'lars'], X = [0, -.95, .95, -1.85, 1.85, -.5, .55], Z = [0, .25, .2, .6, .55, -.95, -1.0]; M.forEach((k, i) => to(k, X[i] + .2, SPOT - 2.2 + Z[i], Math.PI + X[i] * .12, i ? 'cheer' : 'cup', t * 1.25 + i * .17, 'cheer', t, 0, 0, 1, i * .13 % 1)); const H = G.fans.clips.cup_hands, f = (t * 1.25 % 1) * H.length, h = H[Math.floor(f) % H.length]; this.P.cup.put(.2 - (h[0][0] + h[1][0]) / 2, (h[0][1] + h[1][1]) / 2 - .20, SPOT - 2.2 - (h[0][2] + h[1][2]) / 2, t * .4, 0, 0, 1.25); if (Math.random() < dt * 40) confetti(3, .2, 6, SPOT - 1, 9, 3, 7, [[1, .7, .15], [.9, .9, .9], [.85, .03, .08]], true); }
+      const dv = clamp((u - .02) / .62); to('bjorn', dv > 0 ? 0 : .25 * Math.sin(t * 5), LINE + .25, Math.PI, 'dive', dv, 'ready', t, u < 0 ? 1 : clamp(1 - u * 9), [6, 4, 3][K % 3], 1.02);
+    }
+    drummer(0, 1.0, .15, 0); rings(0, 1.0, -.4, 0, .12); if (G.dark > .3 && this.shot) G.dark = .3;
+  }
+  view(f) {
+    const { tall, w } = G, e = f.eye, l = f.look; let fov = tall ? 62 : 46, quick = 2.6;
+    if (this.shot) { const u = G.vis - (w.t0 + w.big * w.beat), k = smooth((u + 2) / 2.6), c = w.last && u > 1.35; if (c) { const a = (u - 1.35) * .22; e.set(-1.6 + a * 1.4, 1.15 + a * .4, SPOT + 4.4 - a); l.set(.15, tall ? 2.35 : 2.0, SPOT - 3); return { fov: tall ? 58 : 44, quick: 40, shot: 'cup' }; } e.set(lerp(-1.9, -1.1, k), lerp(1.7, 1.5, k), lerp(SPOT + 8.4, SPOT + 6.6, k)); l.set(0, tall ? 2.5 : 2.2, LINE - 3); return { fov: tall ? 55 : 38, quick: 40, shot: 'pen' }; }
+    e.set(tall ? .7 : 1.6, tall ? 4.5 : 3.9, tall ? 5.4 : 5.0); l.set(0, tall ? 5.4 : 5.2, -10);
+    if (G.mode === 'menu') { e.set(tall ? 2.4 : 3.1, 2.6 + .1 * Math.sin(G.t * .3), 3.4); l.set(tall ? -.8 : 1.4, tall ? .9 : 3.4, -6); return { fov, quick: 30 }; }
+    if (f.intro < 1) { const k = 1 - smooth(f.intro * 1.1 - .1); e.lerp(V1.set(-7, 14, 25), k); l.lerp(V1.set(3, 13, -26), k); quick = f.intro < .06 ? 60 : 5; }
+    if (G.since < 5) { const u = bump(G.since, 1.6, 2.4, 3.6, 5); e.lerp(V1.set(0, 9, 15), u); l.lerp(V1.set(0, 11.5, -20), u); quick = 4.5; }
+    if (G.mode === 'over') { e.set(1.7, 3.2, 3.9); l.set(tall ? 0 : 1.6, 2.4, -5); quick = 1.8; } return { fov, quick };
+  }
+}

@@ -1,0 +1,41 @@
+// Chapter 9. The oldest hall there is. The benches are full, the fires jump with every RO, and at the far end somebody with one eye is listening. No end.
+import * as THREE from 'three';
+import { loadTexture } from '../light.js';
+import { Sets } from '../set.js';
+import { fires } from '../life.js';
+import { glows } from '../glass.js';
+import { make } from '../forge.js';
+import { G, add, remove, people, drummer, rings, confetti, person, seeded, phase, toShip, rnd, lerp, clamp, smooth, bump, setLight } from '../stage.js';
+const V1 = new THREE.Vector3(), L = 8, WOOL = [[1.05, .62, .20], [.95, .24, .16], [.36, .52, .92], [.52, .72, .34], [.72, .50, .36], [.42, .42, .46]];
+// every third wave another fire: wood, ice, gold, green
+const FIRE = [[1, 1, 1], [.50, .86, 1.75], [1.35, 1.12, .50], [.62, 1.35, .80]], mul = (a, b) => a.map((v, i) => v * b[i]), mixc = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
+export class Valhalla {
+  static async load() { const c = new Valhalla(), B = G.base; c.id = 'valhalla'; [c.sets, c.env] = await Promise.all([Sets.load(B, { hall: 'valhalla/hall', seat: 'valhalla/seat' }), loadTexture(B + 'valhalla/env.webp', false, { wrapS: THREE.RepeatWrapping }), G.crowd.then((f) => Promise.all([f.cast(B, 'viking', WOOL), f.cast(B, 'odin')]))]); c.fire = fires(190); c.glow = glows(90); return c; }
+  enter() { make(G.props, 'bench', 'spear'); this.own = [this.hall = add(this.sets.pool('hall', 15)), this.seat = add(this.sets.pool('seat', 1)), add(this.fire), add(this.glow), this.bench = add(G.props.pool('bench', 26)), this.spear = add(G.props.pool('spear', 1))]; this.men = people('viking', [12, 26, 60, 120, 0]); this.god = people('odin', [1, 1, 1, 1, 0]); this.D = 84; this.hot = 0; this.tone = [1, 1, 1]; this.S0 = G.S; this.bolt = 0; }
+  leave() { for (const p of [...this.own, ...this.men.pools, ...this.god.pools]) remove(p); }
+  drop() { this.sets.drop(); this.env.dispose(); G.fans.forget('viking'); G.fans.forget('odin'); }
+  wet = false; pace = .4; wind = .05; dim = .5; people() { return 900; } drum() { this.hot = Math.max(this.hot, .25); }
+  pulled(e) { this.hot = e.perfect ? 1 : .7; for (let i = 0; i < (e.perfect ? 26 : 14); i++) { const s = i % 2 ? 1 : -1; G.sparks.add({ x: s * (3.35 + (Math.random() - .5) * .5), y: .5, z: 2 - Math.random() * 30, vx: (Math.random() - .5) * .8, vy: 2.4 + Math.random() * 3.4, vz: .4, g: -.6, drag: .5, life: 1.2 + Math.random() * 1.4, size: .035 + Math.random() * .035, k: 0, c: mul([6, 2.4, .7], this.tone), a: 1 }); } }
+  big() { this.hot = 2; this.bolt = 1; for (let i = 0; i < 120; i++) { const s = i % 2 ? 1 : -1; G.sparks.add({ x: s * (3.35 + (Math.random() - .5) * .6), y: .5, z: 2 - Math.random() * 44, vx: -s * Math.random() * 1.4, vy: 5 + Math.random() * 6, vz: .4, g: -.4, drag: .7, life: 1.8 + Math.random() * 1.8, size: .04 + Math.random() * .05, k: 0, c: mul([7, 3, .9], this.tone), a: 1 }); } G.sound.thunder?.(); }
+  draw(dt) {
+    const { t, w, B, folk, run } = G, mine = w && w.ch === 8 && G.mode !== 'menu', j = mine ? w.j : 0, p = mine ? clamp(((j % 3) + clamp(B / w.beats)) / 3) : .35, want = lerp(84, 27, p); this.D += (want - this.D) * Math.min(1, dt * 1.6); const D = this.D, s = (G.S - this.S0) * .55 + (84 - D) * .35, round = Math.floor(j / 3), tn = FIRE[round % 4]; this.tone = mixc(this.tone, tn, Math.min(1, dt * 1.5)); this.hot *= Math.exp(-dt * 2.6); this.bolt *= Math.exp(-dt * 3); const T = this.tone, hot = this.hot, fl = 1 + .06 * Math.sin(t * 11) * Math.sin(t * 7.3) + .22 * hot - G.dark * .45, b = this.bolt * (.6 + .4 * Math.sin(t * 47));
+    this.sets.own.uLamp.value.setRGB(T[0] * fl * 1.25 + b * .3, T[1] * fl * 1.25 + b * .4, T[2] * fl * 1.25 + b * .7); setLight({ uSunDir: [.42, .42, .80], uSun: mul([2.7, 1.72, .98], T.map((v) => v * fl)), uSky: mixc(mul([.30, .24, .23], T), [.6, .8, 1.3], b * .5), uGround: mul([.62, .34, .17], T.map((v) => v * fl)), uFill: mul([.95, .64, .42], T.map((v) => v * fl)), uFogC: mul([.17, .085, .042], T), uFogK: .0118, uFogE: 1.5, uFogSky: 0, uEnv: this.env, uEnvMax: 5 * fl });
+    for (let k = -1; k < 13; k++) { const z = 8 - k * L + s % L; if (z < -(D + 8.2)) break; this.hall.put(0, 0, z, 0); } this.seat.put(0, 0, -D, 0);
+    for (let k = 0; k < 76; k++) { const z = 7 - k * .92 + (s % .92), id = k + Math.floor(s / .92); if (z < -D + 1) break; for (const sd of [-1, 1]) { const r = rnd(id * 3.7 + sd), h = (.75 + .75 * r) * (1 + .55 * hot * (.6 + .8 * rnd(id + sd * 5))) * (1 - G.dark * .5); this.fire.put(sd * 3.35 + (r - .5) * .16, .14, z, .95 + r * .35, r + id * .13, h, 1.15, round % 4 === 1 ? 1 : 0); if (k % 4 === 0) this.glow.put(sd * 3.35, .8, z, 4.6, T[0], .52 * T[1], .20 * T[2], .20 * fl); } }
+    for (const sd of [-1, 1]) { this.fire.put(sd * 3.6, 2.08, -D - 3.4, 1.7, sd * .3 + 2, 1.9 + .8 * hot, 1.3, round % 4 === 1 ? 1 : 0); this.glow.put(sd * 3.6, 2.8, -D - 3.4, 7, T[0], .52 * T[1], .20 * T[2], .5 * fl); } this.glow.put(0, 9.6, -D - 7.8, 13, .5, .75, 1.2, .55 + b * 2.4); if (Math.random() < dt * 26) { const sd = Math.random() < .5 ? -1 : 1; G.sparks.add({ x: sd * 3.35, y: .6, z: 1 - Math.random() * 24, vx: (Math.random() - .5) * .5, vy: 1.2 + Math.random() * 1.4, vz: 0, g: -.5, drag: .4, life: 2 + Math.random(), size: .03, k: 0, c: mul([5, 2, .6], T), a: 1 }); }
+    // the benches: old and new crews, side by side
+    const rows = Math.min(22, Math.floor((D - 6) / 1.34)); for (let r = 0; r < rows; r++) { const z = -2.3 - r * 1.34; this.bench.put(0, 0, z - .02, 0); for (let i = 0; i < 4; i++) { const x = [-1.52, -.52, .52, 1.52][i], id = r * 4 + i, q = seeded(id + 21), ph = phase(q, x < 0 ? 'L' : 'R', r * .009), old = rnd(id * 7.7) < .74; let m = G.roar * (.8 + .2 * q.ph), C = 'roar', tC = G.beat * .5 + q.ph; if (G.mode === 'over') { m = smooth(G.overT * 1.2 - q.lag * .6) * .55; tC = .75; } const tA = toShip(ph) + (ph === 0 ? .004 * Math.sin(t * 2 + q.ph * 6) : 0); if (old) this.men(x, .13, z, Math.PI, 'row', tA, C, tC, m, 0, q.scale, 1 + Math.floor(rnd(id * 3.3) * 6), rnd(id) * .25, id * 1.7); else { const k = person(id + 5); folk[k.kind](x, .13, z, Math.PI, 'row', tA, C, tC, m, 0, k.scale, 0, k.skin, k.seed); } if (r < 9) G.decals.put(0, x, 0, z + .2, 1.1, 1.1, .7); } }
+    for (let k = 0; k < 26; k++) for (const sd of [-1, 1]) { const z = 5 - k * 1.5 + s % 1.5, id = k + Math.floor(s / 1.5); if (z < -D + 3 || rnd(id * 5 + sd) < .22) continue; const q = seeded(id * 2 + sd + 90), back = rnd(id * 2.3 + sd) < .5; this.men(sd * (back ? 7.95 : 5.55), .44, z, sd > 0 ? Math.PI / 2 + .35 : -Math.PI / 2 - .35, rnd(id * 1.3 + sd) < .5 ? 'cheer' : 'pull', rnd(id * 1.3 + sd) < .5 ? t * .8 + q.ph : phase(q, 'L', .02), 'ready', t * .4, G.hush ? .55 : .1, 0, q.scale, 1 + Math.floor(rnd(id * 4.1 + sd) * 6), 0, id); }
+    // Odin
+    { const sc = 1.38, oz = -D - 5.35, up = G.since > .25 && G.since < 3.2 ? bump(G.since, .25, .8, 2.4, 3.2) : 0, y = lerp(1.40, 1.36, up), z = oz + .55 * up; this.god(0, y, z, Math.PI, 'throne', t * .12, 'pull', G.lastRo > 0 ? phase({ lag: .5, ph: .5 }, 'L') : 0, up, 0, sc, 0, 0, 0); const H = G.fans.clips.throne_hands, h = H[Math.floor((t * .12 % 1) * H.length)][1]; this.spear.put(-h[0] * sc * (1 + .25 * up), y - .1, z - h[2] * sc, 0, 0, 0, 1.32); if (up > .1) this.glow.put(0, y + 1.6, z - .4, 7, 1, .8, .45, up * .5); }
+    drummer(0, 0, .62, 0); rings(0, 0, .1, 0);
+  }
+  view(f) {
+    const { tall } = G, e = f.eye, l = f.look; let fov = tall ? 60 : 46, quick = 2.6; e.set(tall ? .5 : 1.4, tall ? 3.9 : 3.3, tall ? 5.9 : 5.3); l.set(0, tall ? 2.7 : 2.8, -10);
+    if (G.mode === 'menu') { e.set(tall ? 2.4 : 3.1, 2.1 + .1 * Math.sin(G.t * .3), 3.9); l.set(tall ? -.7 : 1.4, tall ? .1 : 2.2, -8); return { fov, quick: 30 }; }
+    if (f.intro < 1) { const k = 1 - smooth(f.intro * 1.1 - .1); e.lerp(V1.set(0, 9.0, -14), k); l.lerp(V1.set(0, 4.5, -60), k); quick = f.intro < .06 ? 60 : 5; }
+    if (G.hush) { e.lerp(V1.set(1.05, 2.3, 3.6), .85); l.lerp(V1.set(0, 1.9, -7), .85); quick = 1.6; }
+    if (G.since < 3.2) { const near = this.D < 50, u = bump(G.since, .1, .8, 2.3, 3.2); if (near) { e.lerp(V1.set(.6, 3.3, -this.D + 5.5), u * .92); l.lerp(V1.set(0, 3.6, -this.D - 6), u); quick = 4.5; } else { e.y += u * 2; l.y += u * 1.6; quick = 4.5; } }
+    if (G.mode === 'over') { e.set(1.7, 2.3, 4.4); l.set(tall ? 0 : 1.6, 1.0, -5); quick = 1.8; } return { fov, quick };
+  }
+}

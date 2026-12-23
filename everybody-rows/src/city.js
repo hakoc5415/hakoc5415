@@ -110,4 +110,5 @@ export class City {
     const v = this.vcam, r = this.renderer; if (this.rt.width !== size[0]) this.rt.setSize(size[0], size[1]); v.projectionMatrix.copy(cam.projectionMatrix); v.projectionMatrixInverse.copy(cam.projectionMatrixInverse); v.position.set(cam.position.x, -cam.position.y, cam.position.z); v.up.set(0, -1, 0); v.lookAt(target.x, -target.y, target.z); v.updateMatrixWorld(); this.mirror.multiplyMatrices(v.projectionMatrix, v.matrixWorldInverse);
     this.road.visible = false; for (const k in this.b) this.b[k].g.instanceCount = this.b[k].near; r.setRenderTarget(this.rt); r.clear(); r.render(scene, v); r.setRenderTarget(null); this.road.visible = true; for (const k in this.b) this.b[k].g.instanceCount = this.b[k].n;
   }
+  drop() { this.group.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const u of Object.values(o.material.uniforms)) if (u.value?.isTexture && u !== LIGHT.uEnv) u.value.dispose(); o.material.dispose(); }); this.rt.dispose(); }
 }

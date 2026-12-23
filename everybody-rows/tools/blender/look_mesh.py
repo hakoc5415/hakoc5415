@@ -1,0 +1,7 @@
+"""quick clay pictures of a mesh from several sides: look(V,F,[(eye,target,lens)...],out,color)"""
+from land import *
+def look(V, F, views, out, col=(.5, .5, .5), w=420, h=640, spp=16, smooth_=True):
+    S = fresh(); me = bpy.data.meshes.new('s'); me.from_pydata(np.asarray(V).tolist(), [], np.asarray(F).tolist()); me.polygons.foreach_set('use_smooth', np.full(len(F), smooth_)); o = bpy.data.objects.new('s', me); S.collection.objects.link(o); m = N('m'); m.b.inputs[0].default_value = (*col, 1); me.materials.append(m.m); W = bpy.data.worlds.new('w'); S.world = W; W.use_nodes = True; W.node_tree.nodes['Background'].inputs[0].default_value = (.5, .6, .7, 1); L = bpy.data.lights.new('l', 'SUN'); L.energy = 4; q = bpy.data.objects.new('l', L); S.collection.objects.link(q); q.rotation_euler = (.9, .5, 0); im = []
+    for i, (p, t, l) in enumerate(views):
+        c = bpy.data.cameras.new('c'); c.lens = l; q = bpy.data.objects.new('c', c); S.collection.objects.link(q); q.location = p; q.rotation_euler = (Vector(t) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); S.camera = q; S.render.film_transparent = False; S.view_settings.view_transform = 'AgX'; S.cycles.samples = spp; S.cycles.use_denoising = True; S.render.resolution_x, S.render.resolution_y = w, h; S.render.image_settings.file_format = 'PNG'; S.render.filepath = f'/tmp/lk{i}.png'; bpy.ops.render.render(write_still=True); im.append(cv2.imread(f'/tmp/lk{i}.png'))
+    cv2.imwrite(out, np.hstack(im))

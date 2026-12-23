@@ -1,0 +1,8 @@
+from cast import *
+OLD_M = {M + 'caucasian-male-old': .55, M + 'caucasian-male-young': .45, M + 'universal-male-old-averagemuscle-averageweight': .5, M + 'universal-male-young-averagemuscle-averageweight': .5, X + 'mouth-corner-puller': .25, X + 'mouth-part-later': .1}
+MID_F = {M + 'caucasian-female-old': .35, M + 'caucasian-female-young': .65, M + 'universal-female-young-averagemuscle-averageweight': .7, M + 'universal-female-old-averagemuscle-averageweight': .3, X + 'mouth-corner-puller': .35}
+def mpm():
+    p = Person('mpm', OLD_M, 1.81); p.skin('skin_middleage_caucasian_male.jpg', (0, 0, 512, 512), (512, 0, 256, 256)); p.eyes('eyes_blue.png', (960, 0, 64, 64)); p.cloth('outfit_male_elegantsuit01', 'outfit_male_elegantsuit01.jpg', 1, 3300, (0, 512, 512, 512)); p.cloth('shoes_shoes01', 'outfit_shoes01.jpg', 0, 300, (512, 256, 192, 192), rough=.35); p.cloth('hair_short03', 'hair_short03_dye.png', 4, 700, (512, 512, 512, 512), tone=(.42, .40, .38)); p.cloth('eyebrows_eyebrow001', 'eyebrows_eyebrow001.png', 4, 60, (768, 0, 128, 128)); return p
+def mpw():
+    p = Person('mpw', MID_F, 1.68); p.skin('skin_middleage_caucasian_female.jpg', (0, 0, 512, 512), (512, 0, 256, 256)); p.eyes('eyes_green.png', (960, 0, 64, 64)); p.cloth('outfit_toigo_female_suit', 'outfit_toigo_female_suit.png', 1, 3300, (0, 512, 512, 512)); p.cloth('shoes_shoes02', 'outfit_shoes02.jpg', 0, 300, (512, 256, 192, 192), rough=.35); p.cloth('hair_toigo_blunt_bob', 'hair_toigo_blunt_bob_dye.png', 4, 800, (512, 512, 512, 512), tone=(.62, .44, .24)); p.cloth('eyebrows_eyebrow003', 'eyebrows_eyebrow003.png', 4, 60, (768, 0, 128, 128)); return p
+if __name__ == '__main__': p = globals()[sys.argv[1]](); build(p); preview(p)

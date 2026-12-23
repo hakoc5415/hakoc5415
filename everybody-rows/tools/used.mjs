@@ -1,0 +1,4 @@
+// Leaves only those surfaces in assets/mat that some place really uses.
+import { readdirSync, readFileSync, rmSync, statSync } from 'node:fs'; import { join } from 'node:path';
+const root = process.argv[2], used = new Set(); const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (f.endsWith('.bin')) { const b = readFileSync(p), n = b.readUInt32LE(0); if (n < 60000 && b[4] === 123) { try { for (const m of JSON.parse(b.subarray(4, 4 + n).toString()).mats || []) used.add(m[0]); } catch { /* another kind of file */ } } } } };
+walk(root); let gone = 0; for (const f of readdirSync(join(root, 'mat'))) { const m = f.replace(/_[a-z]\.webp$/, ''); if (!used.has(m)) { rmSync(join(root, 'mat', f)); gone++; } } console.log('surfaces used', used.size, 'files left out', gone);

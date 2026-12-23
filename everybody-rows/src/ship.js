@@ -1,0 +1,23 @@
+// The longships. Each stands on its own moving deck; everything on board uses the deck's own metres.
+import * as THREE from 'three';
+import { LIGHT, DECK_GLSL } from './light.js';
+import { Sets } from './set.js';
+import { G, add, remove, seeded, phase, toShip, clamp, lerp, smooth } from './stage.js';
+export const SHIP_Z = -7.6, SHIP_GAP = 24.5, halfBeam = (u) => 2.05 * (1 - Math.abs(u) ** 2.3) ** .75 * .96 + .03;
+export const SEATS = []; for (let s = 0; s < 3; s++) for (let i = 0; i < 8; i++) for (const sd of [1, -1]) { const u = -.62 + 1.24 * i / 8; SEATS.push({ x: sd * Math.min(.74, halfBeam(u - .07) * .42), z: SHIP_Z - s * SHIP_GAP - u * 10.5, sd, u, s, w: halfBeam(u) }); }
+const q1 = new THREE.Matrix4();
+// an unseen lid over each open hull: whatever lies below it was drawn before, and the water that is drawn after stays out
+function lids() { const g = new THREE.InstancedBufferGeometry(), P = [], I = [], n = 30; for (let i = 0; i <= n; i++) { const u = -.985 + 1.97 * i / n, a = Math.abs(u), w = 2.05 * Math.max(0, 1 - a ** 2.3) ** .75 + .02, y = 1.0 + 1.35 * a ** 3.4; P.push(-w, y, -u * 10.5, w, y, -u * 10.5); if (i) { const k = i * 2; I.push(k - 2, k - 1, k + 1, k - 2, k + 1, k); } } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.setAttribute('no', new THREE.InstancedBufferAttribute(new Float32Array([0, 1, 2]), 1)); g.instanceCount = 3;
+  const m = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, transparent: true, colorWrite: false, uniforms: { uDeck: LIGHT.uDeck, uDz: { value: 0 } }, vertexShader: `precision highp float; in vec3 position; in float no; uniform mat4 viewMatrix, projectionMatrix; uniform float uDz; ${DECK_GLSL} void main() { gl_Position = projectionMatrix * viewMatrix * deckOf((no + 1.) * 10.) * vec4(position + vec3(0., 0., ${SHIP_Z.toFixed(1)} - no * ${SHIP_GAP.toFixed(1)} + uDz), 1.); }`, fragmentShader: 'precision highp float; out vec4 o; void main() { o = vec4(0.); }' })); m.frustumCulled = false; m.renderOrder = 4; m.layers.set(1); return m; }
+export class Ships {
+  static async load(base, tint) { const c = new Ships(); c.sets = await Sets.load(base, { ship: 'sea/ship' }, { uDyn: { value: 1 } }); c.pitch = [0, 0, 0]; c.roll = [0, 0, 0]; c.y = [0, 0, 0]; c.lid = lids(); return c; }
+  enter() { this.pool = add(this.sets.pool('ship', 1), 0); this.far = add(this.sets.pool('ship', 3, {}, true), 0); G.scene.add(this.lid); } leave() { remove(this.pool); remove(this.far); G.scene.remove(this.lid); } drop() { this.sets.drop(); }
+  deck(i, y, pitch = 0, roll = 0, x = 0, dz = 0) { const z = SHIP_Z - i * SHIP_GAP + dz; this.y[i] = y; this.pitch[i] = pitch; this.roll[i] = roll; LIGHT.uDeck.value[i].makeTranslation(x, y, z).multiply(q1.makeRotationX(pitch)).multiply(q1.makeRotationZ(roll)).multiply(q1.makeTranslation(0, 0, -z)); }
+  // ride: how the water carries ship i
+  ride(i, sea, k, dt, dz = 0) { const z = SHIP_Z - i * SHIP_GAP + dz, a = sea.height(0, z - 8), b = sea.height(0, z + 8), c = sea.height(-1.8, z), d = sea.height(1.8, z), y = (a + b + c + d) / 4, e = 1 - Math.exp(-dt * 7); this.deck(i, lerp(this.y[i], y - .1, e), lerp(this.pitch[i], Math.atan2(a - b, 16) * .8 + G.kick * .012, e), lerp(this.roll[i], Math.atan2(d - c, 3.6) * .5 + G.sway * .03, e), 0, dz); }
+  draw(ships, people = 16, who = seeded, dz = 0) {
+    this.lid.geometry.instanceCount = ships; this.lid.material.uniforms.uDz.value = dz; const H = G.fans.clips.row_hands; for (let i = 0; i < ships; i++) { const D = 10 * (i + 1); (i ? this.far : this.pool).put(0, 0, SHIP_Z - i * SHIP_GAP + dz, 0, 1, 1, i + 1); SEATS.forEach((s, j) => { if (s.s !== i || j - i * 16 >= people) return; const q = who(j + 3), side = s.sd < 0 ? 'L' : 'R', ph = phase(q, side, i * .02), p = toShip(ph), z = s.z + dz, breathe = ph === 0 ? .004 * Math.sin(G.t * 2 + q.ph * 6) + .004 : 0; let m = G.roar * (.8 + .2 * q.ph), C = 'roar', tC = G.beat * .5 + q.ph * .3; if (G.mode === 'over') { m = smooth(G.overT * 1.2 - q.lag * .6) * .55; tC = .75; }
+      G.folk[q.kind](s.x, .14, z, Math.PI, 'row', p + breathe, C, tC, m, 0, q.scale + D, q.jersey, q.skin, q.seed);
+      const fi = clamp(p + breathe) * (H.length - 1), a = H[Math.floor(fi)], b = H[Math.min(H.length - 1, Math.ceil(fi))], hy = lerp(a[0][1], b[0][1], fi % 1), hz = lerp(a[0][2], b[0][2], fi % 1), hY = .14 + hy * q.scale, hZ = z - hz * q.scale; let dx = s.sd * (s.w + .02) - s.x, dy = .70 - hY, d = z + .30 - hZ; const L = Math.hypot(dx, dy, d); dx /= L; dy /= L; d /= L; G.P.oar(s.x + dx * .35, hY + dy * .35, hZ + d * .35, Math.atan2(-d, dx), 0, Math.asin(dy), 1 + D); }); }
+  }
+}
