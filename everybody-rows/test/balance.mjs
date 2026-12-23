@@ -1,0 +1,4 @@
+// node test/balance.mjs: how long do people of different skill keep the RO going, and how big does it get?
+import { Row, rng } from '../src/row.js'; import { PEOPLE, player } from './player.mjs';
+const D = 1 / 60, q = (a, k) => a[Math.floor((a.length - 1) * k)], f = (a) => [.1, .5, .9].map((k) => Math.round(q(a, k))).join(' / ').padEnd(20);
+for (const [name, p] of Object.entries(PEOPLE)) { const T = [], C = [], W = [], S = []; for (let i = 0; i < 80; i++) { const R = rng(i * 7 + 3), r = new Row(i * 13 + 1), play = player(p, R); while (!r.over && r.t < 900) { r.step(D); if (!r.over) play(r, D); } T.push(r.t); C.push(r.peak); W.push(r.stat.wave); S.push(r.s); } for (const a of [T, C, W, S]) a.sort((x, y) => x - y); console.log(name.padEnd(7), 'seconds', f(T), 'people', f(C), 'wave', f(W), 'metres', q(S, .5) | 0); }

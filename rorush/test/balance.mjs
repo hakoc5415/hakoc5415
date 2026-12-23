@@ -1,6 +1,0 @@
-// How long do people of different skill last? Each "player" is the careful bot with lapses of attention.
-import { Run, KIND, SAFE_CREW } from '../src/rules.js'; import { makeBot } from './bot.mjs';
-const bot = makeBot(KIND), D = 1 / 60, q = (a, k) => a[Math.floor((a.length - 1) * k)];
-for (const [name, lapse, len, tap] of [['new', .55, .60, .45], ['casual', .32, .50, .65], ['good', .15, .45, .82], ['expert', .06, .40, .95]]) {
-  const T = [], S = [], R = [], C = []; for (let i = 0; i < 60; i++) { const r = new Run(i * 991 + 5); let t = 0, off = 0; while (!r.over && t < 600) { t += D; if (off > 0) off -= D; else if (Math.random() < lapse * D) off = len; else if (!r.rush) bot(r); if (r.rush) for (const b of r.rush.beats) if (!b.hit && !b.x && r.rush.t >= b.t) { b.x = 1; if (Math.random() < tap) r.tap((Math.random() - .5) * .2); } r.step(D); } T.push(t); S.push(r.score); R.push(r.stat.rush); C.push(r.stat.maxCrew); }
-  for (const a of [T, S, R, C]) a.sort((x, y) => x - y); console.log(name.padEnd(7), 'seconds', [.1, .5, .9].map((k) => Math.round(q(T, k))).join(' / ').padEnd(16), 'score', [.1, .5, .9].map((k) => Math.round(q(S, k))).join(' / ').padEnd(24), 'RO', q(R, .5), 'crew', q(C, .5)); }
