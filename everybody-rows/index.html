@@ -3,7 +3,7 @@
 <meta name="claude:search" content="Everybody Rows is an endless 3D rhythm game about the RO, the rowing chant of Norway football fans. You stand at the drum on a rainy New York avenue: two drum beats, then you pull and the seated crowd rows and shouts RO. Keep the beat and people run in from the pavement to join, the tempo climbs, and a longship rises. Missions, a daily challenge and a biggest-crowd record.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1020"><link rel="stylesheet" href="style.css"></head>
 <body data-screen="load" data-tab="play">
-<canvas id="view" aria-label="A crowd of fans sitting on the avenue, rowing to your drum"></canvas><div id="flash"></div><div id="edge"></div>
+<canvas id="view" aria-label="A crowd of fans sitting on the avenue, rowing to your drum"></canvas><div id="flash"></div><div id="edge"></div><div id="half"></div>
 <main id="menu" class="screen">
   <header><h1>Everybody Rows</h1><div class="tools"><span id="purse"></span><button id="sound" class="icon"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.500V5.500L7.500 9.500z"/><path class="w" d="M15.500 9a4.200 4.200 0 010 6M18 6.500a7.800 7.800 0 010 11"/></svg></button></div></header>
   <section class="sheet">
@@ -17,7 +17,7 @@
 <section id="hud" aria-live="off">
   <div class="top"><div id="sign"><small>W</small><b id="street">42nd</b><small>St</small></div><div class="score"><b id="countbox"><span id="count">8</span></b><small id="chase">people rowing</small><div id="taktbar"><i id="takt"></i></div></div><button id="pause" class="icon" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.500 6v12M15.500 6v12"/></svg></button></div>
   <div id="banner"><b id="b1"></b><span id="b2"></span></div><p id="hint"></p><div id="floats"></div><div id="toast"><b id="t1"></b><span id="t2"></span></div>
-  <div id="drum"><canvas id="rings" width="320" height="320"></canvas><span id="word"></span><em id="mult"></em></div>
+  <div id="drum"><canvas id="rings"></canvas><span id="word"></span><em id="mult"></em></div>
 </section>
 <section id="paused" class="screen modal"><div class="sheet"><h2 class="big">Paused</h2><ul id="pmissions" class="goals"></ul><button id="resume" class="main">Keep rowing</button><div class="row"><button id="sound2" class="second">Sound</button><button id="quit" class="second">End it</button></div></div></section>
 <section id="over" class="screen"><div class="sheet"><b id="oscore"></b><p id="omsg"></p><dl><div><dt>Wave</dt><dd id="owave"></dd></div><div><dt>Rowed to</dt><dd id="ostreet"></dd></div><div><dt>On the beat</dt><dd id="operfect"></dd></div><div><dt>Kroner</dt><dd id="ocoins"></dd></div></dl><p id="oup" hidden></p><ul id="omissions" class="goals"></ul><button id="again" class="main">One more RO</button><div class="row"><button id="revive" class="second"></button><button id="home" class="second">Menu</button></div></div></section>

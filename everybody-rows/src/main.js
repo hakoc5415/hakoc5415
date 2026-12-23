@@ -42,23 +42,31 @@ const fits = () => shipK > .5 || run?.wave?.ship ? SEATS.length : SLOTS.length;
 function sync(dt) { const n = Math.min(mode === 'over' ? Math.max(run.crew, Math.min(run.peak, 44)) : run.crew, fits()); pace -= dt; while (crew.length < n && pace <= 0) { const q = person(nextId++), sl = SLOTS[Math.min(crew.length, SLOTS.length - 1)]; q.side = Math.sign(sl.x); q.fz = sl.z + (rnd(nextId) - .5) * 7; q.t0 = t; q.dur = .85 + rnd(nextId * 3) * .5; crew.push(q); pace += n - crew.length > 14 ? .018 : .05; } if (pace < 0) pace = 0; while (crew.length > n) { const q = crew.pop(); q.t1 = t; leaving.push(q); } }
 function seat(n) { crew.length = leaving.length = rings.length = flying.length = 0; for (let i = 0; i < n; i++) { const q = person(nextId++); q.t0 = -99; q.dur = 1; crew.push(q); } }
 
-// ---------- one stroke, as the crowd's bodies see it. Each side of the boat remembers its last pull and waits for its next
-const arm = { L: { at: -9, len: 0, miss: false }, R: { at: -9, len: 0, miss: false } }, drumHits = []; let nx = { L: 9, R: 9 };
-function pullNow(side, miss = false, len = 0) { for (const s of side ? [side] : ['L', 'R']) arm[s] = { at: t, len, miss, let: len ? 1e9 : 0 }; }
-function phase(q, side, late = 0) {   // 0: leaning far forward, arms out. .30: pulled all the way through. then forward again
-  const e = arm[side], d = t - e.at - late - q.lag * (e.miss ? .55 : .055), gap = Math.max(.3, nx[side] - e.at); if (d < 0) return 0; const pd = Math.min(.24, gap * .42) * (e.miss ? 1.8 : 1), top = e.miss ? .30 * (.35 + .5 * q.ph) : .30; if (d < pd) return top * smooth(d / pd); const back = e.let > 1e8 ? 1e9 : Math.max(pd + .05, e.let ? e.let - e.at + .04 : 0); if (d < back) return top; const u = clamp((d - back) / clamp(gap - back - .10, .2, .95)); return u >= 1 ? 0 : top + (1 - top) * smooth(u) * .999;
-}
+// ---------- boom, boom, RO, as the bodies do it: on the first boom everybody comes forward, on the second they reach out, on the RO they pull.
+// One movement per side of the boat, each body a hair behind the next. 0: arms far out. .30: pulled through, lying back. on to 1: forward again
+const still = { from: 1, to: 1, t0: -9, dur: .1, miss: false }, body = { L: [still, still], R: [still, still] }; let vis = 0;
+const at = (g, T) => lerp(g.from, g.to, smooth((T - g.t0) / g.dur));
+function move(side, to, dur, miss = false) { for (const s of side ? [side] : ['L', 'R']) { const g = body[s][0]; let from = at(g, vis); if (to <= .30) { from = from >= .999 ? 0 : from > .30 ? .30 * (1 - (from - .30) / .70) : from; } else if (from < .30) from = to >= .999 && from < .05 ? 1 : .30 + .70 * (1 - from / .30); if (from > to && to > .30) to = from; body[s] = [{ from, to, t0: vis, dur, miss }, g]; } }
+function phase(q, side, late = 0) { const [g, was] = body[side], T = vis - late - q.lag * (g.miss ? .30 : .045), v = T >= g.t0 ? at(g, T) : at(was, T), w = g.miss && T >= g.t0 ? v * (.45 + .5 * q.ph) : v; return w >= .999 ? 0 : w; }
 const toShip = (p) => p < .30 ? p / .30 * .42 : .42 + (p - .30) / .70 * .58;
-function drumPhase() { let a = -9, b = 1e9; const T = run.t; for (const h of drumHits) if (h <= T) a = Math.max(a, h); const w = run.wave; if (w) for (const W of [w, run.waves[run.k + 1]]) if (W) for (const x of W.booms) if (x.t > T) { b = Math.min(b, x.t); break; } const n = run.next()[0]; if (n) b = Math.min(b, n.t); const since = T - a, till = b - T; return till < .22 ? lerp(.5, 1, smooth(1 - till / .22)) : Math.min(.5, since / .34 * .5); }
+// you at the drum: sticks down on every boom, both arms up on the RO
+let lastRo = -9; function drumPhase() { const T = vis; let a = -9, b = 1e9; for (const n of beats()) if (n.type === 'drum') { if (n.t <= T) a = Math.max(a, n.t); else b = Math.min(b, n.t); } const since = T - a, till = b - T; return till < .16 ? lerp(.5, 1, smooth(1 - till / .16)) : Math.min(.5, since / .26 * .5); }
+const beats = () => { const o = []; for (const w of [run.waves[run.k], run.waves[Math.max(0, run.k + 1)]]) if (w) o.push(...w.notes); return o; };
+// what the clock brings by itself, exactly on the beat, before and whatever your hand does
+function onBeat() {
+  for (const n of beats()) { if (n.shown || n.t > vis) continue; n.shown = true; if (vis - n.t > .4) continue; const w = n.w, U = w.notes.filter((m) => m.u === n.u), sp = U[1].t - U[0].t, side = n.type === 'L' || n.type === 'R' ? n.type : null;
+    if (n.type === 'drum') { const second = n === U[1]; move(null, second ? 1 : .64, Math.min(.24, sp * .62)); kick = Math.max(kick, .22); rings.push({ t, a: .5 }); if (n.b >= w.c) { shake = Math.max(shake, .25); dark *= .8; } continue; }
+    if (n.hit < 0) continue; move(side, .30, n.type === 'big' ? .26 : Math.min(.22, sp * .7)); lastRo = vis; if (n.fx) pulled(n.fx); else n.wait = true; }
+}
 
 // ---------- modes
-function fresh() { shipK = 0; bigT = -9; dark = flash = kick = shake = 0; traffic.clear(); drumHits.length = 0; arm.L = arm.R = { at: -9, len: 0, miss: false }; }
+function fresh() { shipK = 0; bigT = -9; dark = flash = kick = shake = 0; traffic.clear(); body.L = [still, still]; body.R = [still, still]; lastRo = -9; vis = 0; }
 function toMenu() { mode = 'menu'; sound.silence(.6); fresh(); run = new Row(7, { crew: 40 }); run.auto = true; seat(48); S = 20; warmth = .7; synced = false; ui.menu(); }
 function start() { sound.unlock(); sound.silence(.1); fresh(); const lead = career.d.lead; run = new Row((Math.random() * 1e9) | 0, { crew: EXTRA[lead], bias: career.d.bias || 0 }); seat(run.crew); mode = 'run'; overT = 0; S = 6; warmth = 0; synced = false; play(); sound.tone(110, 1.2, .16, 'sawtooth', 110.5); sound.tone(164.8, 1.1, .12, 'sawtooth', 165, .12); ui.play(run, career.d.runs < 2); }
 function over() { mode = 'over'; overT = 0; const r = career.finish(run); sound.silence(.5); sound.miss(); setTimeout(() => { if (mode !== 'over') return; ui.over(run, r, { canRevive: run.revived === 0 && career.d.coins >= 100 }); if (r.record) { sound.good(); confetti(80); } }, TEST ? 30 : 1100); }
 function revive() { if (!run || career.d.coins < 100) return; career.d.coins -= 100; career.save(); run.revive(); mode = 'run'; synced = false; play(); ui.play(run, false); }
 // lay the music under the game from this moment on; also used when a phone's sound wakes up late
-function play() { sound.silence(.04); sound.begin(run.t); for (const w of [run.waves[run.k], run.waves[run.k + 1]]) if (w && w.end > run.t) sound.wave({ ...w, booms: w.booms.filter((x) => x.t > run.t) }); }
+function play() { sound.silence(.04); sound.begin(run.t); for (const n of run.notes) if (n.t > run.t + .02) n.snd = null; for (const w of [run.waves[run.k], run.waves[run.k + 1]]) if (w && w.end > run.t) sound.wave(w); }
 function pause(on) { if (on && mode === 'run') { mode = 'pause'; sound.ctx?.suspend(); ui.pause(true); } else if (!on && mode === 'pause') { mode = 'run'; sound.ctx?.resume(); ui.pause(false); stamp = performance.now(); } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
 
@@ -76,15 +84,20 @@ const buzz = (ms) => { try { navigator.vibrate?.(ms); } catch { /* not allowed *
 // ---------- what happened, turned into sound, water and light
 function drain() {
   const loud = mode === 'run', ev = run.ev.splice(0); for (const e of ev) switch (e.type) {
-    case 'wave': if (loud) { sound.wave(run.waves[run.k + 1]); if (run.k === 0) ui.banner(e.w.name, e.w.line, 2600); } break;
-    case 'pull': { const n = e.n, side = n.type === 'L' || n.type === 'R' ? n.type : null; pullNow(side, false, n.type === 'hold' ? 1 : 0); drumHits.push(run.t); if (drumHits.length > 8) drumHits.shift(); wake(side, e.perfect ? 1 : .6); kick = Math.max(kick, e.perfect ? .8 : .45); if (side) sway += side === 'L' ? 1 : -1; rings.push({ t, a: e.perfect ? 1 : .55 }); push(e.perfect ? 20 : 15); if (loud) { sound.drum(e.perfect ? .95 : .7); sound.ro(run.crew, e.perfect ? 1 : .75, side === 'L' ? -.6 : side === 'R' ? .6 : 0); sound.splash(e.perfect ? 1 : .4); if (n.type === 'hold') sound.long(true); buzz(e.perfect ? 16 : 8); ui.stroke(e.perfect ? 'perfect' : 'good', e.joined, run); } break; }
-    case 'held': arm.L.let = arm.R.let = t; wake(null, .8); if (loud) { sound.long(false); sound.ro(run.crew, .7); ui.stroke('held', e.joined, run); } break;
-    case 'early': arm.L.let = arm.R.let = t; if (loud) { sound.long(false); sound.off(); ui.stroke('early', 0, run); } break;
-    case 'big': pullNow(null); drumHits.push(run.t); bigT = t; flash = 1; shake = .8; kick = 1.6; for (let i = 0; i < 4; i++) rings.push({ t: t + i * .13, a: 1.4, big: 1 }); wake(null, 2.2); push(75); if (loud) { sound.big(run.crew); buzz(70); confetti(e.perfect ? 110 : 60); ui.big(e, run); } break;
-    case 'miss': { const side = e.n.type === 'L' || e.n.type === 'R' ? e.n.type : null; pullNow(side, true); if (e.n.type === 'big') bigT = -9; if (loud) { sound.miss(); buzz(35); ui.miss(e); shake = Math.max(shake, .3); } break; }
-    case 'off': if (loud) { if (!e.soft) { sound.off(); ui.stroke(e.hush ? 'hush' : 'off', 0, run); } else sound.drum(.35); } break;
+    case 'wave': if (loud) sound.wave(run.waves[run.k + 1]); break;
+    case 'drum': if (loud) { buzz(e.perfect ? 14 : 8); ui.hit(e.n); } rings.push({ t, a: e.perfect ? .9 : .5 }); break;
+    case 'skip': if (loud) ui.hit(e.n); break;
+    case 'pull': case 'big': if (loud) { buzz(e.type === 'big' ? 70 : e.perfect ? 22 : 12); ui.hit(e.n); } if (e.n.shown) pulled(e); else e.n.fx = e; break;   // the water waits for the beat
+    case 'held': wake(null, .8); if (loud) ui.stroke('held', e.joined, run); break;
+    case 'early': if (loud) { sound.choke(e.n); sound.off(); ui.stroke('early', 0, run); } break;
+    case 'miss': { const side = e.n.type === 'L' || e.n.type === 'R' ? e.n.type : null; move(side, e.n.shown ? .56 : .30, .42, true); e.n.shown = true; if (e.n.type === 'big') bigT = -9; if (loud) { sound.choke(e.n); sound.miss(); buzz(35); ui.hit(e.n); ui.miss(e); shake = Math.max(shake, .3); } break; }
+    case 'off': if (loud && !e.soft) { sound.off(); ui.stroke(e.hush ? 'hush' : 'off', 0, run); } break;
     case 'street': if (loud) ui.street(e.n); break; case 'over': if (loud) over(); break;
   }
+}
+function pulled(e) {   // the pull itself: water, light, and the people it brings
+  const n = e.n, loud = mode === 'run', side = n.type === 'L' || n.type === 'R' ? n.type : null; if (e.type === 'big') { bigT = t; flash = 1; shake = .8; kick = 1.6; for (let i = 0; i < 4; i++) rings.push({ t: t + i * .13, a: 1.4, big: 1 }); wake(null, 2.2); push(75); if (loud) { sound.cheer(1.9, .32 + .1 * Math.min(1, run.crew / 200)); confetti(e.perfect ? 110 : 60); ui.big(e, run); } return; }
+  wake(side, e.perfect ? 1.1 : .7); kick = Math.max(kick, e.perfect ? .85 : .5); if (side) sway += side === 'L' ? 1 : -1; push(e.perfect ? 20 : 15); if (loud) { sound.splash(e.perfect ? 1 : .4); ui.stroke(e.perfect ? 'perfect' : 'good', e.joined, run); }
 }
 const wake = (side, k) => { const long = shipK > .5, w = long ? 2.6 : hull + .1, len = long ? 20 : Math.min(20, 3 + rows * 1.1); for (let i = 0; i < 16 * k; i++) { const s = side ? (side === 'L' ? -1 : 1) : i % 2 ? 1 : -1, z = 1 - Math.random() * len; sparks.add({ x: s * (w + Math.random() * (long ? 2.6 : .7)), y: .1, z, vx: s * (.6 + Math.random() * 2), vy: 1.6 + Math.random() * 2.6 * Math.min(1.4, .5 + k * .6), vz: 1.5 + run.v * .3, g: 12, life: .55 + Math.random() * .3, size: .16 + Math.random() * .12, grow: 1.6, c: [1.0, .92, .84], a: .62 }); } };
 const confetti = (n) => { const C = [[.85, .03, .08], [.9, .9, .9], [.02, .06, .4], [1, .7, .15]]; for (let i = 0; i < n; i++) sparks.add({ x: (Math.random() - .5) * 14, y: 5 + Math.random() * 6, z: -1 - Math.random() * 22, vx: (Math.random() - .5) * 1.4, vy: -.6, vz: 0, g: 1.1, drag: .6, life: 3 + Math.random() * 1.6, k: 1, size: .13 + Math.random() * .09, rot: Math.random() * 6, spin: 4 + Math.random() * 7, c: C[i % 4] }); };
@@ -118,9 +131,7 @@ function longship(i, k, ph) {   // one ship and its oars
 }
 
 function picture(dt) {
-  for (const p of pools) p.begin(); decals.begin(); const w = run.wave, B = run.beat, vis = run.t - (mode === 'run' ? seen() : 0), beatPh = w ? (vis - w.t0) / w.beat : vis / .68, hushing = run.hush && mode !== 'over' ? 1 : 0, sinceBig = t - bigT;
-  // what each side waits for
-  nx = { L: 1e9, R: 1e9 }; for (const n of run.next(5)) { const T_ = t + (n.t - run.t); for (const s of ['L', 'R']) if (nx[s] > 1e8 && (n.type !== 'L' && n.type !== 'R' || n.type === s)) nx[s] = T_; }
+  for (const p of pools) p.begin(); decals.begin(); const w = run.wave, B = run.beat; vis = run.t - (mode === 'run' ? seen() + run.opt.bias : 0); if (mode !== 'over') onBeat(); const beatPh = w ? (vis - w.t0) / w.beat : vis / .68, hushing = run.hush && mode !== 'over' ? 1 : 0, sinceBig = t - bigT;
   const wantShip = w && run.k >= 0 && w.ship || (run.cheer && run.waves[run.k + 1]?.ship && B > 29.2); shipK = clamp(shipK + (wantShip && !(w.ship && B > 29.4 && run.cheer) ? dt / 1.1 : -dt / .9)); const K = smooth(shipK);
   dark += ((hushing ? .85 : 0) - dark) * (1 - Math.exp(-dt * (hushing ? 3.4 : 14))); flash *= Math.exp(-dt * 3.2); kick *= Math.exp(-dt * 6.5); shake *= Math.exp(-dt * 5); sway *= Math.exp(-dt * 2.6); roarK = sinceBig > .5 && sinceBig < 2.6 ? smooth((sinceBig - .5) / .3) * smooth((2.6 - sinceBig) / .4) : 0; if (mode === 'over') roarK = 0;
   warmth += ((mode === 'menu' ? .8 : clamp(run.k * .085 + run.streak * .006)) - warmth) * Math.min(1, dt * .8); LIGHT.uExpo.value = 1 - .62 * dark + flash * .75; city.power.value = 1 - .86 * dark + flash * 2.2; city.shout.value = sinceBig < 1.9 && (sinceBig * 5 | 0) % 2 === 0 || sinceBig < .4 ? 1 : 0;
@@ -137,7 +148,7 @@ function picture(dt) {
     folk[q.kind](tx, ty, tz, Math.PI + (q.ph - .5) * .16, A, tA, C, tC, m, 0, sc, q.jersey, q.skin, q.seed); if (on < .6) decals.put(0, tx, 0, tz + .25, 1.25, 1.7, .85 * (1 - on)); });
   for (const q of leaving) { const u = (t - q.t1) / 1.5, sl = SLOTS[Math.min(crew.length + leaving.indexOf(q), SLOTS.length - 1)], s = Math.sign(sl.x); q.x0 ??= sl.x; q.z0 ??= sl.z; folk[q.kind](lerp(q.x0, s * 7.8, clamp(u)), .05, q.z0 + u * 2.5, -s * Math.PI * .5, 'jog', t * .95 + q.ph, 'ro', 0, 1 - smooth(u * 4), 0, q.scale, q.jersey, q.skin, q.seed); } while (leaving.length && t - leaving[0].t1 > 1.5) leaving.shift();
   // you, at the drum
-  const lead = career.d.lead, away_ = career.d.away ? 1 : 0, hy = lerp(0, decks[0] + .62, K) + Math.sin(Math.PI * K) * .8, hz = lerp(.62, SHIP_Z + 8.25, K); let c = 'drum', kt = mode === 'over' ? .5 : drumPhase(), m2 = 0; if (hushing) m2 = smooth(dark * 1.3); if (roarK > 0) m2 = roarK; hero[lead](0, hy, hz, 0, c, kt, roarK > 0 ? 'cheer' : 'ready', roarK > 0 ? beatPh : t * .5, m2, 0, 1, away_, 0, 0);
+  const lead = career.d.lead, away_ = career.d.away ? 1 : 0, hy = lerp(0, decks[0] + .62, K) + Math.sin(Math.PI * K) * .8, hz = lerp(.62, SHIP_Z + 8.25, K); let c = 'drum', kt = mode === 'over' ? .5 : drumPhase(), m2 = 0; if (hushing && B < 25.6) m2 = smooth(dark * 1.3); { const u = vis - lastRo; if (u >= 0 && u < .55) m2 = Math.max(m2, smooth(u / .11) * smooth((.55 - u) / .24)); } if (roarK > 0) m2 = roarK; hero[lead](0, hy, hz, 0, c, kt, roarK > 0 ? 'cheer' : 'ready', roarK > 0 ? beatPh : t * .5, m2, 0, 1, away_, 0, 0);
   if (K < .7) { P.drum(0, .62 - K * 3, hz - .54, 0, 0, 0, 1.12); decals.put(0, 0, 0, hz - .5, 1.7, 1.5, .85 * (1 - K)); decals.put(0, 0, 0, hz + .1, 1.2, 1.2, .8 * (1 - K)); }
   // rings running out over the water from the drum
   for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i], u = (t - r.t) / (r.big ? 1.2 : .8); if (u > 1) { rings.splice(i, 1); continue; } if (u < 0) continue; const d = 2 + u * (r.big ? 34 : 15); decals.put(1, 0, .015, hz - .5, d, d, (1 - u) * .55 * r.a, 1.5, r.big ? .5 : .85, r.big ? .3 : .6); }
@@ -170,10 +181,10 @@ function tick(dt) {
   stamp = performance.now(); if (mode !== 'pause') t += dt;
   if (mode === 'run' || mode === 'menu') {
     let d = dt; if (mode === 'run') sound.watch(dt); if (mode === 'run' && !TEST && sound.running) { let err = sound.now - (run.t + dt); if (!(Math.abs(err) < .35)) { play(); err = 0; } if (!synced || Math.abs(err) > .07) { d = Math.max(0, dt + err); synced = true; } else d = Math.max(0, dt + err * .12); }   // the sound card leads, the picture follows
-    const was = run.s; run.slack = mode === 'run' && !TEST ? Math.min(.3, d + sound.latency) : 0; run.step(Math.min(d, .5)); if (run.auto) { for (const n of run.next(2)) if (run.t >= n.t) run.press(run.t, n.type === 'R' ? 'R' : 'L'); if (run.k > 1) toLoop(); } S += run.s - was; drain(); if (mode === 'run') { for (const g of career.check(run)) { sound.good(); ui.goal(g); } ui.hud(run, run.t - seen()); }
+    const was = run.s; run.slack = mode === 'run' && !TEST ? Math.min(.3, d + sound.latency) : 0; run.step(Math.min(d, .5)); if (run.auto) { for (const n of run.next(2)) if (run.t >= n.t) run.press(run.t, n.type === 'R' ? 'R' : 'L'); if (run.k > 1) toLoop(); } S += run.s - was; drain(); if (mode === 'run') { for (const g of career.check(run)) { sound.good(); ui.goal(g); } sound.ahead(run.next(6), run.crew); ui.hud(run, vis); }
   } else if (mode === 'over') { overT += dt; run.v *= Math.exp(-dt); S += run.v * dt; }
   picture(mode === 'pause' ? 0 : dt);
 }
-function toLoop() { const v = run.v; run = new Row(7, { crew: 40 }); run.auto = true; run.v = v; run.ev.length = 0; }
+function toLoop() { const v = run.v; run = new Row(7, { crew: 40 }); run.auto = true; run.v = v; run.ev.length = 0; vis = 0; }
 boot().catch((e) => { console.error(e); ui.fail(e); });
 if (HOOK) window.RR = { get s() { return { mode, run, t, S, crew, career, scaleQ, shipK, info: renderer?.info.render }; }, tick, start, toMenu, sound, ui, press: (side) => { run.press(run.t, side); drain(); }, letGo: () => { run.release(run.t); drain(); }, drain, renderer: () => renderer, get ready() { return ready; }, when, parts() { const o = {}; scene.traverse((q) => { if (!q.isMesh || !q.visible) return; const i = q.geometry.index, n = q.geometry.isInstancedBufferGeometry ? q.geometry.instanceCount : 1, k = (q.name || 'city') + ':' + q.layers.mask; o[k] = (o[k] || 0) + (i || q.geometry.attributes.position).count / 3 * n; }); return Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 24).map(([k, v]) => k + '=' + Math.round(v)).join(' '); }, lost: () => Object.fromEntries(pools.filter((p) => p.lost).map((p) => [p.name, p.lost])), grow(n) { run.join(n); while (crew.length < Math.min(run.crew, fits())) { const q = person(nextId++); q.t0 = -99; q.dur = 1; crew.push(q); } } };

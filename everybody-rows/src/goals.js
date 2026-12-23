@@ -1,14 +1,14 @@
 // Why you run again: three missions that keep getting harder, one shared challenge a day, and a record to chase.
 import { rng } from './row.js';
 const T = {   // text, first target, growth per level, single run?
-  joined: ['Get {n} people to join', 60, 70, 0], crew: ['Have {n} people rowing at once', 40, 35, 1], perfect: ['Pull {n} times right on the beat', 15, 12, 0], streak: ['Pull {n} in a row without a miss', 12, 7, 1], wave: ['Reach wave {n}', 3, .55, 1], big: ['Land the big RO {n} times', 1, 1.5, 0],
-  clean: ['Finish {n} waves without a miss', 1, .6, 0], sides: ['Pull {n} times on the right side', 10, 9, 0], holds: ['Hold {n} long pulls', 3, 3, 0], street: ['Row up to {n} street', 44, 1.1, 1],
+  joined: ['Get {n} people to join', 60, 70, 0], crew: ['Have {n} people rowing at once', 40, 35, 1], perfect: ['Pull {n} times right on the beat', 12, 9, 0], sets: ['Play boom, boom, RO {n} times', 15, 11, 0], streak: ['Pull {n} in a row without a miss', 8, 5, 1], wave: ['Reach wave {n}', 3, .55, 1], big: ['Land the big RO {n} times', 1, 1.5, 0],
+  clean: ['Finish {n} waves without a miss', 1, .6, 0], sides: ['Pull {n} times on the correct side', 6, 6, 0], holds: ['Hold {n} long pulls', 2, 2, 0], street: ['Row up to {n} street', 44, 1.1, 1],
 };
 export const ordinal = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 export const text = (m) => (m.n === 1 ? { big: 'Land the big RO', clean: 'Finish a wave without a miss' }[m.k] : 0) || T[m.k][0].replace('{n}', m.k === 'street' ? ordinal(m.n) : m.n.toLocaleString('en-US'));
 const make = (k, level, seed) => { const [, a, b, one] = T[k], j = rng(seed)(); let n = a + b * (level - 1) * (.85 + .3 * j); if (k === 'crew') n = a * 1.28 ** (level - 1); n = k === 'crew' || k === 'joined' ? Math.round(n / 5) * 5 : Math.round(n); return { k, n, one, have: 0, done: false }; };
 export function missions(level) {
-  const first = [['joined', 'streak', 'big'], ['wave', 'perfect', 'crew'], ['sides', 'holds', 'street']][level - 1]; let ks = first; if (!ks) { const r = rng(level * 977), all = Object.keys(T); ks = []; while (ks.length < 3) { const k = all[Math.floor(r() * all.length)]; if (!ks.includes(k)) ks.push(k); } } return ks.map((k, i) => make(k, level, level * 31 + i));
+  const first = [['sets', 'joined', 'big'], ['wave', 'streak', 'crew'], ['sides', 'holds', 'street']][level - 1]; let ks = first; if (!ks) { const r = rng(level * 977), all = Object.keys(T); ks = []; while (ks.length < 3) { const k = all[Math.floor(r() * all.length)]; if (!ks.includes(k)) ks.push(k); } } return ks.map((k, i) => make(k, level, level * 31 + i));
 }
 const valueOf = (k, stat) => stat[k];
 export const dayKey = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
@@ -25,7 +25,7 @@ export class Career {
   }
   finish(run) {
     const score = run.peak, was = this.d.best, record = score > was, earned = Math.round(run.stat.perfect * 1.5 + run.stat.big * 10 + run.stat.clean * 15); for (const m of this.d.m) { if (!m.done && !m.one) m.have = Math.min(m.n, m.have + valueOf(m.k, run.stat)); m.now = m.done ? m.n : m.one ? 0 : m.have; }
-    this.d.runs++; this.d.coins += earned; this.d.best = Math.max(score, was); this.d.bestStreet = Math.max(this.d.bestStreet, run.stat.street); this.d.bestWave = Math.max(this.d.bestWave, run.stat.wave); this.d.bias = Math.max(-.12, Math.min(.12, (this.d.bias || 0) + run.err * .6));
+    this.d.runs++; this.d.coins += earned; this.d.best = Math.max(score, was); this.d.bestStreet = Math.max(this.d.bestStreet, run.stat.street); this.d.bestWave = Math.max(this.d.bestWave, run.stat.wave); this.d.bias = run.opt.bias;
     let up = false; if (this.d.m.every((m) => m.done)) { this.d.level++; this.d.m = missions(this.d.level); up = true; } this.save(); return { score, record, was, up, earned, level: this.d.level };
   }
 }
