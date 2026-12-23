@@ -1,0 +1,101 @@
+// The people. Every fan on screen is one instance of a scanned-proportion body
+// whose bones come from motion capture, stored as rows of matrices in a texture.
+// The graphics chip does all the posing, so a crowd costs the phone almost no CPU.
+import * as THREE from 'three';
+import { LIGHT, ENV_GLSL, bin, loadTexture } from './light.js';
+
+const KINDS = ['lars', 'ingrid', 'bjorn'];
+const TYPE = { pos: [Float32Array, 3, false], nor: [Int8Array, 4, true], uv: [Uint16Array, 2, true], si: [Uint8Array, 4, false], sw: [Uint8Array, 4, true], ex: [Uint8Array, 4, true] };
+
+const vert = /* glsl */`
+precision highp float; precision highp sampler2D;
+in vec3 pos; in vec4 si, sw, ex; in vec2 uv0;
+in vec4 iPos;    // x y z yaw
+in vec4 iAnim;   // row A, row B, blend, lean
+in vec4 iLook;   // scale, jersey tint, skin tint, flutter phase
+uniform mat4 viewMatrix, projectionMatrix; uniform vec3 cameraPosition;
+uniform sampler2D uBones; uniform float uRows, uTime, uWind;
+out vec2 vUv; out vec3 vW; out vec3 vR0, vR1, vR2; out vec3 vLook; out float vZone, vFl;
+mat4 bone(float b, float row) {
+  float y = (row + .5) / uRows, x = b * 3. + .5;
+  vec4 a = textureLod(uBones, vec2(x / 64., y), 0.), c = textureLod(uBones, vec2((x + 1.) / 64., y), 0.), d = textureLod(uBones, vec2((x + 2.) / 64., y), 0.);
+  return mat4(a.x, c.x, d.x, 0., a.y, c.y, d.y, 0., a.z, c.z, d.z, 0., a.w, c.w, d.w, 1.);
+}
+mat4 skin(float row) { return bone(si.x, row) * sw.x + bone(si.y, row) * sw.y + bone(si.z, row) * sw.z + bone(si.w, row) * sw.w; }
+void main() {
+  mat4 m = skin(iAnim.x);
+  if (iAnim.z > .004) { mat4 n = skin(iAnim.y); m = m * (1. - iAnim.z) + n * iAnim.z; }
+  vec3 p = (m * vec4(pos, 1.)).xyz * iLook.x;
+  // capes and braids stream behind the runner
+  float f = ex.x, w = uTime * 9. + iLook.w;
+  p.z += f * uWind * (.34 + .10 * sin(w + p.y * 5.)); p.y += f * f * uWind * (.20 + .06 * sin(w * 1.3 + p.x * 7.)); p.x += f * uWind * .05 * sin(w * .9 + p.y * 6.);
+  p.x += p.y * iAnim.w;
+  float c = cos(iPos.w), s = sin(iPos.w); mat3 r = mat3(c, 0., -s, 0., 1., 0., s, 0., c);
+  mat3 g = r * mat3(m); vR0 = g[0]; vR1 = g[1]; vR2 = g[2];
+  vec3 q = r * p + iPos.xyz; vW = q; vUv = uv0; vLook = iLook.xyz; vZone = ex.y * 255.; vFl = ex.x;
+  gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.);
+  // layers of clothing: shorts always lie under the shirt, the cape over it, however the body bends
+  float z = vZone, lay = abs(z - 3.) < .5 ? .05 : abs(z - 5.) < .5 ? -.16 * max(dot(vec3(s, 0., c), normalize(cameraPosition - q)), 0.) : 0.;
+  if (lay != 0.) { vec4 k = projectionMatrix * viewMatrix * vec4(q + normalize(q - cameraPosition) * lay, 1.); gl_Position.z = k.z / k.w * gl_Position.w; }
+}`;
+
+const frag = /* glsl */`
+precision highp float; precision highp sampler2D;
+in vec2 vUv; in vec3 vW, vR0, vR1, vR2, vLook; in float vZone, vFl; out vec4 outColor;
+uniform sampler2D uColor, uNormal, uOrm; uniform vec3 cameraPosition;
+${ENV_GLSL}
+void main() {
+  vec4 c = texture(uColor, vUv); vec3 orm = texture(uOrm, vUv).rgb; float ao = c.a;
+  vec3 a = c.rgb; float z = floor(vZone + .5);
+  if (z == 1.) a = vLook.y > .5 ? mix(vec3(dot(a, vec3(.4, .5, .1))) * vec3(2.0, 2.0, 2.05), a, vLook.y > 1.5 ? 1. : 0.) : a;   // white away shirt
+  if (z == 2.) a *= mix(vec3(1.), vec3(.42, .33, .28), vLook.z);
+  if (z == 4.) a *= mix(vec3(1.), vec3(.28, .20, .18), step(.35, fract(vLook.z * 7.3 + .1)));
+  vec3 n0 = texture(uNormal, vUv).xyz * 2. - 1.; vec3 n = normalize(vR0 * n0.x + vR1 * n0.y + vR2 * n0.z);
+  vec3 v = normalize(cameraPosition - vW); if (!gl_FrontFacing) n = dot(n, v) < 0. ? -n : n;
+  float rough = orm.r, metal = orm.g, nv = max(dot(n, v), .02), nl = dot(n, uSunDir);
+  float skin = z == 2. ? 1. : 0.;
+  vec3 sun = uSun * mix(max(nl, 0.), clamp((nl + .35) / 1.35, 0., 1.), skin * .6); sun *= mix(vec3(1.), vec3(1.12, .92, .82), skin * (1. - max(nl, 0.)));
+  vec3 amb = mix(uGround, uSky, n.y * .5 + .5) + uFill * pow(max(dot(n, normalize(vec3(.25, .45, 1.))), 0.), 1.2) + uFill * .42 * (max(n.x, 0.) * vec3(.75, .85, 1.15) + max(-n.x, 0.) * vec3(1.25, .82, .78));
+  vec3 dif = a * (1. - metal);
+  vec3 col = dif * (sun * mix(ao, 1., .35) + amb * ao) * .3183 * 1.9;
+  // reflections: sky and street on metal, a soft sheen on cloth and skin
+  vec3 f0 = mix(vec3(.035), a, metal), r = reflect(-v, n); float fr = pow(1. - nv, 5.);
+  vec3 F = f0 + (max(vec3(1. - rough), f0) - f0) * fr * mix(.45, 1., metal); col += env(r, rough * 6.5) * F * ao * 1.5;
+  vec3 h = normalize(v + uSunDir); float al = rough * rough, nh = max(dot(n, h), 0.), d = nh * nh * (al * al - 1.) + 1.;
+  col += uSun * max(nl, 0.) * (f0 + (1. - f0) * pow(1. - max(dot(v, h), 0.), 5.)) * min(al * al / (12.57 * d * d * max(nv, .2)), 6.) * ao;
+  col = haze(col, vW);
+  outColor = vec4(film(col), 1.);
+}`;
+
+export class Fans {
+  static async load(base) {
+    const f = new Fans(), meta = await (await fetch(base + 'clips.json')).json(); f.clips = meta.clips; f.kinds = {};
+    await Promise.all(KINDS.map(async (k) => {
+      const [m, a, color, normal, orm] = await Promise.all([bin(base + k + '.bin'), bin(base + 'anim_' + k + '.bin'), loadTexture(base + k + '_color.webp', true, { premultiplyAlpha: false }), loadTexture(base + k + '_normal.webp', false), loadTexture(base + k + '_orm.webp', false)]);
+      const n = new DataView(m).getUint32(0, true), info = JSON.parse(new TextDecoder().decode(new Uint8Array(m, 4, n))), o = 4 + n;
+      const bones = new THREE.DataTexture(new Uint16Array(a), 64, meta.frames, THREE.RGBAFormat, THREE.HalfFloatType); bones.minFilter = bones.magFilter = THREE.LinearFilter; bones.needsUpdate = true;
+      const seen = {}, get = (q, T, s, nrm, [at, len]) => seen[q + at] ??= new THREE.BufferAttribute(new T(m.slice(o + at, o + at + len * T.BYTES_PER_ELEMENT)), s, nrm); const lods = info.map((l) => { const g = {}; for (const [q, [T, s, nrm]] of Object.entries(TYPE)) g[q === 'uv' ? 'uv0' : q] = get(q, T, s, nrm, l[q]); g.idx = get('idx', Uint16Array, 1, false, l.idx); return g; });
+      f.kinds[k] = { bones, lods, color, normal, orm, info, rows: meta.frames };
+    }));
+    return f;
+  }
+  // one drawable pool: every instance shares body type, detail level and textures
+  pool(kind, lod, max) {
+    const K = this.kinds[kind], g = new THREE.InstancedBufferGeometry(), L = K.lods[lod];
+    for (const q in L) if (q !== 'idx' && q !== 'nor') g.setAttribute(q, L[q]);
+    g.setIndex(L.idx); const at = {};
+    for (const q of ['iPos', 'iAnim', 'iLook']) { at[q] = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); at[q].setUsage(THREE.DynamicDrawUsage); g.setAttribute(q, at[q]); }
+    const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag, side: THREE.DoubleSide, uniforms: { ...LIGHT, uBones: { value: K.bones }, uRows: { value: K.rows }, uColor: { value: K.color }, uNormal: { value: K.normal }, uOrm: { value: K.orm }, uTime: this.time ??= { value: 0 }, uWind: this.wind ??= { value: 1 } } });
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; g.instanceCount = 0;
+    const fans = this;
+    return { mesh, max, name: kind + lod, n: 0, begin() { this.n = 0; },
+      // clip a at time ta (0..1), cross-faded towards clip b
+      put(x, y, z, yaw, a, ta, b, tb, mix, lean, scale, jersey, skin, seed) {
+        if (this.n >= max) { this.lost = (this.lost || 0) + 1; return; } const i = this.n++ * 4, P = at.iPos.array, A = at.iAnim.array, L_ = at.iLook.array;
+        P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = yaw; A[i] = fans.row(a, ta); A[i + 1] = mix > 0 ? fans.row(b, tb) : 0; A[i + 2] = mix; A[i + 3] = lean; L_[i] = scale; L_[i + 1] = jersey; L_[i + 2] = skin; L_[i + 3] = seed;
+      },
+      end() { g.instanceCount = this.n; mesh.visible = this.n > 0; if (this.n) for (const q in at) { at[q].clearUpdateRanges(); at[q].addUpdateRange(0, this.n * 4); at[q].needsUpdate = true; } },
+    };
+  }
+  row(c, t) { const [s, n, loop] = this.clips[c]; return s + (loop ? (t - Math.floor(t)) * n : Math.min(Math.max(t, 0), 1) * (n - 1)); }
+}
