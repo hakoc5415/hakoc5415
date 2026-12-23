@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RO! Viking Raid 2</title>
+<meta name="claude:search" content="Playable demo of RO! Viking Raid 2, a one-button 3D rhythm game. You are the drummer of a longship: tap when bars of light reach the oars and hold the long ones so the crew rows and shouts RO! in time. Two worlds, a fjord at midnight sun that turns to northern lights, and a stadium where the ship is carried by thousands of fans. Bold, flat, poster-like look.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5a6b">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="title">
+<canvas id="c" aria-label="A longship crew rowing to the player's drum"></canvas>
+
+<section class="title" aria-label="Start">
+  <h1 aria-label="RO! Viking Raid">
+    <svg viewBox="0 0 372 200" aria-hidden="true">
+      <g id="mark">
+        <path d="M8 196V8h78l42 26v56l-28 20 34 86H88L62 122H52v74zM52 46v40h26l8-8V54l-8-8z"/>
+        <circle cx="234" cy="102" r="94"/>
+        <path transform="translate(20)" d="M331 4c15 20 18 52 14 80l-8 14v44h-14V98l-8-14c-4-28 1-60 16-80zM330 158a19 19 0 1 1 0 38 19 19 0 0 1 0-38z"/>
+      </g>
+      <g transform="translate(12)"><circle cx="222" cy="102" r="74" fill="#d01c34"/><path d="M222 28a74 74 0 0 1 74 74h-74zM222 176a74 74 0 0 1-74-74h74z" fill="#17305e"/>
+      <circle cx="222" cy="102" r="29" fill="#fff3df"/><circle cx="222" cy="102" r="17" fill="#f6b437"/></g>
+    </svg>
+  </h1>
+  <div class="start">
+    <p>You are the drum. Tap in time and your crew rows. Hold for the long strokes.</p>
+    <div class="pick" role="group" aria-label="Choose a world">
+      <button data-pick="fjord" aria-pressed="true">The fjord</button>
+      <button data-pick="stadium" aria-pressed="false">The stadium</button>
+    </div>
+    <button id="go" class="go">Row</button>
+    <span id="best"></span>
+  </div>
+</section>
+
+<section class="hud" aria-label="Game">
+  <div class="line"><i id="bar"></i></div>
+  <div class="num"><output id="score">0</output><span id="streak"></span></div>
+  <button id="mute" aria-label="Turn sound off" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 5V4L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+  <button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+  <div id="say" aria-hidden="true"></div>
+  <div id="tip" role="status" hidden></div>
+</section>
+
+<section class="sheet paused" aria-label="Paused"><h2>Oars up</h2><button id="resume" class="go">Keep rowing</button><button id="quit" class="plain">Leave the ship</button></section>
+
+<section class="sheet result" aria-label="Result">
+  <h2 id="r-title"></h2>
+  <div class="big"><strong id="r-score">0</strong><span id="r-of"></span></div>
+  <div id="r-shields" aria-hidden="true"><i></i><i></i><i></i></div>
+  <dl><div><dt>Perfect</dt><dd id="r-p"></dd></div><div><dt>Good</dt><dd id="r-g"></dd></div><div><dt>Missed</dt><dd id="r-m"></dd></div><div><dt>Longest run</dt><dd id="r-c"></dd></div></dl>
+  <figure><div class="strip"><span id="r-dots"></span></div><figcaption><span>Early</span><b id="r-lean"></b><span>Late</span></figcaption></figure>
+  <button id="again" class="go">Row again</button><button id="home" class="plain">Change world</button>
+</section>
+<script src="game.js"></script>
+</body>
+</html>

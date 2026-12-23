@@ -25,3 +25,6 @@ firebase-debug.log
 firestore-debug.log
 
 .DS_Store
+
+# RO! 2 build output
+v2/dist/

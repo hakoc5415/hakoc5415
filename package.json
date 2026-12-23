@@ -1,14 +1,17 @@
 {
   "name": "ro-viking-raid",
   "version": "1.0.0",
-  "description": "RO! Viking Raid \u2014 Capacitor native wrapper (Android + iOS) with Firebase world leaderboard backend.",
+  "description": "RO! Viking Raid — Capacitor native wrapper (Android + iOS) with Firebase world leaderboard backend.",
   "private": true,
   "scripts": {
     "build:web": "esbuild src/leaderboard.js --bundle --minify --format=iife --outfile=www/js/leaderboard.js",
     "sync": "npm run build:web && cap sync",
     "android": "cap open android",
     "ios": "cap open ios",
-    "functions:deploy": "cd functions && npm run deploy"
+    "functions:deploy": "cd functions && npm run deploy",
+    "v2:build": "sh v2/build.sh",
+    "v2:test": "node --test v2/test/judge.test.js",
+    "v2:music": "node v2/tools/render-audio.mjs"
   },
   "repository": {
     "type": "git",
@@ -28,6 +31,7 @@
   "devDependencies": {
     "@capacitor/cli": "^8.4.1",
     "esbuild": "^0.28.1",
-    "playwright": "^1.61.1"
+    "playwright": "^1.61.1",
+    "three": "^0.184.0"
   }
 }
