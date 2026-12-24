@@ -4,55 +4,39 @@ import { CHAPTERS, shows } from './journey.js';
 import { LANG, T, W, num, fill } from './text.js';
 import { G } from './stage.js';
 import { Menu, $, again, three, horn, COIN } from './menu.js';
-const BOOM = () => W.boom;   // in the language of the moment
+import { Dial } from './dial.js';
 export class UI {
-  constructor(career, players) { this.c = career; this.last = {}; this.g = $('rings').getContext('2d'); this.marks = new Map(); this.m = new Menu(career, players); }
+  constructor(career, players) { this.c = career; this.last = {}; this.dial = new Dial($('dial')); this.m = new Menu(career, players); }
   on(h) {
     this.h = h; const tap = (id, f) => $(id).addEventListener('click', f); this.m.on(h);
     tap('again', () => h.again()); tap('home', () => h.menu()); tap('quit', () => h.menu()); tap('revive', () => h.revive()); tap('first', () => h.first()); tap('pause', () => h.pause()); tap('resume', () => h.pause()); tap('sound2', () => { h.sound(); this.soundIcon(); }); this.soundIcon();
   }
   soundIcon() { $('sound2').classList.toggle('off', !this.c.d.sound); $('sound2').setAttribute('aria-label', this.c.d.sound ? T.soundOff : T.soundOn); }
-  screen(name) { document.body.dataset.screen = name; }
+  screen(name) { document.body.dataset.screen = name; this.dial.size(); }
   loading(k) { if ($('bar')) $('bar').style.transform = `scaleX(${k})`; } loaded() { $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 500); }
   fail(e) { const l = $('load'); if (!l) { this.cut(false); return; } $('loadtext').textContent = T.fail; $('bar').parentElement.hidden = true; $('loadtext').title = String(e?.message || e); }
   goalRow(m) { return this.m.goalRow(m); }
-  menu(from) { this.m.show(from); this.bare(); } gate() { this.m.gate(); this.bare(); } bare() { document.body.classList.remove('low', 'hush'); $('story').className = ''; $('half').className = ''; this.soundIcon(); }
-  play(run, first) { this.screen('run'); this.last = {}; this.passed = false; this.first = first && !run.revived; this.marks.clear(); for (const id of ['toast', 'banner', 'word']) $(id).className = ''; $('hint').className = ''; document.body.classList.remove('low', 'hush'); }
+  menu(from) { this.m.show(from); this.bare(); this.dial.clear(); } gate() { this.m.gate(); this.bare(); } bare() { document.body.classList.remove('low', 'hush'); $('story').className = ''; $('half').className = ''; this.soundIcon(); }
+  play(run, first) { this.screen('run'); this.last = {}; this.passed = false; this.first = first && !run.revived; this.dial.clear(); for (const id of ['toast', 'banner', 'word']) $(id).className = ''; $('hint').className = ''; document.body.classList.remove('low', 'hush'); }
   pause(on) { this.screen(on ? 'pause' : 'run'); if (on) $('pmissions').innerHTML = this.c.d.m.map((m) => this.goalRow(m)).join(''); }
   // ---------- the story between two places
   cut(on, c, text) { const e = $('cut'); e.className = on ? text ? 'on told' : 'on' : ''; if (on && text && CHAPTERS[c]) { $('cn').textContent = fill(T.chapter, { n: c + 1 }); $('ct').textContent = W[CHAPTERS[c].id][0]; } }
   story(c) { const w = W[CHAPTERS[c].id], s = $('story'); $('sn').textContent = fill(T.chapter, { n: c + 1 }); $('st').textContent = w[0]; $('sl').textContent = w[1]; again(s, 'show'); this.told = c; this.last.unit = null; }
   horns(c, n) { $('h1').textContent = W.ends[CHAPTERS[c].id]; $('h2').innerHTML = three(n); again($('hornbox'), 'show'); }
   set(id, v) { if (this.last[id] !== v) { this.last[id] = v; $(id).textContent = v; } }
-  hud(run, t) {
+  hud(run, t, dt) {
     const w = run.wave, c = w.ch, M = G.world?.ch === c && G.world.meter, u = CHAPTERS[c].meter[2], v = M ? G.world.meter() : CHAPTERS[c].endless ? Math.max(1, w.round * 3 + w.j % 3 + 1) : shows(c, run.frac); if (this.last.unit !== c) { this.last.unit = c; this.shown = v; $('unit').textContent = W.units[u]; $('count').style.fontSize = ''; } this.shown += (v - this.shown) * .14; if (Math.abs(v - this.shown) < .6) this.shown = v; const s = (u === 'awake' || u === 'light' ? LANG === 'tr' ? '%' : '' : '') + num(Math.round(this.shown)) + ((u === 'awake' || u === 'light') && LANG !== 'tr' ? '%' : ''); this.set('count', s);
     const k = Math.round(run.takt * 100) / 100; if (this.last.takt !== k) { this.last.takt = k; $('takt').style.transform = `scaleX(${k})`; document.body.classList.toggle('low', k < .36); }
     this.set('points', num(run.score)); const best = this.c.d.best, whole = run.opt.chapter === 0; if (whole && best && run.score > best && !this.passed) { this.passed = true; $('chase').className = 'won'; this.set('chase', T.newBest); } else if (!this.passed) { if ($('chase').className) $('chase').className = ''; this.set('chase', whole && best && best - run.score < best * .35 ? fill(T.toBest, { n: num(best - run.score + 1) }) : T.points); }
-    this.set('mult', run.mult > 1 ? `×${run.mult}` : ''); if (this.last.hush !== run.hush) { this.last.hush = run.hush; document.body.classList.toggle('hush', run.hush); }
+    if (this.last.hush !== run.hush) { this.last.hush = run.hush; document.body.classList.toggle('hush', run.hush); }
     if (!w.first && run.beat > .3 && run.beat < 4 && this.last.told !== w.k) { this.last.told = w.k; const L = W[CHAPTERS[c].id][2]; this.banner(L[w.j % L.length], '', 2300); }
-    if (this.first) { const n = run.stat.strokes, h = run.k === 0 && n < 4 && !run.hush && run.beat > w.pre - 1 ? fill(T.tap, { b: W.boom }) : run.hush && run.k === 0 ? fill(T.waitBig, { b: W.boom }) : ''; if (this.last.hint !== h) { this.last.hint = h; if (h) $('hint').textContent = h; $('hint').className = h ? 'show' : ''; } }
-    this.pads(run, t);
+    if (this.first) { const S = run.stat, h = run.k !== 0 || run.beat < w.pre - 1 ? '' : run.hush ? fill(T.waitBig, { b: W.boom }) : S.heaves < 2 && S.strokes < 6 ? S.drums < 3 ? T.ring : T.down : ''; if (this.last.hint !== h) { this.last.hint = h; if (h) $('hint').textContent = h; $('hint').className = h ? 'show' : ''; } }
+    const side = this.dial.draw(run, t, { mode: 'run', boom: W.boom, learn: this.c.d.sum?.sets < 40 || run.stat.heaves < 3 }, dt); if (this.last.side !== side) { this.last.side = side; $('half').className = side; }
   }
-  // three pads, always the same: BOOM  BOOM  RO! and a ball that bounces along and lands on each one exactly on its beat
-  pads(run, t) {
-    const g = this.g, c = g.canvas, d = Math.min(2.5, devicePixelRatio || 1), W = 360, H = 200; if (c.width !== Math.round(W * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d); } g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
-    const U = []; for (const w of [run.waves[run.k], run.waves[Math.max(0, run.k + 1)]]) if (w) for (let i = 0; i < w.units; i++) { const N = w.notes.filter((n) => n.u === i), last = N[N.length - 1]; if (last.end + Math.min(.30, w.beat * .42) > t) U.push(N); if (U.length > 1) break; }
-    const N = U[0]; let side = ''; if (N) {
-      const big = N[2].type === 'big', S = N.map((n) => n.type === 'drum' ? (big ? 40 : 35) : big ? 66 : N.length > 3 ? 44 : 55), gap = N.length > 3 ? 9 : 14, total = S.reduce((a, s) => a + 2 * s, 0) + gap * (N.length - 1); let x = (W - total) / 2; const X = S.map((s) => { const q = x + s; x += 2 * s + gap; return q; }), Y = 126;
-      const first = N[0].t, wait = first - t, show = Math.min(1, Math.max(.35, 1 - (wait - .5) * 1.2)), quiet = run.hush && wait > .1; g.globalAlpha = quiet ? .45 : show;
-      g.save(); g.translate(W / 2, Y); g.scale(2.4, 1); const sh = g.createRadialGradient(0, 0, 15, 0, 0, 73); sh.addColorStop(0, 'rgba(8,12,30,.62)'); sh.addColorStop(.7, 'rgba(8,12,30,.34)'); sh.addColorStop(1, 'rgba(8,12,30,0)'); g.fillStyle = sh; g.beginPath(); g.arc(0, 0, 73, 0, 6.2832); g.fill(); g.restore();
-      N.forEach((n, i) => { const mk = this.marks.get(n), since = t - n.t, land = since >= 0 ? Math.max(0, 1 - since * 5.5) : 0, near = Math.max(0, 1 - Math.max(0, -since) * 3.2), R = S[i] * (1 + land * .13), drum = n.type === 'drum', bad = mk < 0, good = mk > 0; g.save(); g.translate(X[i], Y); g.beginPath(); g.arc(0, 0, R, 0, 6.2832);
-        g.fillStyle = bad ? '#3a4055' : drum ? (since >= 0 ? '#fbfaf7' : `rgb(${16 + 40 * near},${26 + 44 * near},${58 + 60 * near})`) : since >= 0 || near > .6 ? '#ee1c40' : '#c8102e'; g.fill(); g.lineWidth = good ? 7 : 5; g.strokeStyle = bad ? '#8a90a3' : good ? '#f0b545' : '#fbfaf7'; g.stroke();
-        if (n.type === 'hold') { const k = Math.max(0, Math.min(1, since / (n.end - n.t))); g.lineWidth = 10; g.strokeStyle = 'rgba(240,181,69,.35)'; g.beginPath(); g.arc(0, 0, R + 10, 0, 6.2832); g.stroke(); if (run.hold === n) { g.strokeStyle = '#f0b545'; g.beginPath(); g.arc(0, 0, R + 10, -Math.PI / 2, -Math.PI / 2 + 6.2832 * k); g.stroke(); } }
-        g.fillStyle = drum && since >= 0 && !bad ? '#0b1226' : '#fbfaf7'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${drum ? (big ? 22 : BOOM().length > 3 ? 17 : 22) : n.type === 'hold' ? 25 : big ? 50 : N.length > 3 ? 31 : n.type === 'ro' ? 40 : 30}px Archivo, system-ui, sans-serif`; g.fillText(drum ? BOOM() : n.type === 'hold' ? 'ROOO' : 'RO!', n.type === 'L' ? 11 : n.type === 'R' ? -11 : 0, 2);
-        if (n.type === 'L' || n.type === 'R') { if (since < .1 && wait < 1.1) side = n.type; const s = n.type === 'L' ? -1 : 1; g.fillStyle = '#ffd36b'; for (const o of [0, 11]) { g.beginPath(); g.moveTo(s * (R - 6 - o), 0); g.lineTo(s * (R - 15 - o), -11); g.lineTo(s * (R - 15 - o), 11); g.fill(); } } g.restore(); });
-      // the ball
-      let i = N.findIndex((n) => n.t > t), bx, by; const top = (j) => Y - S[j] - 11; if (i >= 0) { const to = N[i], from = i ? N[i - 1] : null, hop = Math.min(from ? to.t - from.t : .52, .62), u = 1 - (to.t - t) / hop; const x0 = i ? X[i - 1] : X[0] - 62, y0 = i ? top(i - 1) : top(0) - 6; if (u < 0) { bx = x0; by = y0; } else { bx = x0 + (X[i] - x0) * u; by = y0 + (top(i) - y0) * u - 4 * u * (1 - u) * Math.min(62, 34 + hop * 60); } } else { const u = Math.min(1, (t - N[N.length - 1].t) * 3); bx = X[N.length - 1]; by = top(N.length - 1) - 40 * u * (2 - u); g.globalAlpha *= 1 - u; }
-      if (by !== undefined && !quiet) { g.fillStyle = '#f0b545'; g.strokeStyle = '#0b1226'; g.lineWidth = 2.5; g.beginPath(); g.arc(bx, Math.max(12, by), 10, 0, 6.2832); g.fill(); g.stroke(); } g.globalAlpha = 1;
-    }
-    if (this.last.side !== side) { this.last.side = side; $('half').className = side; } if (this.marks.size > 60) this.marks.clear();
-  }
-  hit(n) { this.marks.set(n, n.hit); }
+  // the same drum starts the game and starts it again
+  idle(run, t, dt) { this.dial.draw(run, t, { mode: 'menu', label: T.goB, locked: this.m.locked }, dt); } rest(t, dt) { this.dial.draw(null, t, { mode: 'over', label: T.againB }, dt); }
+  hit(n) { this.dial.hit(n); }
+  heave(points) { this.dial.heave(); this.float(`+${num(points)}`, 'gold'); this.word(T.heave, 'perfect'); }
   word(s, cls) { $('word').textContent = s; $('word').className = cls; again($('word'), 'pop'); }
   stroke(q, points) { if (points) this.float(`+${num(points)}`, q === 'perfect' ? 'gold' : ''); if (q === 'perfect' || q === 'good' || q === 'held') again($('countbox'), 'pop'); this.word(T[q], q); }
   miss(e) { this.word(T[e.why], 'miss'); again($('flash'), 'red'); again($('countbox'), 'hurt'); }
@@ -62,6 +46,6 @@ export class UI {
   goal(g) { $('t1').textContent = g.type === 'daily' ? fill(T.dailyDone, { n: g.prize }) : T.done; $('t2').textContent = text(g.m, LANG); again($('toast'), 'show'); }
   over(run, r, o) {
     document.body.classList.remove('low', 'hush'); $('half').className = ''; this.screen('over'); $('oscore').textContent = num(r.score); const M = T.omsg, name = W[CHAPTERS[r.at].id][0]; $('omsg').textContent = !r.whole ? fill(M[4], { c: run.opt.chapter + 1 }) : r.record ? r.was ? fill(M[1], { n: num(r.score - r.was) }) : M[0] : r.was - r.score < r.was * .15 ? fill(M[2], { n: num(r.was - r.score) }) : fill(M[3], { n: num(r.was) }); $('over').classList.toggle('record', r.record);
-    $('oat').textContent = name; $('operfect').textContent = num(run.stat.perfect); $('ohorns').innerHTML = horn(true) + run.stat.stars; $('ocoins').textContent = '+' + num(r.earned); $('oup').hidden = !r.up; $('oup').textContent = T.up; $('omissions').innerHTML = this.c.d.m.map((m) => this.goalRow(m)).join(''); $('again').textContent = r.at ? fill(T.again, { c: name }) : T.begin; $('first').hidden = !r.at; $('revive').hidden = !o.canRevive; $('revive').innerHTML = `${T.revive} <span class="nb">${COIN}100</span>`;
+    $('oat').textContent = name; $('operfect').textContent = num(run.stat.perfect); $('ohorns').innerHTML = horn(true) + run.stat.stars; $('ocoins').textContent = '+' + num(r.earned); $('oup').hidden = !r.up; $('oup').textContent = T.up; $('omissions').innerHTML = this.c.d.m.map((m) => this.goalRow(m)).join(''); $('again').setAttribute('aria-label', fill(T.again, { c: name })); $('first').hidden = !r.at; $('revive').hidden = !o.canRevive; $('rtext').innerHTML = `${T.revive}<br><span class="nb">${COIN}100</span>`; $('revive').setAttribute('aria-label', T.revive + ' 100');
   }
 }

@@ -14,11 +14,11 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
 | 8 | The Parade | drives the open bus up Karl Johans gate to the palace |
 | 9 | Valhalla | never ends; Odin listens |
 
-- **Always the same three:** tap boom, tap boom, pull RO. A ball bounces over three pads and lands on each one on its beat. New calls along the way: long pulls, RO RO, left and right.
+- **Always the same three:** boom, boom, RO. There is one big drum. Rings close in on it; when a ring reaches the drum, touch. Two white rings, then the red one: touch and pull your thumb down like an oar, which gives extra points. Half a ring is one side of the boat, a broad ring a long pull, two red rings RO RO, and after the silence comes the giant one (`src/dial.js`).
 - **Nothing drifts:** drum, shout, music, bodies and ball are placed on the beat ahead of time. If you miss the RO, the shout breaks off.
 - **Places change by themselves.** The next one is loaded while you row; if a slow phone is not ready, the song waits.
 - **Why again:** up to three horns per chapter, a record for the whole journey, missions, one challenge a day, drummers to unlock. You can start from any chapter you have reached.
-- **A title screen, accounts and a home screen:** create an account, sign in or play as a guest. A guest who makes an account keeps the journey. Home has the places, missions, drummers and the player's profile.
+- **A title screen, accounts and a home screen:** play at once, sign in or create an account. A guest who makes an account keeps the journey. At home the place fills the screen; leaf through the places with your thumb and start with the same drum you play on.
 - English, Turkish and Norwegian, changed in the settings. On the preview page (`build.sh text`) every chapter is open from the start.
 
 ## Work on it
@@ -39,7 +39,7 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
 ## Accounts
 `src/account.js` asks for a player name, a password and a country, and nothing else. It has two drivers with the same calls. `Device` keeps accounts in this browser (the password only as a salted PBKDF2 hash) and is used while `SERVER` in `src/server.js` is `null`, as on the preview page. `Server` keeps them in Firebase over plain HTTPS. To switch it on: fill in `src/server.js`, allow e-mail/password sign-in in the project, and add the block from `server/firestore.rules` to its rules. It has been tested against a stand-in for the two Google services, not yet against a real project.
 
-`src/menu.js` draws the title screen, forms, home and settings; the logo, icons, buttons and portraits in `assets/ui` come from `tools/blender/logo.py`, `uiart.py`, `portrait2.py` and `pack_ui.py`, the flags from `tools/flags.mjs`.
+`src/menu.js` draws the title screen, forms, home and settings. The RO mark comes from `tools/blender/ro.py` (materials from `logo.py`), the portraits from `portrait2.py`, both packed by `pack_ui.py`; the flags from `tools/flags.mjs`, the typeface from `tools/fonts.py`, the still pictures of the places from `tools/posters.cjs` (run it again after changing a place). `store/icon-1024.png` is a first app icon.
 
 ## Where things come from
 Everything is modelled and lit by the scripts in `tools/blender/` (Blender as a Python module; paths inside expect `~/work`): `lm.py` builds places from photographed surfaces and bakes their light, `cast*.py` makes people, `sculpt.py` single sculptures, `fjord_r.py`, `lofoten.py` and `manhattan.py` the far landscapes. After a bake run `lods.sh`. Music: `tools/song.js`, one piece per wave, rendered by `tools/render-audio.mjs`. Ambience: `tools/blender/ambience.py`. Menu pictures: `tools/thumbs.cjs`.

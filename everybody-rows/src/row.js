@@ -23,7 +23,7 @@ export const weight = (n) => n.type === 'drum' ? 0 : n.type === 'big' ? 3 : n.ty
 export class Row {
   constructor(seed, opt = {}) {
     this.opt = { chapter: 0, bias: 0, ...opt }; this.k0 = FIRST[this.opt.chapter]; this.t = 0; this.waves = []; this.notes = []; this.i = 0; this.lead = .6; this.ends = this.lead; this.k = -1; this.score = 0; this.takt = 1; this.streak = 0; this.v = 0; this.s = 0; this.over = false; this.ev = []; this.hold = null; this.revived = 0; this.err = 0; this.slack = 0; this.inARow = 0;   // slack: touches may still be on their way when a picture took long to draw
-    this.work = 0; this.need = 1; this.frac = 0; this.stars = []; this.stat = { perfect: 0, strokes: 0, streak: 0, wave: 1, chapter: this.opt.chapter + 1, big: 0, clean: 0, sides: 0, holds: 0, sets: 0, drums: 0, missed: 0, stars: 0, score: 0 }; this.fill();
+    this.work = 0; this.need = 1; this.frac = 0; this.stars = []; this.stat = { perfect: 0, strokes: 0, streak: 0, wave: 1, chapter: this.opt.chapter + 1, big: 0, clean: 0, heaves: 0, sides: 0, holds: 0, sets: 0, drums: 0, missed: 0, stars: 0, score: 0 }; this.fill();
   }
   emit(type, d) { this.ev.push({ type, ...d }); }
   fill() { while (this.waves.length < this.k + 3) { const w = makeWave(this.k0 + this.waves.length), q = 60 / w.bpm; w.t0 = this.ends; w.beat = q; w.end = this.ends += w.beats * q; w.miss = 0; for (const n of w.notes) { n.t = w.t0 + n.b * q; n.end = n.t + n.len * q; n.w = w; n.hit = 0; this.notes.push(n); } this.waves.push(w); } const N = this.notes; for (let i = 0; i < N.length; i++) { const g = Math.min(i ? N[i].t - N[i - 1].t : 1, i + 1 < N.length ? N[i + 1].t - N[i].t : 1); N[i].win = Math.min(GOOD, g * .46); } }
@@ -47,10 +47,12 @@ export class Row {
     n.hit = perfect ? 2 : 1; if (n.type === 'hold') this.hold = n; this.pull(n, perfect);
   }
   pull(n, perfect) {
-    const S = this.stat; S.strokes++; this.streak++; S.streak = Math.max(S.streak, this.streak); if (perfect) S.perfect++; if (n.type === 'L' || n.type === 'R') S.sides++; const big = n.type === 'big', U = this.unit(n), set = U.every((m) => m.type !== 'drum' || m.hit > 0); if (set && n === U[2]) { S.sets++; this.inARow++; }
+    this.last = n; const S = this.stat; S.strokes++; this.streak++; S.streak = Math.max(S.streak, this.streak); if (perfect) S.perfect++; if (n.type === 'L' || n.type === 'R') S.sides++; const big = n.type === 'big', U = this.unit(n), set = U.every((m) => m.type !== 'drum' || m.hit > 0); if (set && n === U[2]) { S.sets++; this.inARow++; }
     let p = (perfect ? 100 : 60) * (set ? 1.5 : 1) * this.mult; if (big) { S.big++; p = (perfect ? 1000 : 600) * this.mult; if (!n.w.miss) { p += 500 * this.mult; S.clean++; } } this.points(p); this.push(n, perfect ? 1 : .72);
     this.takt = Math.min(1, this.takt + (big ? .20 : perfect ? .034 : .014)); this.v = Math.min(19, this.v + (big ? 7 : perfect ? 4.4 : 3.4)); this.emit(big ? 'big' : 'pull', { n, perfect, set, points: Math.round(p), clean: big && !n.w.miss });
   }
+  // the thumb went on pulling, all the way down, right after a good RO: a little more of everything. Nobody has to
+  heave() { const n = this.last; if (!n || n.heaved || this.over || this.t - this.opt.bias > n.end + .5) return false; n.heaved = true; this.stat.heaves++; const p = (n.type === 'big' ? 300 : 30) * this.mult; this.points(p); this.takt = Math.min(1, this.takt + .01); this.v += 1.2; this.emit('heave', { n, points: p }); return true; }
   push(n, share) { this.work += weight(n) * share; this.frac = Math.min(1, this.work / this.need); }
   release(at) { const n = this.hold; if (!n) return; const t = at - this.opt.bias; this.hold = null; if (t >= n.end - Math.max(.16, n.w.beat * .3)) this.held(n); else { n.w.miss++; this.streak = 0; this.emit('early', { n }); this.hurt(.07); } }
   held(n) { this.stat.holds++; const p = 80 * this.mult; this.takt = Math.min(1, this.takt + .04); this.v += 2; this.points(p); this.push(n, .3); this.emit('held', { n, points: p }); }
