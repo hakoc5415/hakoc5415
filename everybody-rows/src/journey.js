@@ -2,14 +2,14 @@
 // waves: tempo of each wave. meter: what grows while you row. kinds: which ROs the chapter plays with.
 export const CHAPTERS = [
   { id: 'voyage', bpm: [78, 82, 86, 90], meter: [0, 6371, 'km'], kinds: [['ro'], ['ro', 'side'], ['side'], ['ro', 'hold']] },
-  { id: 'mall', bpm: [94, 98], meter: [0, 180, 'steps'], kinds: [['ro', 'twice'], ['ro', 'twice']] },
-  { id: 'king', bpm: [90, 96], meter: [0, 100, 'awake'], kinds: [['ro', 'hold'], ['ro', 'hold', 'twice']] },
-  { id: 'storting', bpm: [102, 106], meter: [0, 169, 'votes'], kinds: [['ro', 'twice'], ['ro', 'twice', 'hold']] },
-  { id: 'square', bpm: [108, 112, 116], meter: [8, 50000, 'people'], kinds: [['ro', 'twice'], ['ro', 'hold'], ['ro', 'twice', 'hold']] },
-  { id: 'stadium', bpm: [120, 124, 128], meter: [0, 3, 'goals'], kinds: [['ro', 'twice'], ['ro', 'twice', 'hold'], ['ro', 'twice', 'hold']] },
-  { id: 'aurora', bpm: [104, 110], meter: [0, 100, 'light'], kinds: [['side', 'hold'], ['side', 'hold', 'ro']] },
-  { id: 'parade', bpm: [126, 130], meter: [0, 1300, 'metres'], kinds: [['ro', 'twice'], ['ro', 'twice', 'hold']] },
-  { id: 'valhalla', bpm: [134, 138, 142], meter: [1, 99, 'saga'], kinds: [['side', 'twice'], ['ro', 'twice', 'hold'], ['side', 'hold', 'ro']], endless: true },
+  { id: 'mall', bpm: [94, 98], meter: [0, 180, 'steps'], kinds: [['ro', 'twice'], ['ro', 'twice', 'rush']] },
+  { id: 'king', bpm: [90, 96], meter: [0, 100, 'awake'], kinds: [['ro', 'hold', 'still'], ['ro', 'hold', 'twice', 'rush', 'still']] },
+  { id: 'storting', bpm: [102, 106], meter: [0, 169, 'votes'], kinds: [['ro', 'twice', 'still'], ['ro', 'twice', 'hold', 'rush']] },
+  { id: 'square', bpm: [108, 112, 116], meter: [8, 50000, 'people'], kinds: [['ro', 'twice', 'still'], ['ro', 'hold', 'rush'], ['ro', 'twice', 'hold', 'rush', 'still']] },
+  { id: 'stadium', bpm: [120, 124, 128], meter: [0, 3, 'goals'], kinds: [['ro', 'twice', 'still'], ['ro', 'twice', 'hold', 'rush'], ['ro', 'twice', 'hold', 'rush', 'still']] },
+  { id: 'aurora', bpm: [104, 110], meter: [0, 100, 'light'], kinds: [['side', 'hold', 'still'], ['side', 'hold', 'ro', 'rush']] },
+  { id: 'parade', bpm: [126, 130], meter: [0, 1300, 'metres'], kinds: [['ro', 'twice', 'still'], ['ro', 'twice', 'hold', 'rush', 'still']] },
+  { id: 'valhalla', bpm: [134, 138, 142], meter: [1, 99, 'saga'], kinds: [['side', 'twice', 'still'], ['ro', 'twice', 'hold', 'rush', 'still'], ['side', 'hold', 'ro', 'rush', 'still']], endless: true },
 ];
 export const PRE = 8;   // beats of story before the first drum of a chapter
 export const FIRST = CHAPTERS.map((_, i) => CHAPTERS.slice(0, i).reduce((a, c) => a + c.bpm.length, 0));

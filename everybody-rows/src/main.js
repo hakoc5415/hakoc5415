@@ -91,6 +91,7 @@ const buzz = (ms) => { if (career.d.buzz !== false) try { navigator.vibrate?.(ms
 function onBeat() {
   for (const n of beats()) { if (n.shown || n.t > G.vis) continue; n.shown = true; if (G.vis - n.t > .4) continue; const w = n.w, U = w.notes.filter((m) => m.u === n.u), sp = U[1].t - U[0].t, side = n.type === 'L' || n.type === 'R' ? n.type : null;
     if (n.type === 'drum') { const second = n === U[1]; move(null, second ? 1 : .64, Math.min(.24, sp * .62)); G.lastBoom = G.vis; G.kick = Math.max(G.kick, .22); G.rings.push({ t: G.t, a: .5 }); if (n.b >= w.c) { G.shake = Math.max(G.shake, .25); G.dark *= .8; } world.drum(second, n); continue; }
+    if (n.type === 'still') { if (n.hit >= 0) G.dark = Math.max(G.dark, .5); continue; }   // everybody holds still
     if (n.hit < 0) continue; move(side, .30, n.type === 'big' ? .26 : Math.min(.22, sp * .7)); G.lastRo = G.vis; if (n.fx) pulled(n.fx); else n.wait = true; }
 }
 // ---------- what happened, turned into sound, water and light
@@ -105,6 +106,11 @@ function drain() {
     case 'cost': if (loud) ui.cost(e.cost); break;
     case 'pull': case 'big': if (loud) { buzz(e.type === 'big' ? 70 : e.perfect ? 22 : 12); ui.hit(e.n); } if (e.n.shown) pulled(e); else e.n.fx = e; break;   // the water waits for the beat
     case 'held': world.pulled({ ...e, perfect: false }, null); if (loud) ui.stroke('held', e.points); break;
+    case 'tap': G.kick = Math.max(G.kick, .45); move(null, e.i % 2 ? .30 : .85, .10); if (e.i % 2) world.pulled({ ...e, perfect: false }, null); if (loud) { buzz(14); sound.stroke(e.i); ui.tap(e); } break;
+    case 'full': G.kick = 1; G.rings.push({ t: G.t, a: 1.1 }); if (loud) { sound.good(); buzz(40); ui.stroke('full', e.points); } break;
+    case 'slack': if (loud) ui.word(T.slack, 'off'); break;
+    case 'calm': if (loud) ui.stroke('calm', e.points); break;
+    case 'trap': if (loud) { sound.miss(); buzz(60); ui.trap(e); G.shake = Math.max(G.shake, .3); } break;
     case 'early': if (loud) { sound.choke(e.n); ui.stroke('early', 0); } break;
     case 'miss': { const side = e.n.type === 'L' || e.n.type === 'R' ? e.n.type : null; move(side, e.n.shown ? .56 : .30, .42, true); e.n.shown = true; if (e.n.type === 'big') G.bigT = -9; world.miss?.(e); if (loud) { sound.choke(e.n); sound.miss(); buzz(35); ui.miss(e); G.shake = Math.max(G.shake, .3); } break; }
     case 'over': if (loud) over(); break;
@@ -144,7 +150,7 @@ function tick(dt) {
   if (mode === 'run' && wait !== null) { hold(run.beat > run.wave.pre - 2.5); if (held) return; } else if (held && mode !== 'pause') hold(false);   // the next place is still on its way: the song waits
   if (mode === 'run' || mode === 'menu') {
     let d = dt; if (mode === 'run') sound.watch(dt); if (mode === 'run' && !TEST && sound.running) { let err = sound.now - (run.t + dt); if (!(Math.abs(err) < .35)) { play(); err = 0; } if (!synced || Math.abs(err) > .07) { d = Math.max(0, dt + err); synced = true; } else d = Math.max(0, dt + err * .12); }   // the sound card leads, the picture follows
-    const was = run.s; run.slack = mode === 'run' && !TEST ? Math.min(.3, d + sound.latency) : 0; run.step(Math.min(d, .5)); if (run.auto) { for (const n of run.next(2)) if (run.t >= n.t) run.press(run.t, n.type === 'R' ? 'R' : 'L'); if (run.k > 0) { const v = run.v; setRun(demo()); run.v = v; run.ev.length = 0; G.vis = run.t; tune(); } } G.S += (run.s - was) * (mode === 'menu' ? .3 : 1); if (wait === null) drain(); if (mode === 'run') { for (const g of career.check(run)) { sound.good(); ui.goal(g); } sound.ahead(run.next(6), world.people()); ui.hud(run, G.vis, dt); } else if (!gate) ui.idle(run, G.vis, dt);
+    const was = run.s; run.slack = mode === 'run' && !TEST ? Math.min(.3, d + sound.latency) : 0; run.step(Math.min(d, .5)); if (run.auto) { for (const n of run.next(2)) if (run.t >= n.t) run.press(run.t, n.type === 'R' ? 'R' : 'L'); if (run.rush && !run.rush.done && run.t > (run.tapped || 0)) { run.tapped = run.t + .15; run.press(run.t, 'L'); } if (run.k > 0) { const v = run.v; setRun(demo()); run.v = v; run.ev.length = 0; G.vis = run.t; tune(); } } G.S += (run.s - was) * (mode === 'menu' ? .3 : 1); if (wait === null) drain(); if (mode === 'run') { for (const g of career.check(run)) { sound.good(); ui.goal(g); } sound.ahead(run.next(6, true), world.people()); ui.hud(run, G.vis, dt); } else if (!gate) ui.idle(run, G.vis, dt);
   } else if (mode === 'over') { G.overT += dt; ui.rest(G.t, dt); run.v *= Math.exp(-dt); G.S += run.v * dt; }
   if (wait === null) { picture(mode === 'pause' ? 0 : dt); unveil(); }
 }
