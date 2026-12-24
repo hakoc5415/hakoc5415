@@ -15,7 +15,8 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
 | 9 | Valhalla | never ends; Odin listens |
 
 - **Always the same three:** boom, boom, RO. You hear the drum, and you press on the RO. Rings close in on one round drum; when a red ring reaches it, press. Red, a whole ring: press once, anywhere. Half a ring: that half of the screen. Two yellow rings: RO RO, press twice. A thick blue ring and an empty circle around the drum: press and stay until the circle is full. After the silence comes the giant one. The drum shows colour and word of the last two from the first boom on, and sounds different before them: a small beat behind every boom before RO RO, a roll before the long one. Nothing else is written on it (`src/dial.js`, `src/row.js`).
-- **Nothing drifts, and nobody is punished for trying:** drum, shout, music, bodies and rings are placed on the beat ahead of time. A press at the wrong moment or on the wrong side costs nothing; drumming along is allowed but not needed; being late is forgiven more than being early.
+- **The RO is yours:** the drum is played for you, exactly on the beat, but nobody shouts, pulls or sings before you press. If you do not, there is a hole in the music. A little early still sounds on the beat, late sounds at once.
+- **Fair, but not for hammering:** pressing along with the drum is free, late is forgiven more than early, a bouncing thumb or a second finger is ignored. A press for nothing costs points and says why; three of them in a short time lock the drum for a moment (`wrong` in `src/row.js`). In the first games a press that was only good is told whether it was early or late.
 - **Places change by themselves.** The next one is loaded while you row; if a slow phone is not ready, the song waits.
 - **Why again:** up to three horns per chapter, a record for the whole journey, missions, one challenge a day, drummers to unlock. You can start from any chapter you have reached.
 - **A title screen, accounts and a home screen:** play at once, sign in or create an account. A guest who makes an account keeps the journey. At home the place fills the screen; leaf through the places with your thumb and start with the same red drum you play on.
@@ -33,7 +34,7 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
     node test/smooth.cjs 4           # a phone four times slower: how long does it ever stand still, and when?
     SHORT=1 node test/cost.cjs 0 6   # what one picture costs in each place (compare, do not trust the number)
     node test/same.cjs <old build> 0 1 2   # not one point of the picture may change when something is made faster
-    node test/mix.cjs storm          # can you hear the drum over the storm on a phone's loudspeaker?
+    node test/mix.cjs storm          # can you hear the drum over the storm on a phone's loudspeaker?  PRESS=no: and is it silent when you do not press?
     node test/heard.cjs              # does sound come out, on phones that make it difficult?
     node test/devices.cjs            # nine kinds of phone: does Start really start, with any sound system or none?
     node test/soak.cjs 0 2 4 6       # the whole story in real pages: errors, anything not drawn, memory
