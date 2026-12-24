@@ -20,7 +20,7 @@ export class Mall {
   light(k) { const a = (p, q) => p.map((v, i) => lerp(v, q[i], k)), sun = this.sky.sun(); setLight({ uSunDir: a([.30, .86, .42], sun), uSun: a([2.7, 2.55, 2.3], [5.4, 4.7, 3.7]), uSky: a([.62, .66, .74], [.62, .80, 1.12]), uGround: a([.30, .26, .22], [.34, .30, .27]), uFill: a([.34, .31, .28], [.42, .40, .40]), uFogC: a([.80, .78, .76], [.72, .82, .95]), uFogK: .0042, uFogE: 1.5, uFogSky: 0, uEnv: this.env, uEnvMax: 16 }); }
   leave() { for (const p of this.own) remove(p); G.scene.remove(this.sky.mesh, this.nyc.mesh); }
   drop() { this.sets.drop(); this.sky.drop(); this.env.dispose(); this.nyc.drop(); this.signs.tex.dispose(); }
-  wet = false; pace = 0; wind = .04;
+  wet = false; pace = 0; wind = .04; air = 'mall'; hits = { ro: ['metal', .30, .8] };
   people() { return 90; }
   drum() {}
   pulled(e) { this.jolt = 1; const n = e.perfect ? 16 : 8; for (let i = 0; i < n; i++) { const l = (i % 6), s = l % 2 ? 1 : -1, x = (Math.floor(l / 2) - 1) * LANE + s * .74, z = .8 - Math.random() * 9; G.sparks.add({ x, y: -z * K + .15, z, vx: -s * Math.random() * 1.6, vy: 1.2 + Math.random() * 2.4, vz: 1 + Math.random() * 3, g: 9, life: .35 + Math.random() * .4, size: .035 + Math.random() * .03, grow: -.5, k: 0, c: [6, 3.2, 1.1], a: 1, stay: true }); } }

@@ -1,6 +1,6 @@
 """materials that have to be laid: painted boards, roof slates, dressed stone, glass, plain paint"""
 import cv2, numpy as np, json
-A='/home/user/hakoc5415/everybody-rows/assets/mat/'; N=1024; JF='/root/work/out/w/mats.json'
+A='/root/work/mat/'; N=1024; JF='/root/work/out/w/mats.json'
 def get(n): c=cv2.resize(cv2.imread(A+n+'_c.webp',-1),(N,N),interpolation=cv2.INTER_CUBIC).astype(np.float32)/255; q=cv2.resize(cv2.imread(A+n+'_n.webp',-1),(N,N),interpolation=cv2.INTER_CUBIC).astype(np.float32)/255; return c,q
 def fn(beta,seed,lo=1,hi=200): r=np.random.default_rng(seed); f=np.fft.fftfreq(N)*N; k=np.hypot(*np.meshgrid(f,f)); k[0,0]=1; x=np.fft.ifft2(np.fft.fft2(r.normal(size=(N,N)))*k**-beta*((k>=lo)&(k<=hi))).real; return ((x-x.mean())/x.std()).astype(np.float32)
 def put(name,rgb,rough,H,k,m,base_n=None,bn=.6,cav=None):

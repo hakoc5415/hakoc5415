@@ -17,10 +17,11 @@ export class Square {
     G.scene.add(this.city.group); this.city.vcam.layers.enable(2); setLight({ ...LAMP, uEnv: this.env }); G.mirror = true; this.ships.enter(); this.own = []; this.P = {}; const pool = (k, M, lo, layer) => { const p = add(G.props.pool(k, M, lo), layer); this.own.push(p); return p; };
     const max = { fence: 60, lamp: 12, taxi: 26, sedan: 26, truck: 16, van: 20, bus: 12, hotdog: 12, signal: 3, hydrant: 5, bin: 6 };   // layer 0: seen and mirrored in the road, 1: seen only, 2: mirrored only (a lighter double)
     for (const k in max) { const M = max[k]; if (!G.props.geo[k].lo) { const p = pool(k, M, false, ['hydrant', 'bin'].includes(k) ? 1 : 0); this.P[k] = (...q) => p.put(...q); continue; } const small = ['fence', 'lamp', 'signal'].includes(k), full = pool(k, M, false, 1), low = pool(k, M, true, small ? 1 : 0), mir = small ? null : pool(k, M, true, 2), near = small ? -12 : -26; this.P[k] = (x, y, z, ...q) => { if (z > near) { full.put(x, y, z, ...q); mir?.put(x, y, z, ...q); } else low.put(x, y, z, ...q); }; }
-    this.traffic.clear(); this.spirit.clear(); this.flying.length = this.crew.length = this.leaving.length = 0; this.S0 = G.S - 6; this.warmth = G.run.k > 0 ? .1 : 0; this.shipK = 0; for (let i = 0; i < 8; i++) { const q = person(this.nextId++); q.t0 = -99; q.dur = 1; this.crew.push(q); }
+    this.traffic.clear(); this.spirit.clear(); this.flying.length = this.crew.length = this.leaving.length = 0; this.S0 = G.S - 6; this.warmth = G.mode === 'menu' ? .75 : .05; this.shipK = 0; for (let i = 0; i < 8; i++) { const q = person(this.nextId++); q.t0 = -99; q.dur = 1; this.crew.push(q); }
   }
   leave() { G.scene.remove(this.city.group); for (const p of this.own) remove(p); this.ships.leave(); G.mirror = false; }
   drop() { this.ships.drop(); this.env.dispose(); this.city.drop(); }
+  air = 'street';
   get S() { return G.S - this.S0; }
   people() { return 8 * 6250 ** G.run.frac; }
   sync(dt) {
@@ -51,8 +52,8 @@ export class Square {
   }
   draw(dt) {
     const { t, run, w, B, folk, decals, beat } = G, C = this.city, crew = this.crew, K0 = w && w.ch === 4 && w.last && B >= w.c + 0 && G.since < 90; void K0; const finale = w && w.ch === 4 && w.last && G.since < 20 && B > w.big; this.shipK = clamp(this.shipK + (finale ? dt / 1.1 : -dt / .9)); const K = smooth(this.shipK);
-    this.warmth += (clamp(.05 + run.frac * .9) - this.warmth) * Math.min(1, dt * .8); C.power.value = 1 - .86 * G.dark + G.flash * 2.2; C.shout.value = G.since < 1.9 && (G.since * 5 | 0) % 2 === 0 || G.since < .4 ? 1 : 0; const wantFlood = Math.max(K, .16 + .26 * clamp(run.streak / 24)); this.flood += (wantFlood - this.flood) * Math.min(1, dt * 2.5); C.flood.value = this.flood; C.wake.value = clamp(run.v / 9) * (.35 + .65 * K); C.hull.value = lerp(this.hull, 2.3, K);
-    this.sync(dt); this.rows = 1; let wide = .9; const n = crew.length; for (let i = 0; i < Math.min(n, SLOTS.length); i++) { this.rows = Math.max(this.rows, SLOTS[i].j + 1); wide = Math.max(wide, Math.abs(SLOTS[i].x)); } this.hull += (wide + .75 - this.hull) * Math.min(1, dt * 2); C.update(this.S, t, Math.max(G.kick * .8, w && !G.hush ? Math.max(0, 1 - (beat - Math.floor(beat)) * 2.6) * .35 : 0));
+    this.warmth += ((G.mode === 'menu' ? .8 : clamp(.05 + run.frac * .9)) - this.warmth) * Math.min(1, dt * .8); C.power.value = 1 - .86 * G.dark + G.flash * 2.2; C.shout.value = G.since < 1.9 && (G.since * 5 | 0) % 2 === 0 || G.since < .4 ? 1 : 0; const wantFlood = Math.max(K, .16 + .26 * clamp(run.streak / 24)); this.flood += (wantFlood - this.flood) * Math.min(1, dt * 2.5); C.flood.value = this.flood; C.wake.value = clamp(run.v / 9) * (.35 + .65 * K); C.hull.value = lerp(this.hull, 2.3, K);
+    if (G.mode === 'menu' && crew.length < 44) { for (let i = crew.length; i < 44; i++) { const q = person(this.nextId++); q.t0 = -99; q.dur = 1; crew.push(q); } } else if (G.mode !== 'menu') this.sync(dt); this.rows = 1; let wide = .9; const n = crew.length; for (let i = 0; i < Math.min(n, SLOTS.length); i++) { this.rows = Math.max(this.rows, SLOTS[i].j + 1); wide = Math.max(wide, Math.abs(SLOTS[i].x)); } this.hull += (wide + .75 - this.hull) * Math.min(1, dt * 2); C.update(this.S, t, Math.max(G.kick * .8, w && !G.hush ? Math.max(0, 1 - (beat - Math.floor(beat)) * 2.6) * .35 : 0));
     // the last RO on Times Square lifts longships out of the wet asphalt
     if (this.shipK > .01) { const sh = 3; for (let i = 0; i < sh; i++) { const k = clamp(this.shipK * 1.25 - i * .12); this.ships.deck(i, lerp(-3.6, .05, smooth(k)) + Math.sin(t * 2.1 + i) * .05 * k, Math.sin(t * 1.7 + i) * .012 + G.kick * .012, Math.sin(t * 1.3 + i) * .015 + G.sway * .035); } this.ships.draw(sh, this.shipK > .75 ? 16 : 0, person); }
     const on = this.shipK > .75 ? 1 : 0; if (!on) crew.forEach((q, i) => {
@@ -65,6 +66,7 @@ export class Square {
   }
   view(f) {
     const { tall, B, w, run } = G, R = Math.min(this.rows, 13), K = smooth(this.shipK), e = f.eye, l = f.look, fov = tall ? 56 : 44; let quick = 2.4; const heat = w && run.k >= 0 ? (B < w.a ? 0 : B < w.c ? .8 : 0) : 0; e.set(0, (tall ? 3.7 : 3.1) + R * .15 + heat * .7, (tall ? 5.0 : 4.7) + R * .14 + heat * .5); l.set(0, .1, -3.2 - R * .24);
+    if (G.mode === 'menu') { e.set(tall ? 2.5 : 3.4, 1.95 + Math.sin(G.t * .3) * .12, tall ? 3.6 : 3.4); l.set(tall ? -.35 : 1.2, tall ? -.75 : .55, -4.2); return { fov, quick: 30 }; }
     if (f.intro < 1) { const k = 1 - smooth(f.intro * 1.1 - .1); e.lerp(V1.set(tall ? 2.2 : 3.4, 1.5, 3.4), k); l.lerp(V2.set(0, 3.4, -14), k); if (f.intro < .06) quick = 60; }
     if (K > 0) { e.lerp(V1.set(2.3, tall ? 6.9 : 5.6, tall ? 9.8 : 9), K); l.lerp(V2.set(0, tall ? 1 : 1.2, -7), K); }
     if (G.hush) { e.lerp(V1.set(1.25, 2.35, 3.5), .85); l.lerp(V2.set(0, .85, -4), .85); quick = 1.5; }

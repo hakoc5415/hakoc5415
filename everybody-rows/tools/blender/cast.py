@@ -62,7 +62,7 @@ def solid(rgb, n=32, noise=.06, seed=1): r = np.random.default_rng(seed); a = np
 def strands(rgb, n=256, seed=2, wave=4., dark=.45):
     """hair running down the picture"""
     r = np.random.default_rng(seed); q = r.normal(size=(n, n)).astype(np.float32); a = cv2.GaussianBlur(q, (0, 0), sigmaX=.7, sigmaY=26); a += .8 * cv2.GaussianBlur(r.normal(size=(n, n)).astype(np.float32), (0, 0), sigmaX=2.4, sigmaY=50) * 3; a = (a - a.min()) / np.ptp(a); y, x = np.mgrid[0:n, 0:n].astype(np.float32); a = cv2.remap(a, x + wave * np.sin(y / n * 9 + 1), y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP); k = np.clip((a - .30) / .4, 0, 1)[..., None]; c = np.array(rgb) * (dark + (1.35 - dark) * k); return np.dstack([np.clip(c, 0, 1) ** (1 / 2.2), np.ones((n, n, 1))]).astype(np.float32)
-def photo(m, metres=None): a = cv2.imread('/home/user/hakoc5415/everybody-rows/assets/mat/' + m + '_c.webp', -1)[..., [2, 1, 0]].astype(np.float32) / 255; return np.dstack([a, np.ones(a.shape[:2] + (1,), np.float32)])
+def photo(m, metres=None): a = cv2.imread('/root/work/mat/' + m + '_c.webp', -1)[..., [2, 1, 0]].astype(np.float32) / 255; return np.dstack([a, np.ones(a.shape[:2] + (1,), np.float32)])
 def planar(P, F, scale=1., c=(0, 0), axes=(0, 1)): q = P[F][..., axes] * [1, -1]; lo = q.reshape(-1, 2).min(0); sz = np.ptp(q.reshape(-1, 2), axis=0).max(); return (q - lo) / sz
 def around(P, F, c, h0, h1, turns=2.):
     """wrap a picture around an upright axis; u follows the angle, v the height"""

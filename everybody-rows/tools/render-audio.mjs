@@ -11,10 +11,11 @@ const js = (await build({ entryPoints: [here + 'synth.js'], bundle: true, format
 
 // MP3 decoders pad the start differently on every phone. A click at 0.1 s lets
 // the game find the true start; the song itself begins at 0.5 s.
-const jobs = Array.from({ length: 12 }, (_, i) => ['w' + i, `renderSong(Synth.SONGS.w${i})`, 2, 0.5]);
-const only = process.argv.slice(2);
+const jobs = Array.from({ length: 23 }, (_, i) => ['song/w' + i, `renderSong(Synth.SONGS.w${i})`, 2, 0.5]);
+const only = process.argv.slice(2).map((q) => 'song/' + q);
 const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM || undefined }); // set CHROMIUM to use an installed browser
-await Promise.all(jobs.filter(([n]) => !only.length || only.includes(n)).map(async ([name, call, ch, lead]) => {
+const todo = jobs.filter(([n]) => !only.length || only.includes(n)); const work = async () => { for (let j; (j = todo.shift());) await one(j); };
+const one = async ([name, call, ch, lead]) => {
   const page = await browser.newPage(); await page.addScriptTag({ content: js });
   const b64 = await page.evaluate(async ([call, ch, lead]) => {
     const b = await eval('Synth.' + call), pad = Math.round(lead * 44100), n = b.length + pad, pcm = new Int16Array(n * ch);
@@ -28,6 +29,7 @@ await Promise.all(jobs.filter(([n]) => !only.length || only.includes(n)).map(asy
   const raw = out + name + '.raw'; writeFileSync(raw, Buffer.from(b64, 'base64'));
   const input = ['-loglevel', 'error', '-y', '-f', 's16le', '-ar', '44100', '-ac', String(ch), '-i', raw];
   execFileSync('ffmpeg', lead ? [...input, '-b:a', '96k', out + name + '.mp3'] : [...input, ...(name === 'choir' ? ['-ar', '22050'] : []), out + name + '.wav']);
-  rmSync(raw); console.log('rendered', name);
-}));
+  rmSync(raw); await page.close(); console.log('rendered', name);
+};
+await Promise.all([work(), work(), work()]);
 await browser.close();

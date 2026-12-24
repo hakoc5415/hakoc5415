@@ -15,7 +15,7 @@ export class North {
   enter() { make(G.props, 'cup'); G.scene.add(this.sea.group, this.land.mesh); this.sea.vcam.layers.enable(2); this.ships.enter(); this.own = [add(this.glow), this.cup = add(G.props.pool('cup', 1), 0), add(this.whale, 0)]; this.sea.weather('night', 1); this.sea.under('night'); LIGHT.uEnvMax.value *= .030; LIGHT.uSunDir.value.set(-.42, .62, -.36).normalize(); const u = this.sea.su; u.uTone.value.setRGB(.020, .030, .058); u.uStars.value = 1.1; u.uAur.value = this.sky.rt.texture; const m = this.land.u; m.uAdd.value = 1; m.uShift.value.set(-60, 0, 0); m.uAir.value = .16; G.mirror = true; this.S0 = G.S; this.pow = .1; this.breach = -99; }
   leave() { G.scene.remove(this.sea.group, this.land.mesh); this.ships.leave(); for (const p of this.own) remove(p); G.mirror = false; LIGHT.uFogSky.value = 0; }
   drop() { this.sea.drop(); this.ships.drop(); this.land.drop(); this.sky.drop(); this.whale.drop(); }
-  wind = .07; dim = .5; people() { return 48; } drum() {}
+  wind = .07; dim = .5; air = 'north'; people() { return 48; } drum() {}
   pulled(e, side) { const w = e.perfect ? 1.1 : .7, g = this.pow; for (const s of side ? [side === 'L' ? -1 : 1] : [-1, 1]) spray(9 * w, s * 3.1, 0, 2, 18, w, [.10 + .12 * g, .20 + .55 * g, .20 + .30 * g]); this.sky.pulse(e.perfect ? 1 : .6); this.kick = 1; }
   big() { for (const s of [-1, 1]) spray(26, s * 2.4, 1, 3.4, 40, 2, [.2, .8, .5], .4); this.sky.pulse(2.2); this.kick = 2.5; this.breach = G.t + .2; }
   lamp(i, x, y, z, size, k) { Q.set(x, y, z).applyMatrix4(LIGHT.uDeck.value[i]); this.glow.put(Q.x, Q.y, Q.z, size, 1, .58, .24, k); }

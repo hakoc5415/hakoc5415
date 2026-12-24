@@ -21,7 +21,7 @@ export class Parade {
   }
   leave() { G.scene.remove(this.sky.mesh, this.crowd.mesh); for (const p of [...this.own, ...this.team.pools, ...this.king.pools]) remove(p); }
   drop() { this.sets.drop(); this.sky.drop(); this.crowd.drop(); this.tree.dispose(); G.fans.forget('player'); G.fans.forget('king'); }
-  wet = false; pace = .5; wind = .10; expo = .84; people() { return 100000; } drum() {}
+  wet = false; pace = .5; air = 'parade'; hits = { drum: ['hands', .40] }; wind = .10; expo = .84; people() { return 100000; } drum() {}
   pulled(e) { this.v = (this.v || 0) + (e.perfect ? 5 : 3.5); confetti(e.perfect ? 14 : 8, 0, 8, -4, 12, 5, 22); }
   big(e) { this.v = (this.v || 0) + 8; for (const s of [-1, 1]) for (let i = 0; i < 70; i++) { G.sparks.add({ x: s * 2.6, y: 3.5, z: -10 - Math.random() * 6, vx: s * (.5 + Math.random() * 3) - s * 3.4, vy: 9 + Math.random() * 7, vz: 2 - Math.random() * 7, g: 5, drag: .9, life: 3.4 + Math.random(), k: 1, size: .16 + Math.random() * .10, rot: Math.random() * 6, spin: 5 + Math.random() * 7, c: [[.85, .03, .08], [.92, .92, .92], [.02, .06, .4], [1, .7, .15]][i % 4], stay: true }); } this.jets = G.t; }
   draw(dt) {

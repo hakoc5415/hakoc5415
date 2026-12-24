@@ -56,7 +56,7 @@ in vec3 vN; in vec2 vAR; uniform vec3 uPal[8];
 ${ENV_GLSL}
 void main() {
 #ifdef CAST
-  vec4 c = texture(uColor, vUv); float z = floor(vZone + .5); if (z == 4. && c.a < .42) discard; vec3 a = c.rgb, orm = vec3(vAR.y, z == 5. ? 1. : 0., 0.); float ao = vAR.x; int j = int(vLook.y + .5); if (z == 1. && j > 0) a = clamp(a * uPal[j], 0., 1.); if (z == 2.) a *= mix(vec3(1.), vec3(.50, .40, .34), vLook.z); if (z == 4.) a *= mix(1., .35, fract(vLook.z * 5.7)); vec3 n = normalize(vN);
+  vec4 c = texture(uColor, vUv); float z = floor(vZone + .5); if (z == 4. && c.a < .42) discard; vec3 a = c.rgb, orm = vec3(vAR.y, z == 5. ? .55 : 0., 0.); float ao = z == 4. ? mix(vAR.x, 1., .55) : z == 5. ? mix(vAR.x, 1., .5) : vAR.x; int j = int(vLook.y + .5); if (z == 1. && j > 0) a = clamp(a * uPal[j], 0., 1.); if (z == 2.) a *= mix(vec3(1.), vec3(.50, .40, .34), vLook.z); if (z == 4.) a *= mix(1., .35, fract(vLook.z * 5.7)); vec3 n = normalize(vN);
 #else
   vec4 c = texture(uColor, vUv); vec3 orm = texture(uOrm, vUv).rgb; float ao = c.a;
   vec3 a = c.rgb; float z = floor(vZone + .5);

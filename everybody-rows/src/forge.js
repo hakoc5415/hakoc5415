@@ -12,7 +12,7 @@ export function forge(build) {
   };
   build(kit); return { pos: new THREE.BufferAttribute(new Float32Array(P), 3), nor: new THREE.BufferAttribute(new Int8Array(N), 4, true), col: new THREE.BufferAttribute(new Uint8Array(C), 4, true), fin: new THREE.BufferAttribute(new Uint8Array(F), 4, true), idx: new THREE.BufferAttribute(new Uint16Array(I), 1) };
 }
-const GOLD = [1, .66, .20], SHINE = [.20, .82, 0, 0], WOOD = [.20, .075, .028];
+const GOLD = [1, .66, .20], SHINE = [.22, .58, 0, 0], WOOD = [.20, .075, .028];
 export const MADE = {
   gavel: () => forge((k) => { k.tube([[0, 0, 0], [0, 0, -.10], [0, 0, -.24]], [.011, .010, .012], WOOD, [.32, 0, 0, 1]); k.at(0, 0, -.25, 0, 0, 0, () => k.lathe([[0, -.066], [.032, -.066], [.036, -.060], [.036, -.046], [.030, -.042], [.030, .042], [.036, .046], [.036, .060], [.032, .066], [0, .066]], WOOD, [.28, 0, 0, 1], 20)); k.at(0, 0, -.25, 0, 0, 0, () => k.lathe([[.0312, -.010], [.0325, -.008], [.0325, .008], [.0312, .010]], GOLD, SHINE, 20)); }),
   // not the famous one: a tall cup with two oar-shaped handles and a little longship on the lid

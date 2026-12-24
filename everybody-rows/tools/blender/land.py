@@ -1,7 +1,7 @@
 """Photographic landscapes: terrain from numpy, photo rock and grass, real instanced trees, path traced through a sector camera."""
 import bpy, numpy as np, math, os, sys, time, warnings; warnings.filterwarnings('ignore')
 from terrain import *; from mathutils import Vector
-MD = '/home/user/hakoc5415/everybody-rows/assets/mat/'; PL = '/root/work/ext/npm/mav/Plants/'; T0 = time.time(); log = lambda *a: print(f'[{time.time() - T0:5.0f}s]', *a, flush=True)
+MD = '/root/work/mat/'; PL = '/root/work/ext/npm/mav/Plants/'; T0 = time.time(); log = lambda *a: print(f'[{time.time() - T0:5.0f}s]', *a, flush=True)
 def fresh():
     bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.max_bounces = 4; S.cycles.transparent_max_bounces = 24; S.cycles.use_adaptive_sampling = True; S.cycles.adaptive_threshold = .03; S.render.film_transparent = True; S.view_settings.view_transform = 'Raw'; return S
 def light(S, sky, k, sun, power, col, ang=.6):

@@ -1,6 +1,6 @@
 """photo materials -> assets/mat/<name>_c.webp (colour, alpha = roughness) and _n.webp (normal xy, b = cavity); out/w/mats.json: metres per tile, mean colour"""
 import cv2, numpy as np, json, os, glob
-E='/root/work/ext/'; A='/home/user/hakoc5415/everybody-rows/assets/mat/'; os.makedirs(A,exist_ok=True); N=512
+E='/root/work/ext/'; A='/root/work/mat/'; os.makedirs(A,exist_ok=True); N=512
 PH,AC,FX,KT,FL=E+'npm/mav/Textures/PolyHaven/',E+'npm/mav/Textures/ambientCG/',E+'fitx/',E+'npm/kat/textures/',E+'filament/third_party/textures/'
 M={ # name: (kind, id, metres per tile, roughness if none, tone)
  'darkplank':('fx','floor.walnut',2.0),'oak':('fx','floor.oak',2.0),'oakv':('fx','wall.oak',1.6),'walnut':('fx','wall.walnut',1.6),'greyoak':('fx','timber.grey-oak',1.4),'herring':('fx','floor.oak-herringbone',2.2),'leather':('fx','fabric.leather',.7),'velvet':('fx','fabric.velvet',.6),'linen':('fx','fabric.linen',.5),'carpetw':('fx','floor.carpet-wool',.8),'plasterw':('fx','wall.plaster-white',2.2),'stone':('fx','wall.stone',2.4),'marbletile':('fx','floor.stone',1.2),'terrazzo':('fx','floor.terrazzo',1.6),'tile':('fx','floor.tile',1.8),'concslab':('fx','wall.concrete',3.),'brickred':('fx','wall.brick-red',1.6),'brickw':('fx','wall.brick-white',2.4),'rust':('fx','floor.concrete',2.4),

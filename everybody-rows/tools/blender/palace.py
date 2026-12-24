@@ -93,7 +93,7 @@ if __name__ == '__main__':
     if MODE == 'night':
         a, m = T.lm, T.mask; T.lights = []; T.sky = (0, 0, 0); T.Ee = np.where(T.Gg > 1, E, 0) * 2.2
         for x in np.arange(-9, 10, 3): T.area((x * B, -9 if abs(x) < 4 else -7, .4), (x * B, 0, 10), 1.6, .5, 520., (1, .80, .50))
-        T.lights += [('area', V3(s * 4.5, -1.2, 5.6), V3(s * 1.5, .5, 12), 1.2, .3, 160., (1, .74, .42)) for s in (-1, 1)]
+        T.lights += [('area', V3(s * 4.5, -1.2, 5.6), V3(s * 1.5, .5, 12), 1.2, .3, 160., (1, .74, .42)) for s in (-1, 1)]; T.lights += [('area', V3(0, -3.55, 5.32), V3(0, -1.6, 9), 20., .35, 520., (1, .78, .48))]
         T.scene(); T.bake(SPP, 4); b = T.lm; T.lm, T.mask = a, m; T.Ee = E; T.save('palace', 'king/'); f = '/home/user/hakoc5415/everybody-rows/assets/king/palace'; M_ = float(np.percentile(b[m], 99.95)); r = np.random.default_rng(1); e = np.sqrt(np.clip(b / M_, 0, 1)) * 255; cv2.imwrite(f + '_l2.webp', np.clip(e + r.random(e.shape[:2] + (1,)) - .5, 0, 255).round().astype(np.uint8)[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 88]); q = open(f + '.bin', 'rb').read(); n = struct.unpack('<I', q[:4])[0]; J = json.loads(q[4:4 + n]); J['max2'] = round(M_, 4); J['groups'] = g_[0]; j = json.dumps(J).encode(); j += b' ' * (-len(j) % 4); open(f + '.bin', 'wb').write(struct.pack('<I', len(j)) + j + q[4 + n:]); log('second light max', M_)
     else: T.Ee = E; T.save('palace_day', 'parade/')
     T.preview(SP + 'pal.png', (2, -44, 3.2), (0, 0, 9), 30, 760, 760, 20, -.2 if MODE == 'day' else .4)

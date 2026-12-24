@@ -1,29 +1,43 @@
-# Everybody Rows (working title)
+# Everybody Rows
 
-A game about the RO, the rowing chant of Norway's football fans. You stand at the drum on a New York avenue. In front of you a crowd sits on the ground as if in a longship. You hit the drum twice, then everybody pulls: **boom, boom, RO!** Not connected to the old game in `www/`.
+A game about the RO, the rowing chant of Norway's football fans. You stand at the drum. You hit it twice, then everybody pulls: **boom, boom, RO!** One unbroken journey leads through nine places, and in every place a RO does something else. Not connected to the old game in `www/`.
 
-- **Always the same three:** tap boom, tap boom, pull RO. Nothing else ever comes between them. A ball bounces over three pads and lands on each one on its beat.
-- **Nothing drifts:** the drum, the shout, the music, the bodies and the ball are placed on the beat ahead of time, not when you touch. The shout starts early by as long as the recording needs to get loud. If you miss the RO, it breaks off.
-- **It never ends, it only gets faster.** Every wave goes: slow, double time, a held breath, one last boom, boom, and the big RO. Cheers, and the next wave a little faster.
-- **People join.** Every pull on the beat brings people running in from the pavement. The number of people rowing is the score. Misses send some home and drain the bar; when it is empty the RO is over.
-- **New calls keep coming:** long pulls you have to hold, boom boom RO RO, and every third wave a longship rises and the left and right sides row in turn.
-- **Why again:** the biggest RO to beat, three missions at a time, one challenge a day that is the same for everybody, leaders and a shirt to unlock.
+| | Place | What the RO does |
+|---|---|---|
+| 1 | The Voyage | rows three longships out of a fjord, through a storm and the ice, to New York |
+| 2 | The Escalator | lifts a broken escalator, floor by floor, to the roof |
+| 3 | Wake the King | lights the palace windows one by one, until the King comes out |
+| 4 | Stortinget | wins 169 members of parliament over, desk by desk |
+| 5 | Times Square | makes New York sit down and join |
+| 6 | The Stadium | moves a whole stand; the big RO takes the penalty |
+| 7 | Northern Lights | goes up into the sky and comes back as light |
+| 8 | The Parade | drives the open bus up Karl Johans gate to the palace |
+| 9 | Valhalla | never ends; Odin listens |
+
+- **Always the same three:** tap boom, tap boom, pull RO. A ball bounces over three pads and lands on each one on its beat. New calls along the way: long pulls, RO RO, left and right.
+- **Nothing drifts:** drum, shout, music, bodies and ball are placed on the beat ahead of time. If you miss the RO, the shout breaks off.
+- **Places change by themselves.** The next one is loaded while you row; if a slow phone is not ready, the song waits.
+- **Why again:** up to three horns per chapter, a record for the whole journey, missions, one challenge a day, drummers to unlock. You can start from any chapter you have reached.
+- English, Turkish and Norwegian.
 
 ## Work on it
-    ./build.sh                       # bundles into dist/ (esbuild)
+    ./build.sh                       # bundles into dist/ (esbuild); only surfaces that are used are shipped
     ./build.sh text                  # the same, for hosts that only serve text (the preview page)
-    python3 -m http.server 8791      # then open localhost:8791/dist/index.html
+    python3 -m http.server 8791      # then open localhost:8791/dist/index.html   (?lang=tr, ?chapter=5)
     node --test test/row.test.mjs    # the rules, without graphics
-    node test/balance.mjs            # how long four kinds of player keep going, and how big it gets
-    node test/live.cjs 240 320 '&fast'   # real clock, real touches: is on the beat judged on the beat? (needs Playwright)
+    node test/balance.mjs            # how far four kinds of player get
+    node test/live.cjs 240 320 '&fast&chapter=3'   # real clock, real touches: is on the beat judged on the beat? (needs Playwright)
     node test/devices.cjs            # nine kinds of phone: does Start really start, with any sound system or none?
-    node test/soak.cjs               # whole evenings in real pages: errors, anything not drawn, memory
-    node test/shot.cjs 'name|430|860|R.start();R.grow(40);R.play(30,(r)=>r.beat>20)'   # pictures of any moment
+    node test/soak.cjs 0 2 4 6       # the whole story in real pages: errors, anything not drawn, memory
+    node test/screens.cjs out.png tr 390x844 844x390   # menus and results on any size: does anything stick out?
+    node test/journey.cjs out.png 390 844 '5,38.5' '8,22,1'   # pictures: chapter, beat, wave
 
-`src/row.js` holds every number that decides difficulty and reward, `src/goals.js` the missions. `src/main.js` turns what happens into picture and sound. Sound, picture and judging share the sound card's clock.
+`src/journey.js` holds the chapters, tempos and all story texts; `src/row.js` the rules; `src/goals.js` missions and rewards; `src/worlds/` one file per place; `src/stage.js` what all places share. `src/main.js` turns what happens into picture and sound.
 
 ## Where things come from
-People, clothes, street, vehicles and ships are modelled and lit by the scripts in `tools/blender/` (Blender as a Python module; paths inside expect `~/work`), then reduced by `tools/lods.mjs`. Body proportions: MakeHuman (CC0). Running: CMU Graphics Lab Motion Capture Database (free to use, mocap.cs.cmu.edu). The rowing is animated by hand. The music is written in `tools/song.js`, one piece per wave, and rendered by `tools/render-audio.mjs`. The crowd's "RO!" is the recording from the first game. Fonts: Archivo (OFL).
+Everything is modelled and lit by the scripts in `tools/blender/` (Blender as a Python module; paths inside expect `~/work`): `lm.py` builds places from photographed surfaces and bakes their light, `cast*.py` makes people, `sculpt.py` single sculptures, `fjord_r.py`, `lofoten.py` and `manhattan.py` the far landscapes. After a bake run `lods.sh`. Music: `tools/song.js`, one piece per wave, rendered by `tools/render-audio.mjs`. Ambience: `tools/blender/ambience.py`. Menu pictures: `tools/thumbs.cjs`.
+
+Sources: MakeHuman community assets (CC0), CMU Graphics Lab Motion Capture Database, Poly Haven and ambientCG (CC0), field recordings from freesound.org (CC0), the crowd's "RO!" from the first game, Archivo (OFL), three.js (MIT). Trees: "Oak Trees" and "Pine Tree" by LOLIPOP (sketchfab.com/lolipop_1707), CC BY 4.0; they must stay credited in the game (Drummer, Credits).
 
 ## Not there yet
-Shared score table, purchases or ads, Turkish/Norwegian text, app icons and the iOS/Android shells.
+A test on real phones, a shared score table, purchases or ads, app icons and the iOS/Android shells.

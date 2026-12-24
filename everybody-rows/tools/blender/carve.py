@@ -1,6 +1,6 @@
 """carved wood: an interlaced Norse braid cut into photographed oak -> mat 'carved'; and gilded 'carvedg'"""
 import numpy as np, cv2, json
-A='/home/user/hakoc5415/everybody-rows/assets/mat/'; N=1024; u,v=np.meshgrid((np.arange(N)+.5)/N,(np.arange(N)+.5)/N)   # u along, v across: two bands of braid
+A='/root/work/mat/'; N=1024; u,v=np.meshgrid((np.arange(N)+.5)/N,(np.arange(N)+.5)/N)   # u along, v across: two bands of braid
 def band(u,v,turns,strands,amp,w):
     H=np.zeros_like(u); top=np.full(u.shape,-9.)
     for k in range(strands):

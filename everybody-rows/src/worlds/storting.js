@@ -18,9 +18,9 @@ export class Storting {
     setLight({ uSunDir: [.12, .92, .34], uSun: [2.5, 2.3, 2.05], uSky: [.62, .55, .48], uGround: [.36, .16, .12], uFill: [.52, .44, .38], uFogC: [.42, .20, .15], uFogK: .0062, uFogE: 1.6, uFogSky: 0, uEnv: this.env, uEnvMax: 9 }); }
   leave() { for (const p of [...this.own, ...this.P.mpm.pools, ...this.P.mpw.pools]) remove(p); }
   drop() { this.sets.drop(); this.env.dispose(); G.fans.forget('mpm'); G.fans.forget('mpw'); }
-  wet = false; pace = 0; wind = .03; dim = .5;
+  wet = false; pace = 0; wind = .03; dim = .5; air = 'chamber'; hits = { drum: ['knock', .85, 1, .03] };
   people() { return 40 + 4 * this.n; }
-  drum(second, n) { if (G.mode === 'run') G.sound.knock?.(n); }
+  drum() {}
   pulled() {}
   miss() { const o = this.order; for (let i = 0; i < 2 && this.n > 0; i++) { this.n--; this.m[o[this.n]].yes = 0; } }
   big(e) { confetti(e.perfect ? 130 : 80, 0, 1.6, -4.5, 17, 1.4, 11, [[.95, .94, .90], [.88, .90, .95], [.95, .90, .78]], true); for (const p of G.sparks.p.slice(-80)) if (p.k === 1) { p.vy = 3.5 + Math.random() * 3; p.g = 2.6; p.size *= 1.5; } }

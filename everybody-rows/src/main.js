@@ -23,11 +23,11 @@ const places = new Map();
 function load(c) { let p = places.get(c); if (!p) { const t0 = performance.now(); p = { c, world: null }; p.ready = WORLDS[CHAPTERS[c].id]().then(async (w) => { if (p.gone) { w.drop(); return null; } p.world = w; p.ms = Math.round(performance.now() - t0); return w; }); places.set(c, p); } return p.ready; }
 function forget(keep) { for (const [c, p] of places) if (!keep.includes(c)) { places.delete(c); p.gone = true; if (p.world && p.world !== world) p.world.drop(); } }
 function enter(c) {   // now
-  const p = places.get(c); if (!p?.world) return false; if (world !== p.world) { const old = world; if (old) old.leave(); for (const q of G.pools) { q.begin(); q.end(); } world = G.world = p.world; world.ch = c; G.sparks.p.length = 0; G.rings.length = 0; world.enter(); jump = true; if (old) { const oc = old.ch; places.delete(oc); if (oc !== c) old.drop(); } } return true;
+  const p = places.get(c); if (!p?.world) return false; if (world !== p.world) { const old = world; if (old) old.leave(); for (const q of G.pools) { q.begin(); q.end(); } world = G.world = p.world; world.ch = c; G.sparks.p.length = 0; G.rings.length = 0; world.enter(); sound.hits = world.hits || {}; jump = true; if (old) { const oc = old.ch; places.delete(oc); if (oc !== c) old.drop(); } } return true;
 }
 
 async function boot() {
-  renderer = G.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: TEST }); renderer.setClearColor(0x0b1020); renderer.info.autoReset = false; files.tell = (n) => ui.loading(Math.min(1, n / 46)); scene = G.scene = new THREE.Scene(); cam = G.cam = new THREE.PerspectiveCamera(60, 1, .2, 2500); cam.layers.enable(1); G.at = new THREE.Vector3();
+  renderer = G.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: TEST }); renderer.setClearColor(0x0b1020); renderer.info.autoReset = false; files.tell = (n) => ui.loading(1 - Math.exp(-n / 24)); scene = G.scene = new THREE.Scene(); cam = G.cam = new THREE.PerspectiveCamera(60, 1, .2, 2500); cam.layers.enable(1); G.at = new THREE.Vector3();
   const c = clamp(+(new URLSearchParams(location.search).get('chapter') || career.d.start || 0), 0, LAST_CHAPTER) | 0; from = c; G.crowd = Fans.load(G.base).then((q) => { G.fans = q; return q; }); const [env, f, pr] = await Promise.all([loadTexture(G.base + 'env.webp', false, { wrapS: THREE.RepeatWrapping }), G.crowd, Props.load(G.base), load(c), document.fonts ? document.fonts.ready : 0]); G.city = env; LIGHT.uEnv.value = env; G.fans = f; G.props = pr;
   setup(); size(); addEventListener('resize', size); toMenu(); ready = true; ui.loaded(); requestAnimationFrame(frame);
 }
@@ -84,7 +84,7 @@ function drain() {
 }
 function pulled(e) {   // the pull itself: water, light, and what it brings about in this place
   const n = e.n, loud = mode === 'run', side = n.type === 'L' || n.type === 'R' ? n.type : null; if (e.type === 'big') { G.bigT = G.t; G.flash = 1; G.shake = .8; G.kick = 1.6; for (let i = 0; i < 4; i++) G.rings.push({ t: G.t + i * .13, a: 1.4, big: 1 }); world.big(e); if (loud) { sound.cheer(1.9, .32 + .1 * clamp(Math.log10(world.people() + 1) / 4)); ui.big(e, run); } return; }
-  G.kick = Math.max(G.kick, e.perfect ? .85 : .5); if (side) G.sway += side === 'L' ? 1 : -1; world.pulled(e, side); if (loud) { if (G.wet !== false && world.wet !== false) sound.splash(e.perfect ? 1 : .4); ui.stroke(e.perfect ? 'perfect' : 'good', e.points); }
+  G.kick = Math.max(G.kick, e.perfect ? .85 : .5); if (side) G.sway += side === 'L' ? 1 : -1; world.pulled(e, side); if (loud) { if (world.wet !== false) sound.splash(e.perfect ? 1 : .4); ui.stroke(e.perfect ? 'perfect' : 'good', e.points); }
 }
 // from one place to the next: white light over everything while the scenery is changed
 function arrive(c) { ui.cut(true, c); if (!enter(c)) { wait = c; load(c).then(() => { if (wait !== c) return; wait = null; enter(c); ui.cut(false); ui.story(c); next(); }); return; } ui.cut(false); ui.story(c); next(); }
@@ -93,6 +93,7 @@ function picture(dt) {
   G.dt = dt; for (const p of G.pools) p.begin(); G.decals.begin(); const w = G.w = run.wave, B = G.B = run.beat; G.vis = run.t - (mode === 'run' ? seen() + run.opt.bias : 0); if (mode !== 'over') onBeat(); G.beat = w ? (G.vis - w.t0) / w.beat : G.vis / .68; G.hush = run.hush && mode !== 'over' ? 1 : 0; G.since = G.t - G.bigT; G.at.copy(cam.position);
   G.dark += ((G.hush ? .85 : 0) - G.dark) * (1 - Math.exp(-dt * (G.hush ? 3.4 : 14))); G.flash *= Math.exp(-dt * 3.2); G.kick *= Math.exp(-dt * 6.5); G.shake *= Math.exp(-dt * 5); G.sway *= Math.exp(-dt * 2.6); G.roar = G.since > .5 && G.since < 2.6 && mode !== 'over' ? smooth((G.since - .5) / .3) * smooth((2.6 - G.since) / .4) : 0; LIGHT.uExpo.value = (1 - (world.dim ?? .62) * G.dark + G.flash * .6) * (world.expo ?? 1);
   if (mode === 'run' && w.last && B > w.big + 2.7 && !run.leaving) { run.leaving = true; ui.cut(true, w.ch + 1); } else if (B < w.big) run.leaving = false;
+  if (mode !== 'over') sound.air(world.air || null); if (mode === 'run' && run.hush && !w.swelled) { w.swelled = true; sound.swell(w.t0 + w.big * w.beat); }
   world.draw(dt); for (const p of G.pools) p.end(); G.decals.end(); camera(dt, w, B); G.fans.time.value = G.t; G.fans.wind.value = world.wind ?? .10 + clamp(run.v / 30) * .25; G.sparks.update(dt, run.v * dt * (world.pace ?? 1)); renderer.info.reset(); world.mirror?.(G.rs); renderer.render(scene, cam);
 }
 function camera(dt, w, B) {
