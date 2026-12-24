@@ -1,0 +1,11 @@
+// Add this block inside "match /databases/{database}/documents { … }" of the project's rules.
+// One document per player: only the player can read, write or delete it, and it stays small.
+match /rowers/{uid} {
+  allow read, delete: if request.auth != null && request.auth.uid == uid;
+  allow create, update: if request.auth != null && request.auth.uid == uid
+    && request.resource.data.keys().hasOnly(['name', 'land', 'since', 'save'])
+    && request.resource.data.name is string && request.resource.data.name.size() <= 16
+    && request.resource.data.land is string && request.resource.data.land.size() == 2
+    && request.resource.data.since is int
+    && request.resource.data.save is string && request.resource.data.save.size() < 20000;
+}

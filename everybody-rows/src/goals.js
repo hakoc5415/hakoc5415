@@ -19,9 +19,24 @@ const valueOf = (k, stat) => stat[k];
 export const dayKey = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 export function daily(key) { const r = rng(key), ks = ['score', 'streak', 'chapter', 'score', 'perfect']; const k = ks[Math.floor(r() * ks.length)]; const m = make(k, 2 + Math.floor(r() * 4), key); return { ...m, key, prize: 150 + Math.floor(r() * 4) * 50 }; }
 
+const GUEST = 'everybodyrows2', fresh = () => ({ level: 1, m: missions(1), best: 0, reached: 0, horns: [], coins: 0, runs: 0, day: 0, dayDone: false, streak: 0, lastDay: 0, own: ['lars'], lead: 'lars', away: false, sound: true, buzz: true, bias: 0, sum: { perfect: 0, big: 0, sets: 0 } });
+/** Two saves of one player become one: what was won stays won, the rest comes from the save with more journeys. */
+export function blend(a, b, purse = false) {
+  if (!b) return a; if (!a) return { ...fresh(), ...b }; const [n, o] = (b.runs || 0) > (a.runs || 0) ? [b, a] : [a, b], H = []; for (let i = 0; i < Math.max(n.horns?.length || 0, o.horns?.length || 0); i++) H[i] = Math.max(n.horns?.[i] || 0, o.horns?.[i] || 0);
+  const lv = (o.level || 1) > (n.level || 1) ? o : n, sum = {}; for (const k of ['perfect', 'big', 'sets']) sum[k] = purse ? (n.sum?.[k] || 0) + (o.sum?.[k] || 0) : Math.max(n.sum?.[k] || 0, o.sum?.[k] || 0); const day = (o.lastDay || 0) > (n.lastDay || 0) ? o : n;
+  return { ...fresh(), ...n, level: lv.level || 1, m: lv.m || missions(lv.level || 1), best: Math.max(n.best || 0, o.best || 0), reached: Math.max(n.reached || 0, o.reached || 0), horns: H, own: [...new Set([...(n.own || ['lars']), ...(o.own || [])])], shirt: !!(n.shirt || o.shirt), coins: purse ? (n.coins || 0) + (o.coins || 0) : n.coins || 0, runs: purse ? (n.runs || 0) + (o.runs || 0) : n.runs || 0, streak: day.streak || 0, lastDay: day.lastDay || 0, sum };
+}
 export class Career {
-  constructor(store) { this.store = store; let d = null; try { d = JSON.parse(store.getItem('everybodyrows2') || 'null'); } catch { /* start fresh */ } this.d = { level: 1, m: missions(1), best: 0, reached: 0, horns: [], coins: 0, runs: 0, day: 0, dayDone: false, streak: 0, lastDay: 0, own: ['lars'], lead: 'lars', away: false, sound: true, bias: 0, ...d }; this.today(); }
-  save() { try { this.store.setItem('everybodyrows2', JSON.stringify(this.d)); } catch { /* private mode: play on without saving */ } }
+  constructor(store) { this.store = store; this.open(); }
+  key(id) { return id ? GUEST + ':' + id : GUEST; }
+  read(id) { try { const d = JSON.parse(this.store.getItem(this.key(id)) || 'null'); return d && typeof d === 'object' ? d : null; } catch { return null; } }
+  open(id = '') { this.id = id; const keep = this.d && { sound: this.d.sound, buzz: this.d.buzz, bias: this.d.bias }; this.d = { ...fresh(), ...keep, ...this.read(id) }; this.today(); }
+  save() { try { this.store.setItem(this.key(this.id), JSON.stringify(this.d)); } catch { /* private mode: play on without saving */ } this.saved?.(); }
+  wipe(id) { try { this.store.removeItem(this.key(id)); } catch { /* nothing there */ } }
+  move(id) { const d = this.d, old = this.id; this.id = id; this.d = d; this.save(); if (!old) this.wipe(''); }   // a guest becomes a player
+  join(id, far) { const guest = this.id ? null : this.d, mine = blend(this.read(id), far); this.id = id; this.d = guest?.runs ? blend(mine || fresh(), guest, true) : { ...fresh(), ...mine }; this.today(); this.save(); this.wipe(''); }   // a guest signs in: the journey rowed as a guest is added
+  blend(far) { this.d = blend(this.d, far); this.today(); this.save(); }
+  get reached() { return this.all ? CHAPTERS.length - 1 : this.d.reached; }
   today(key = dayKey()) { if (this.d.day !== key) { this.d.day = key; this.d.dayDone = false; this.d.dayHave = 0; } return this.goal = daily(key); }
   // live progress during a run: returns goals finished this very moment
   check(run) {
@@ -31,7 +46,7 @@ export class Career {
   finish(run) {
     const score = run.score, whole = run.opt.chapter === 0, was = this.d.best, record = whole && score > was, earned = Math.round(run.stat.sets * .8 + run.stat.big * 8 + run.stat.clean * 12 + run.stat.stars * 10); for (const m of this.d.m) { if (!m.done && !m.one) m.have = Math.min(m.n, m.have + valueOf(m.k, run.stat)); m.now = m.done ? m.n : m.one ? 0 : m.have; }
     const old = this.d.horns.reduce((a, b) => a + (b || 0), 0); for (const [c, n] of run.stars) this.d.horns[c] = Math.max(this.d.horns[c] || 0, n); for (let i = 0; i < this.d.horns.length; i++) this.d.horns[i] ||= 0; const horns = this.d.horns.reduce((a, b) => a + b, 0) - old, at = run.wave.ch; this.d.reached = Math.max(this.d.reached, at);
-    this.d.runs++; this.d.coins += earned; if (whole) this.d.best = Math.max(score, was); this.d.bias = run.opt.bias;
+    this.d.runs++; const sum = this.d.sum ||= { perfect: 0, big: 0, sets: 0 }; for (const k of ['perfect', 'big', 'sets']) sum[k] = (sum[k] || 0) + (run.stat[k] || 0); this.d.coins += earned; if (whole) this.d.best = Math.max(score, was); this.d.bias = run.opt.bias;
     let up = false; if (this.d.m.every((m) => m.done)) { this.d.level++; this.d.m = missions(this.d.level); up = true; } this.save(); return { score, record, was, up, earned, horns, at, whole, level: this.d.level };
   }
 }
