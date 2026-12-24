@@ -9,7 +9,7 @@ def norm(x, rms): return x * (rms / max(np.sqrt((x ** 2).mean()), 1e-9))
 def save(x, name, kb=64, loop=True):
     if loop: x = np.concatenate([x[-SR // 2:], x, x[:SR]])
     x = np.tanh(x * 1.02) if np.abs(x).max() > .98 else x; p = subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-b:a', f'{kb}k', A + 'amb/' + name + '.mp3'], input=x.astype(np.float32).tobytes()); print(name, round(len(x) / SR, 1), 's', os.path.getsize(A + 'amb/' + name + '.mp3') // 1024, 'KB', 'peak', round(float(np.abs(x).max()), 2))
-ro = load(A + 'ro-crowd.mp3', 1)[:, 0]; SH = [(0, .5), (1.14, .55), (2.3, .5), (3.36, .55), (4.38, .5), (5.38, .5), (6.34, .7)]
+ro = load(A + '../../v2/assets/ro-crowd.mp3', 1)[:, 0]; SH = [(0, .5), (1.14, .55), (2.3, .5), (3.36, .55), (4.38, .5), (5.38, .5), (6.34, .7)]
 def crowd(sec, per, lo=.75, hi=1.7, smear=.5):
     """thousands of voices: pieces of the shouts, slower and faster, everywhere in time and space"""
     n = int(sec * SR); o = np.zeros((n, 2), np.float32)
