@@ -35,10 +35,10 @@ function size() { const w = innerWidth, h = innerHeight, dpr = Math.min(devicePi
 
 // ---------- modes
 function demo() { const r = new Row(7, { chapter: from }); r.auto = true; r.t = r.waves[0].t0 + r.waves[0].pre * r.waves[0].beat - .3; return r; }
-function toMenu() { setMode('menu'); wait = null; sound.silence(.6); calm(); setRun(demo()); G.vis = run.t; synced = false; ui.menu(from); ui.cut(false); if (!enter(from)) { ui.cut(true, from, true); load(from).then(() => { if (mode === 'menu') { enter(from); ui.cut(false); } }); } forget([from]); }
+function toMenu() { setMode('menu'); wait = null; sound.silence(.6); calm(); setRun(demo()); G.vis = run.t; synced = false; ui.menu(from); ui.cut(false); if (!enter(from)) { ui.cut(true, from, true); load(from).then(() => { if (mode === 'menu') { enter(from); reveal = 2; } }); } forget([from]); }
 function pick(c) { if (c === from || c > career.d.reached && !HOOK) return; from = c; career.d.start = c; career.save(); toMenu(); }
 function start(c = from) {
-  sound.unlock(); sound.silence(.1); from = typeof c === 'number' ? c : from; setMode('wait'); wait = null; const go = () => { calm(); setRun(new Row((Math.random() * 1e9) | 0, { chapter: from, bias: career.d.bias || 0 })); G.overT = 0; G.vis = 0; enter(from); jump = true; synced = false; setMode('run'); play(); sound.tone(110, 1.2, .16, 'sawtooth', 110.5); sound.tone(164.8, 1.1, .12, 'sawtooth', 165, .12); ui.play(run, career.d.runs < 2); ui.cut(false); ui.story(from); next(); };
+  sound.unlock(); sound.silence(.1); from = typeof c === 'number' ? c : from; setMode('wait'); wait = null; const go = () => { calm(); setRun(new Row((Math.random() * 1e9) | 0, { chapter: from, bias: career.d.bias || 0 })); G.overT = 0; G.vis = 0; enter(from); jump = true; synced = false; setMode('run'); play(); sound.tone(110, 1.2, .16, 'sawtooth', 110.5); sound.tone(164.8, 1.1, .12, 'sawtooth', 165, .12); ui.play(run, career.d.runs < 2); reveal = 2; next(); };
   if (places.get(from)?.world) go(); else { ui.cut(true, from, true); forget([from]); load(from).then(go).catch((e) => { console.error(e); ui.fail(e); }); }
 }
 const next = () => { const c = run.wave.ch; forget([c, c + 1]); if (c < LAST_CHAPTER) setTimeout(() => { if (mode === 'run' && run.wave.ch === c) load(c + 1); }, TEST ? 0 : 2500); };
@@ -87,7 +87,9 @@ function pulled(e) {   // the pull itself: water, light, and what it brings abou
   G.kick = Math.max(G.kick, e.perfect ? .85 : .5); if (side) G.sway += side === 'L' ? 1 : -1; world.pulled(e, side); if (loud) { if (world.wet !== false) sound.splash(e.perfect ? 1 : .4); ui.stroke(e.perfect ? 'perfect' : 'good', e.points); }
 }
 // from one place to the next: white light over everything while the scenery is changed
-function arrive(c) { ui.cut(true, c); if (!enter(c)) { wait = c; load(c).then(() => { if (wait !== c) return; wait = null; enter(c); ui.cut(false); ui.story(c); next(); }); return; } ui.cut(false); ui.story(c); next(); }
+function arrive(c) { const here = () => { wait = null; enter(c); reveal = 3; next(); }; if (places.get(c)?.world) return here(); wait = c; ui.cut(true, c, true); load(c).then(() => { if (wait === c) here(); }).catch((e) => { console.error(e); ui.fail(e); }); }
+// the light goes only after the new place has really been drawn
+let reveal = 0; function unveil() { if (reveal && --reveal === 0) { ui.cut(false); if (mode === 'run' && run.wave.pre && run.beat < run.wave.pre) ui.story(run.wave.ch); } }
 
 function picture(dt) {
   G.dt = dt; for (const p of G.pools) p.begin(); G.decals.begin(); const w = G.w = run.wave, B = G.B = run.beat; G.vis = run.t - (mode === 'run' ? seen() + run.opt.bias : 0); if (mode !== 'over') onBeat(); G.beat = w ? (G.vis - w.t0) / w.beat : G.vis / .68; G.hush = run.hush && mode !== 'over' ? 1 : 0; G.since = G.t - G.bigT; G.at.copy(cam.position);
@@ -114,7 +116,7 @@ function tick(dt) {
     let d = dt; if (mode === 'run') sound.watch(dt); if (mode === 'run' && !TEST && sound.running) { let err = sound.now - (run.t + dt); if (!(Math.abs(err) < .35)) { play(); err = 0; } if (!synced || Math.abs(err) > .07) { d = Math.max(0, dt + err); synced = true; } else d = Math.max(0, dt + err * .12); }   // the sound card leads, the picture follows
     const was = run.s; run.slack = mode === 'run' && !TEST ? Math.min(.3, d + sound.latency) : 0; run.step(Math.min(d, .5)); if (run.auto) { for (const n of run.next(2)) if (run.t >= n.t) run.press(run.t, n.type === 'R' ? 'R' : 'L'); if (run.k > 0) { const v = run.v; setRun(demo()); run.v = v; run.ev.length = 0; G.vis = run.t; } } G.S += (run.s - was) * (mode === 'menu' ? .3 : 1); if (wait === null) drain(); if (mode === 'run') { for (const g of career.check(run)) { sound.good(); ui.goal(g); } sound.ahead(run.next(6), world.people()); ui.hud(run, G.vis); }
   } else if (mode === 'over') { G.overT += dt; run.v *= Math.exp(-dt); G.S += run.v * dt; }
-  if (wait === null) picture(mode === 'pause' ? 0 : dt);
+  if (wait === null) { picture(mode === 'pause' ? 0 : dt); unveil(); }
 }
 boot().catch((e) => { console.error(e); ui.fail(e); });
 if (HOOK) window.RR = { G, get s() { return { mode, run, t: G.t, S: G.S, world, career, scaleQ, places: [...places.values()].map((p) => [p.c, !!p.world, p.ms]), info: renderer?.info.render, memory: renderer?.info.memory }; }, tick, start, toMenu, pick, load, sound, ui, press: (side) => { run.press(run.t, side); drain(); }, letGo: () => { run.release(run.t); drain(); }, drain, renderer: () => renderer, get ready() { return ready; }, when, parts() { const o = {}; scene.traverse((q) => { if (!q.isMesh || !q.visible) return; const i = q.geometry.index, n = q.geometry.isInstancedBufferGeometry ? q.geometry.instanceCount : 1, k = (q.name || 'scene') + ':' + q.layers.mask; o[k] = (o[k] || 0) + (i || q.geometry.attributes.position).count / 3 * n; }); return Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 24).map(([k, v]) => k + '=' + Math.round(v)).join(' '); }, lost: () => Object.fromEntries(G.pools.filter((p) => p.lost).map((p) => [p.name || p.mesh.name, p.lost])), over: () => { run.takt = 0; run.hurt(1); drain(); } };
