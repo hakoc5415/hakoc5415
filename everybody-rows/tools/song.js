@@ -41,7 +41,7 @@ function wave(i) {
   return { id: 'w' + i, end: w.beats * b, room: P.room, wet: P.wet, play: (k) => {
     const root = (q) => P.roots[((Math.floor((q - w.pre) / 4) % 4) + 4) % 4];
     if (w.pre) { for (const [q, s, l] of P.tune) P.open(k, q * b, hz(s), l * b); k.roll?.((w.pre - 1) * b, b, .03); }
-    for (const x of w.notes) { const t = x.b * b, r = root(x.b), sp = x.b < w.a || x.b >= w.c ? 1 : .5; if (x.type === 'big') continue; if (x.type === 'drum') { if (x.b < w.c) k.bass(t, hz(r, .5), sp * b * .55, .22); continue; } const d = (x.len || sp * 1.1) * b; P.ro(k, t, r, d, heat); k.bass(t, hz(r, .25), d * .9, .28); }
+    for (const x of w.notes) { const t = x.b * b, r = root(x.b), sp = x.b < w.a || x.b >= w.c ? 1 : .5; if (x.type === 'big' || x.type === 'still') continue; if (x.type === 'drum') { if (x.b < w.c) k.bass(t, hz(r, .5), sp * b * .55, .22); continue; } const d = (x.len || sp * 1.1) * b; P.ro(k, t, r, d, heat); k.bass(t, hz(r, .25), d * .9, .28); }
     const g0 = w.k < 2 ? w.a : w.pre; for (let q = g0; q < w.c; q += .5) P.beat(k, q * b, q - w.pre, b, heat, root(q));
     if (i > 0) for (let q = w.a, j = 0; q < w.c; q += 8, j++) for (const [at, s, d] of j % 2 ? P.answer : P.tune) if (q + at < w.c) P.lead(k, (q + at) * b, hz(s), d * b * .96, heat);
     // the held breath, the big one, and home again

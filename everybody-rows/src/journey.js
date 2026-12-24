@@ -1,20 +1,21 @@
 // The whole story in one place: nine chapters, one unbroken run. What a RO does is different in every one of them.
-// waves: tempo of each wave. meter: what grows while you row. kinds: which ROs the chapter plays with.
+// waves: tempo of each wave, always a little faster than the one before. meter: what grows while you row. kinds: which ROs the chapter plays with.
 export const CHAPTERS = [
-  { id: 'voyage', bpm: [78, 82, 86, 90], meter: [0, 6371, 'km'], kinds: [['ro'], ['ro', 'side'], ['side'], ['ro', 'hold']] },
-  { id: 'mall', bpm: [94, 98], meter: [0, 180, 'steps'], kinds: [['ro', 'twice'], ['ro', 'twice', 'rush']] },
-  { id: 'king', bpm: [90, 96], meter: [0, 100, 'awake'], kinds: [['ro', 'hold', 'still'], ['ro', 'hold', 'twice', 'rush', 'still']] },
-  { id: 'storting', bpm: [102, 106], meter: [0, 169, 'votes'], kinds: [['ro', 'twice', 'still'], ['ro', 'twice', 'hold', 'rush']] },
-  { id: 'square', bpm: [108, 112, 116], meter: [8, 50000, 'people'], kinds: [['ro', 'twice', 'still'], ['ro', 'hold', 'rush'], ['ro', 'twice', 'hold', 'rush', 'still']] },
-  { id: 'stadium', bpm: [120, 124, 128], meter: [0, 3, 'goals'], kinds: [['ro', 'twice', 'still'], ['ro', 'twice', 'hold', 'rush'], ['ro', 'twice', 'hold', 'rush', 'still']] },
-  { id: 'aurora', bpm: [104, 110], meter: [0, 100, 'light'], kinds: [['side', 'hold', 'still'], ['side', 'hold', 'ro', 'rush']] },
-  { id: 'parade', bpm: [126, 130], meter: [0, 1300, 'metres'], kinds: [['ro', 'twice', 'still'], ['ro', 'twice', 'hold', 'rush', 'still']] },
-  { id: 'valhalla', bpm: [134, 138, 142], meter: [1, 99, 'saga'], kinds: [['side', 'twice', 'still'], ['ro', 'twice', 'hold', 'rush', 'still'], ['side', 'hold', 'ro', 'rush', 'still']], endless: true },
+  { id: 'voyage', bpm: [78, 84, 90, 96], meter: [0, 6371, 'km'], kinds: [['ro'], ['ro', 'side'], ['ro', 'hold'], ['ro', 'hold', 'twice']] },
+  { id: 'mall', bpm: [100, 104], meter: [0, 180, 'steps'], kinds: [['ro', 'rush'], ['ro', 'twice', 'rush']] },
+  { id: 'king', bpm: [107, 110], meter: [0, 100, 'awake'], kinds: [['ro', 'still', 'hold'], ['ro', 'still', 'rush', 'twice']] },
+  { id: 'storting', bpm: [113, 116], meter: [0, 169, 'votes'], kinds: [['ro', 'twice', 'still'], ['ro', 'side', 'hold', 'rush']] },
+  { id: 'square', bpm: [119, 122, 125], meter: [8, 50000, 'people'], kinds: [['ro', 'twice', 'still'], ['ro', 'hold', 'rush'], ['ro', 'twice', 'rush', 'still', 'hold']] },
+  { id: 'stadium', bpm: [128, 130, 132], meter: [0, 3, 'goals'], kinds: [['ro', 'rush', 'twice', 'still'], ['ro', 'hold', 'rush', 'twice'], ['ro', 'twice', 'still', 'rush', 'hold']] },
+  { id: 'aurora', bpm: [134, 136], meter: [0, 100, 'light'], kinds: [['side', 'hold', 'still'], ['side', 'hold', 'rush', 'still']] },
+  { id: 'parade', bpm: [138, 141], meter: [0, 1300, 'metres'], kinds: [['ro', 'twice', 'rush', 'still'], ['ro', 'twice', 'hold', 'rush', 'still']] },
+  { id: 'valhalla', bpm: [144, 147, 150], meter: [1, 99, 'saga'], kinds: [['side', 'twice', 'still', 'rush'], ['ro', 'twice', 'hold', 'rush', 'still'], ['ro', 'side', 'hold', 'rush', 'still', 'twice']], endless: true },
 ];
+export const UP = 3;   // in Valhalla, where it never ends, every wave is this much faster than the last
 export const PRE = 8;   // beats of story before the first drum of a chapter
 export const FIRST = CHAPTERS.map((_, i) => CHAPTERS.slice(0, i).reduce((a, c) => a + c.bpm.length, 0));
 export const LAST_CHAPTER = CHAPTERS.length - 1;
-export function where(k) { let c = 0; while (c < LAST_CHAPTER && k >= FIRST[c + 1]) c++; const C = CHAPTERS[c], j = k - FIRST[c], n = C.bpm.length; return { ch: c, j, C, tune: FIRST[c] + (j < n ? j : j % n), bpm: j < n ? C.bpm[j] : C.bpm[j % n] + (Math.floor(j / n) * 6), kinds: C.kinds[j % n], first: j === 0, last: !C.endless && j === n - 1, round: Math.floor(j / n) }; }
+export function where(k) { let c = 0; while (c < LAST_CHAPTER && k >= FIRST[c + 1]) c++; const C = CHAPTERS[c], j = k - FIRST[c], n = C.bpm.length; return { ch: c, j, C, tune: FIRST[c] + (j < n ? j : j % n), bpm: j < n ? C.bpm[j] : C.bpm[j % n] + Math.floor(j / n) * UP * n, kinds: C.kinds[j % n], first: j === 0, last: !C.endless && j === n - 1, round: Math.floor(j / n) }; }
 export const TUNES = FIRST[LAST_CHAPTER] + CHAPTERS[LAST_CHAPTER].bpm.length;
 
 // ---------- words, in the player's own language where I know it

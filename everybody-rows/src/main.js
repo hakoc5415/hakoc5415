@@ -101,9 +101,9 @@ function drain() {
     case 'chapter': if (loud && run.k > 0) arrive(e.w.ch); break;
     case 'closed': if (loud) { ui.horns(e.c, e.stars); sound.good(); } break;
     case 'drum': if (loud) { buzz(8); ui.hit(e.n); } G.rings.push({ t: G.t, a: e.perfect ? .9 : .5 }); break;
-    case 'wrong': if (loud) { sound.off(); ui.word(e.n.type === 'L' ? T.pressL : T.pressR, 'off'); } break;
-    case 'hush': if (loud) ui.word(T.hush, 'off'); break;
-    case 'cost': if (loud) ui.cost(e.cost); break;
+    case 'wrong': if (loud) { sound.off(); buzz(35); ui.wrong(e); G.shake = Math.max(G.shake, .18); } break;
+    case 'blaze': G.flash = Math.max(G.flash, .7); G.rings.push({ t: G.t, a: 1.4, big: 1 }); if (loud) { sound.good(); sound.cheer(1.7, .34); buzz(90); confetti(70); ui.blaze(true); } break;
+    case 'ashes': if (loud) ui.blaze(false); break;
     case 'pull': case 'big': if (loud) { buzz(e.type === 'big' ? 70 : e.perfect ? 22 : 12); ui.hit(e.n); } if (e.n.shown) pulled(e); else e.n.fx = e; break;   // the water waits for the beat
     case 'held': world.pulled({ ...e, perfect: false }, null); if (loud) ui.stroke('held', e.points); break;
     case 'tap': G.kick = Math.max(G.kick, .45); move(null, e.i % 2 ? .30 : .85, .10); if (e.i % 2) world.pulled({ ...e, perfect: false }, null); if (loud) { buzz(14); sound.stroke(e.i); ui.tap(e); } break;
@@ -118,6 +118,7 @@ function drain() {
 }
 function pulled(e) {   // the pull itself: water, light, and what it brings about in this place
   const n = e.n, loud = mode === 'run', side = n.type === 'L' || n.type === 'R' ? n.type : null; if (e.type === 'big') { G.bigT = G.t; G.flash = 1; G.shake = .8; G.kick = 1.6; for (let i = 0; i < 4; i++) G.rings.push({ t: G.t + i * .13, a: 1.4, big: 1 }); world.big(e); if (loud) { sound.cheer(1.9, .32 + .1 * clamp(Math.log10(world.people() + 1) / 4)); ui.big(e, run); } return; }
+  if (run.blaze && loud) { G.flash = Math.max(G.flash, .22); confetti(9); }
   G.kick = Math.max(G.kick, e.perfect ? .85 : .5); if (side) G.sway += side === 'L' ? 1 : -1; world.pulled(e, side); if (loud) { if (world.wet !== false) sound.splash(e.perfect ? 1 : .4); ui.stroke(e.perfect ? 'perfect' : 'good', e.points); }
 }
 // from one place to the next: white light over everything while the scenery is changed
