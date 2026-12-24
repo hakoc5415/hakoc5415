@@ -18,10 +18,13 @@ vec3 haze(vec3 c, vec3 w) {
   float d = max(cameraPosition.z - w.z, 0.) + max(abs(w.x) - 13., 0.) * 1.6; float f = 1. - exp(-pow(d * uFogK, uFogE)); return mix(c, mix(uFogC, vec3(.50, .44, .58), smoothstep(6., 60., w.y)), clamp(f, 0., 1.)); }
 `;
 export const files = { done: 0, tell: null }; const got = (v) => { files.done++; files.tell?.(files.done); return v; };
+// The next place is made ready while you play. Whatever keeps the phone busy asks here first, and is let in between two ROs, one piece per picture
+export const door = { ask: null }, breathe = () => door.ask ? door.ask() : new Promise((r) => setTimeout(r, 0));
 /* global TEXT_ASSETS */
 export async function bin(url) {   // some hosts only hand out text: ./build.sh text stores the models as base64
-  const text = typeof TEXT_ASSETS !== 'undefined' && TEXT_ASSETS, r = await fetch(text ? url.replace('.bin', '.txt') : url); if (!r.ok) throw new Error(url); if (!text) return got(await r.arrayBuffer());
-  const s = atob((await r.text()).trim()), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return got(u.buffer);
+  const text = typeof TEXT_ASSETS !== 'undefined' && TEXT_ASSETS, r = await fetch(text ? url.replace('.bin', '.txt') : url); if (!r.ok) throw new Error(url); if (!text) { const b = await r.arrayBuffer(); await breathe(); return got(b); }
+  const s = (await r.text()).trim(); if (Uint8Array.fromBase64) { await breathe(); return got(Uint8Array.fromBase64(s).buffer); }
+  const u = new Uint8Array(Math.floor(s.length * 3 / 4) - (s.endsWith('==') ? 2 : s.endsWith('=') ? 1 : 0)), N = 1 << 18; for (let i = 0, o = 0; i < s.length; i += N) { await breathe(); const q = atob(s.slice(i, i + N)); for (let j = 0; j < q.length; j++) u[o++] = q.charCodeAt(j); } return got(u.buffer);
 }
 export async function loadTexture(url, srgb, opts = {}) {
   const img = new Image(); img.src = url; await img.decode(); got();

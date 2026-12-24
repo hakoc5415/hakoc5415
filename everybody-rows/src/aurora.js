@@ -12,6 +12,6 @@ void main() { float az = (vU.x - .5) * 2.6, el = vU.y * 1.35; vec3 d = vec3(sin(
   c *= .15 * smoothstep(.0, .22, el); float f = exp(-pow((el - uAge * 1.15) / .16, 2.)) * uPulse * exp(-uAge * .9); c *= 1. + 3.6 * f; c += vec3(.05, .5, .24) * f * .10; c += vec3(.006, .05, .028) * exp(-el * 3.2) ; o = vec4(sqrt(clamp(c, 0., 1.)), 1.); }` })); this.m.frustumCulled = false; this.scene.add(this.m);
   }
   pulse(k) { this.at = G.t; this.k = k; }
-  render(t) { this.u.uT.value = t; this.u.uAge.value = G.t - (this.at ?? -9); this.u.uPulse.value = this.k || 0; const r = G.renderer; r.setRenderTarget(this.rt); r.render(this.scene, this.cam); r.setRenderTarget(null); }
+  render(t) { this.u.uT.value = t; this.u.uAge.value = G.t - (this.at ?? -9); this.u.uPulse.value = this.k || 0; const r = G.renderer, rt = this.rt; this.half = !this.half; rt.scissorTest = !!this.full; rt.scissor.set(this.half ? 0 : 256, 0, 256, 320); this.full = true; r.setRenderTarget(rt); r.render(this.scene, this.cam); r.setRenderTarget(null); }   // one half of the sky per picture: it drifts far too slowly for anybody to see
   drop() { this.rt.dispose(); this.tex.dispose(); this.m.geometry.dispose(); this.m.material.dispose(); }
 }

@@ -1,7 +1,7 @@
 // Rooms, streets, halls and ships built from photographed materials (tools/blender/lm.py): sharp surfaces that repeat every
 // metre or two, and over them one soft picture of the light, computed beforehand by a path tracer.
 import * as THREE from 'three';
-import { LIGHT, ENV_GLSL, DECK_GLSL, bin, loadTexture, files } from './light.js';
+import { LIGHT, ENV_GLSL, DECK_GLSL, bin, loadTexture, files, breathe } from './light.js';
 const vert = /* glsl */`
 precision highp float; in vec3 pos; in vec4 nor, tint; in vec2 uvm, uvl; in vec2 grp; in vec4 iA, iB; uniform vec3 uLo, uSz; uniform mat4 viewMatrix, projectionMatrix; ${DECK_GLSL}
 out vec2 vM, vL; out vec3 vW, vN, vT; out float vE; flat out float vK, vG; flat out vec4 vI;
@@ -20,9 +20,9 @@ void main() {
   col *= 1. + vI.w; float e = vE; if (vG > .5) { e *= texture(uGate, vec2((vG - .5) / uGates, .5)).r * 2.; } col += a * e;
   outColor = vec4(film(haze(col * uTint, vW)), 1.);
 }`;
-const pixels = async (url, n) => { const img = new Image(); img.src = url; await img.decode(); const c = document.createElement('canvas'); c.width = n * 2; c.height = n; const g = c.getContext('2d', { willReadFrequently: true, alpha: true }); g.drawImage(img, 0, 0, n * 2, n); files.done++; files.tell?.(files.done); return [g.getImageData(0, 0, n, n).data, g.getImageData(n, 0, n, n).data]; };   // left half colour and roughness, right half the grain
+const pixels = async (url, n) => { const img = new Image(); img.src = url; await img.decode(); await breathe(); const c = document.createElement('canvas'); c.width = n * 2; c.height = n; const g = c.getContext('2d', { willReadFrequently: true, alpha: true }); g.drawImage(img, 0, 0, n * 2, n); files.done++; files.tell?.(files.done); return [g.getImageData(0, 0, n, n).data, g.getImageData(n, 0, n, n).data]; };   // left half colour and roughness, right half the grain
 const kept = new Map();   // materials stay in memory between places that share them
-async function layers(base, names) { const n = 512, col = new Uint8Array(n * n * 4 * names.length), nor = new Uint8Array(n * n * 4 * names.length); for (let i = 0; i < names.length; i += 2) { await Promise.all([i, i + 1].filter((j) => j < names.length).map(async (j) => { const [c, q] = await pixels(base + 'mat/' + names[j] + '.webp', n); col.set(c, j * n * n * 4); nor.set(q, j * n * n * 4); })); await new Promise((r) => setTimeout(r, 12)); } /* a few at a time: the next place is loaded while you play */ return [col, nor].map((d) => { const t = new THREE.DataArrayTexture(d, n, n, names.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; }); }
+async function layers(base, names) { const n = 512, col = new Uint8Array(n * n * 4 * names.length), nor = new Uint8Array(n * n * 4 * names.length); for (let i = 0; i < names.length; i += 2) { await Promise.all([i, i + 1].filter((j) => j < names.length).map(async (j) => { const [c, q] = await pixels(base + 'mat/' + names[j] + '.webp', n); col.set(c, j * n * n * 4); nor.set(q, j * n * n * 4); })); } return [col, nor].map((d) => { const t = new THREE.DataArrayTexture(d, n, n, names.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t; }); }
 export class Sets {
   // list: { name: 'folder/file' }
   static async load(base, list, own = {}) {

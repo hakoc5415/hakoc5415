@@ -14,11 +14,11 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
 | 8 | The Parade | drives the open bus up Karl Johans gate to the palace |
 | 9 | Valhalla | never ends; Odin listens |
 
-- **Always the same three, and only one of them is yours:** the drum plays boom, boom by itself, and each beat knocks a lever up. When the lever turns red and says RO!, pull it down (or just touch, or keep your thumb down and row). The first three times the game stops and waits until you have done it. ROOO! means stay down; a second RO is the crowd's answer (`src/lever.js`, `src/row.js`).
-- **Nothing drifts, and nobody is punished for trying:** drum, shout, music and bodies are placed on the beat ahead of time. Pulling too soon costs nothing. Somebody who only watches the lever and answers a quarter of a second later still lands every RO in all nine places; `test/row.test.mjs` and `test/learn.cjs` make sure it stays that way.
+- **Always the same three:** boom, boom, RO. You hear the drum, and you press on the RO. Rings close in on one round drum; when a red ring reaches it, press. A whole ring: anywhere. Half a ring: that half of the screen. A broad ring: press and hold. After the silence comes the giant one. Nothing is written on the drum but the RO itself (`src/dial.js`, `src/row.js`).
+- **Nothing drifts, and nobody is punished for trying:** drum, shout, music, bodies and rings are placed on the beat ahead of time. A press at the wrong moment or on the wrong side costs nothing; drumming along is allowed but not needed; being late is forgiven more than being early.
 - **Places change by themselves.** The next one is loaded while you row; if a slow phone is not ready, the song waits.
 - **Why again:** up to three horns per chapter, a record for the whole journey, missions, one challenge a day, drummers to unlock. You can start from any chapter you have reached.
-- **A title screen, accounts and a home screen:** play at once, sign in or create an account. A guest who makes an account keeps the journey. At home the place fills the screen; leaf through the places with your thumb and start with the same red button you play with.
+- **A title screen, accounts and a home screen:** play at once, sign in or create an account. A guest who makes an account keeps the journey. At home the place fills the screen; leaf through the places with your thumb and start with the same red drum you play on.
 - English, Turkish and Norwegian, changed in the settings. On the preview page (`build.sh text`) every chapter is open from the start.
 
 ## Work on it
@@ -28,7 +28,11 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
     node --test test/row.test.mjs    # the rules, without graphics
     node test/balance.mjs            # how far four kinds of player get
     node test/live.cjs 240 320 '&fast&chapter=3'   # real clock, real touches: is on the beat judged on the beat? (needs Playwright)
-    node test/learn.cjs              # somebody who has never seen the game: does it wait, and is watching enough?
+    node test/learn.cjs 6            # somebody who has never seen the game, with real touches, in one place
+    node test/tough.cjs              # a call, three fingers, a pause in a long RO, turning the screen, lost graphics
+    node test/smooth.cjs 4           # a phone four times slower: how long does it ever stand still, and when?
+    SHORT=1 node test/cost.cjs 0 6   # what one picture costs in each place (compare, do not trust the number)
+    node --test test/pace.test.mjs   # the quality control, on made-up phones
     node test/devices.cjs            # nine kinds of phone: does Start really start, with any sound system or none?
     node test/soak.cjs 0 2 4 6       # the whole story in real pages: errors, anything not drawn, memory
     node --test test/account.test.mjs   # accounts: register, sign in, delete, two phones, no network
@@ -36,6 +40,9 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
     node test/journey.cjs out.png 390 844 '5,38.5' '8,22,1'   # pictures: chapter, beat, wave
 
 `src/journey.js` holds the chapters, tempos and all story texts; `src/row.js` the rules; `src/goals.js` missions and rewards; `src/worlds/` one file per place; `src/stage.js` what all places share. `src/main.js` turns what happens into picture and sound.
+
+## Smooth on phones
+`src/pace.js` watches how long pictures take. A phone that cannot keep up gets the same scene with slightly fewer pixels, never fewer things; it goes back up when there is room, and the game remembers what suited the phone. Screens of 120 Hz are drawn at an even 60. The next place is unpacked, sent to the graphics chip and drawn once on a single point while you play, one small piece per picture and only between two ROs (`door`, `breathe`, `warm`), so that arriving there does not stop anything. What the water mirrors and the northern lights are worked out over two pictures instead of one. If the graphics chip is taken away, the save is kept and the page comes back by itself.
 
 ## Accounts
 `src/account.js` asks for a player name, a password and a country, and nothing else. It has two drivers with the same calls. `Device` keeps accounts in this browser (the password only as a salted PBKDF2 hash) and is used while `SERVER` in `src/server.js` is `null`, as on the preview page. `Server` keeps them in Firebase over plain HTTPS. To switch it on: fill in `src/server.js`, allow e-mail/password sign-in in the project, and add the block from `server/firestore.rules` to its rules. It has been tested against a stand-in for the two Google services, not yet against a real project.
