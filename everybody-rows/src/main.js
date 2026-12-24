@@ -26,6 +26,8 @@ function enter(c) {   // now
   const p = places.get(c); if (!p?.world) return false; if (world !== p.world) { const old = world; if (old) old.leave(); for (const q of G.pools) { q.begin(); q.end(); } world = G.world = p.world; world.ch = c; G.sparks.p.length = 0; G.rings.length = 0; world.enter(); sound.hits = world.hits || {}; jump = true; if (old) { const oc = old.ch; places.delete(oc); if (oc !== c) old.drop(); } } return true;
 }
 
+/* global TEXT_ASSETS */
+if (typeof TEXT_ASSETS !== 'undefined' && TEXT_ASSETS) career.d.reached = LAST_CHAPTER;   // on the preview page every place is open; in the real game you row there first
 async function boot() {
   renderer = G.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: TEST }); renderer.setClearColor(0x0b1020); renderer.info.autoReset = false; files.tell = (n) => ui.loading(1 - Math.exp(-n / 24)); scene = G.scene = new THREE.Scene(); cam = G.cam = new THREE.PerspectiveCamera(60, 1, .2, 2500); cam.layers.enable(1); G.at = new THREE.Vector3();
   const c = clamp(+(new URLSearchParams(location.search).get('chapter') || career.d.start || 0), 0, LAST_CHAPTER) | 0; from = c; G.crowd = Fans.load(G.base).then((q) => { G.fans = q; return q; }); const [env, f, pr] = await Promise.all([loadTexture(G.base + 'env.webp', false, { wrapS: THREE.RepeatWrapping }), G.crowd, Props.load(G.base), load(c), document.fonts ? document.fonts.ready : 0]); G.city = env; LIGHT.uEnv.value = env; G.fans = f; G.props = pr;

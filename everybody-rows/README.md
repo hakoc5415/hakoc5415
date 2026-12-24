@@ -18,7 +18,7 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
 - **Nothing drifts:** drum, shout, music, bodies and ball are placed on the beat ahead of time. If you miss the RO, the shout breaks off.
 - **Places change by themselves.** The next one is loaded while you row; if a slow phone is not ready, the song waits.
 - **Why again:** up to three horns per chapter, a record for the whole journey, missions, one challenge a day, drummers to unlock. You can start from any chapter you have reached.
-- English, Turkish and Norwegian.
+- English, Turkish and Norwegian. On the preview page (`build.sh text`) every chapter is open from the start.
 
 ## Work on it
     ./build.sh                       # bundles into dist/ (esbuild); only surfaces that are used are shipped
