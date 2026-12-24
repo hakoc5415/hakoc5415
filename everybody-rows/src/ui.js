@@ -37,11 +37,9 @@ export class UI {
   // the same red button starts the game and starts it again
   idle(run, t, dt) { this.dial.draw(run, t, { mode: 'menu', label: T.goB, locked: this.m.locked }, dt); } rest(t, dt) { this.dial.draw(null, t, { mode: 'over', label: T.againB }, dt); }
   hit(n) { this.dial.hit(n); }
+  cost(n) { if (n) { this.float('−' + num(n), 'bad'); again($('points'), 'less'); } this.dial.shake = Math.max(this.dial.shake, .5); }   // a press for nothing
   word(s, cls) { $('word').textContent = s; $('word').className = cls; again($('word'), 'pop'); }
-  // off: how far from the beat. At first a press that was only good is told in which direction to go
-  stroke(q, points, off = 0) { if (points) this.float(`+${num(points)}`, q === 'perfect' ? 'gold' : ''); if (q === 'perfect' || q === 'good' || q === 'held') again($('countbox'), 'pop'); if (q === 'held') this.dial.full(); const S = this.c.d.seen ||= {}, tell = q === 'good' && (S.time || 0) < 25; if (tell) S.time = (S.time || 0) + 1; this.word(tell ? off < 0 ? T.bitSoon : T.bitLate : T[q], tell ? 'good' : q); }
-  bad(e) { if (e.cost) this.float('−' + num(e.cost), 'bad'); this.word(e.why === 'side' ? e.n.type === 'L' ? T.pressL : T.pressR : { hush: T.hush, late: T.tooLate, again: T.once, early: T.tooSoon }[e.why], 'off'); this.dial.shake = Math.max(this.dial.shake, .5); }
-  block() { this.word(T.mash, 'miss'); this.dial.shake = 1; }
+  stroke(q, points) { if (points) this.float(`+${num(points)}`, q === 'perfect' ? 'gold' : ''); if (q === 'perfect' || q === 'good' || q === 'held') again($('countbox'), 'pop'); if (q === 'held') this.dial.full(); this.word(T[q], q); }
   miss(e) { this.dial.hit(e.n); this.word(T[e.why], 'miss'); again($('flash'), 'red'); again($('countbox'), 'hurt'); }
   big(e, run) { $('b1').textContent = 'RO!'; $('b2').textContent = `+${num(e.points)}${e.clean ? '. ' + T.clean : ''}`; const b = $('banner'); b.style.animationDuration = '1.7s'; b.className = 'huge'; again(b, 'show'); again($('flash'), 'white'); this.word(e.perfect ? T.perfect : T.good, e.perfect ? 'perfect' : 'good'); }
   float(s, cls) { const e = document.createElement('span'); e.textContent = s; e.className = cls || ''; const f = $('floats'); while (f.children.length > 3) f.firstChild.remove(); f.append(e); setTimeout(() => e.remove(), 900); }
