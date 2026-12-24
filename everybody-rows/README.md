@@ -14,11 +14,11 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
 | 8 | The Parade | drives the open bus up Karl Johans gate to the palace |
 | 9 | Valhalla | never ends; Odin listens |
 
-- **Always the same three:** boom, boom, RO. There is one big drum. Rings close in on it; when a ring reaches the drum, touch. Two white rings, then the red one: touch and pull your thumb down like an oar, which gives extra points. Half a ring is one side of the boat, a broad ring a long pull, two red rings RO RO, and after the silence comes the giant one (`src/dial.js`).
-- **Nothing drifts:** drum, shout, music, bodies and ball are placed on the beat ahead of time. If you miss the RO, the shout breaks off.
+- **Always the same three, and only one of them is yours:** the drum plays boom, boom by itself, and each beat knocks a lever up. When the lever turns red and says RO!, pull it down (or just touch, or keep your thumb down and row). The first three times the game stops and waits until you have done it. ROOO! means stay down; a second RO is the crowd's answer (`src/lever.js`, `src/row.js`).
+- **Nothing drifts, and nobody is punished for trying:** drum, shout, music and bodies are placed on the beat ahead of time. Pulling too soon costs nothing. Somebody who only watches the lever and answers a quarter of a second later still lands every RO in all nine places; `test/row.test.mjs` and `test/learn.cjs` make sure it stays that way.
 - **Places change by themselves.** The next one is loaded while you row; if a slow phone is not ready, the song waits.
 - **Why again:** up to three horns per chapter, a record for the whole journey, missions, one challenge a day, drummers to unlock. You can start from any chapter you have reached.
-- **A title screen, accounts and a home screen:** play at once, sign in or create an account. A guest who makes an account keeps the journey. At home the place fills the screen; leaf through the places with your thumb and start with the same drum you play on.
+- **A title screen, accounts and a home screen:** play at once, sign in or create an account. A guest who makes an account keeps the journey. At home the place fills the screen; leaf through the places with your thumb and start with the same red button you play with.
 - English, Turkish and Norwegian, changed in the settings. On the preview page (`build.sh text`) every chapter is open from the start.
 
 ## Work on it
@@ -28,6 +28,7 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
     node --test test/row.test.mjs    # the rules, without graphics
     node test/balance.mjs            # how far four kinds of player get
     node test/live.cjs 240 320 '&fast&chapter=3'   # real clock, real touches: is on the beat judged on the beat? (needs Playwright)
+    node test/learn.cjs              # somebody who has never seen the game: does it wait, and is watching enough?
     node test/devices.cjs            # nine kinds of phone: does Start really start, with any sound system or none?
     node test/soak.cjs 0 2 4 6       # the whole story in real pages: errors, anything not drawn, memory
     node --test test/account.test.mjs   # accounts: register, sign in, delete, two phones, no network

@@ -3,17 +3,17 @@ import { rng } from './row.js';
 import { CHAPTERS, WORDS } from './journey.js';
 const en = WORDS.en;
 const T = {   // first target, growth per level, single run?
-  sets: [15, 9, 0], perfect: [15, 9, 0], streak: [8, 4, 1], big: [2, 1.2, 0], clean: [1, .6, 0], sides: [6, 5, 0], holds: [3, 2, 0], heaves: [12, 8, 0], chapter: [2, .5, 1], stars: [4, 1.6, 0], score: [15000, 9000, 1],
+  sets: [15, 9, 0], perfect: [15, 9, 0], streak: [8, 4, 1], big: [2, 1.2, 0], clean: [1, .6, 0], holds: [3, 2, 0], chapter: [2, .5, 1], stars: [4, 1.6, 0], score: [15000, 9000, 1],
 };
 const SAY = {
-  en: { sets: 'Play boom, boom, RO {n} times', perfect: 'Pull {n} times right on the beat', streak: 'Pull {n} in a row without a miss', big: 'Land the big RO {n} times', clean: 'Finish {n} waves without a miss', clean1: 'Finish a wave without a miss', sides: 'Pull {n} times on the correct side', holds: 'Hold {n} long pulls', heaves: 'Pull the RO all the way down {n} times', chapter: 'Reach chapter {n}: {name}', stars: 'Win {n} horns', score: 'Score {n} in one journey' },
-  tr: { sets: '{n} kez güm, güm, RO yap', perfect: 'Tam vuruşta {n} kez çek', streak: 'Üst üste {n} kez kaçırmadan çek', big: 'Büyük RO\'yu {n} kez tuttur', clean: '{n} dalgayı hatasız bitir', clean1: 'Bir dalgayı hatasız bitir', sides: 'Doğru taraftan {n} kez çek', holds: '{n} uzun RO\'yu sonuna kadar tut', heaves: 'RO\'yu {n} kez sonuna kadar aşağı çek', chapter: '{n}. bölüme ulaş: {name}', stars: '{n} boynuz kazan', score: 'Tek yolculukta {n} puan yap' },
-  no: { sets: 'Spill bom, bom, RO {n} ganger', perfect: 'Dra {n} ganger midt på slaget', streak: 'Dra {n} på rad uten feil', big: 'Treff den store ROen {n} ganger', clean: 'Fullfør {n} bølger uten feil', clean1: 'Fullfør en bølge uten feil', sides: 'Dra {n} ganger på riktig side', holds: 'Hold {n} lange tak', heaves: 'Dra ROen helt ned {n} ganger', chapter: 'Nå kapittel {n}: {name}', stars: 'Vinn {n} horn', score: 'Få {n} poeng på én reise' },
+  en: { sets: 'Do the RO {n} times', perfect: 'Pull {n} times right on the beat', streak: 'Pull {n} in a row without a miss', big: 'Land the big RO {n} times', clean: 'Finish {n} waves without a miss', clean1: 'Finish a wave without a miss', holds: 'Hold {n} long pulls', chapter: 'Reach chapter {n}: {name}', stars: 'Win {n} horns', score: 'Score {n} in one journey' },
+  tr: { sets: '{n} kez RO yap', perfect: 'Tam vuruşta {n} kez çek', streak: 'Üst üste {n} kez kaçırmadan çek', big: 'Büyük RO\'yu {n} kez tuttur', clean: '{n} dalgayı hatasız bitir', clean1: 'Bir dalgayı hatasız bitir', holds: '{n} uzun RO\'yu sonuna kadar tut', chapter: '{n}. bölüme ulaş: {name}', stars: '{n} boynuz kazan', score: 'Tek yolculukta {n} puan yap' },
+  no: { sets: 'Gjør ROen {n} ganger', perfect: 'Dra {n} ganger midt på slaget', streak: 'Dra {n} på rad uten feil', big: 'Treff den store ROen {n} ganger', clean: 'Fullfør {n} bølger uten feil', clean1: 'Fullfør en bølge uten feil', holds: 'Hold {n} lange tak', chapter: 'Nå kapittel {n}: {name}', stars: 'Vinn {n} horn', score: 'Få {n} poeng på én reise' },
 };
 export const text = (m, lang = 'en') => { const L = WORDS[lang] || en, S = SAY[lang === 'nb' || lang === 'nn' ? 'no' : lang] || SAY.en; return (m.n === 1 && S[m.k + 1] || S[m.k]).replace('{n}', m.n.toLocaleString(lang)).replace('{name}', L[CHAPTERS[Math.min(m.n, CHAPTERS.length) - 1]?.id]?.[0] || ''); };
 const make = (k, level, seed) => { const [a, b, one] = T[k], j = rng(seed)(); let n = a + b * (level - 1) * (.85 + .3 * j); n = k === 'score' ? Math.round(n / 1000) * 1000 : k === 'chapter' ? Math.min(CHAPTERS.length, Math.round(n)) : Math.round(n); return { k, n, one, have: 0, done: false }; };
 export function missions(level) {
-  const first = [['sets', 'heaves', 'big'], ['chapter', 'perfect', 'sides'], ['stars', 'holds', 'score']][level - 1]; let ks = first; if (!ks) { const r = rng(level * 977), all = Object.keys(T); ks = []; while (ks.length < 3) { const k = all[Math.floor(r() * all.length)]; if (!ks.includes(k)) ks.push(k); } } return ks.map((k, i) => make(k, level, level * 31 + i));
+  const first = [['sets', 'streak', 'big'], ['chapter', 'perfect', 'clean'], ['stars', 'holds', 'score']][level - 1]; let ks = first; if (!ks) { const r = rng(level * 977), all = Object.keys(T); ks = []; while (ks.length < 3) { const k = all[Math.floor(r() * all.length)]; if (!ks.includes(k)) ks.push(k); } } return ks.map((k, i) => make(k, level, level * 31 + i));
 }
 const valueOf = (k, stat) => stat[k];
 export const dayKey = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
@@ -30,7 +30,7 @@ export class Career {
   constructor(store) { this.store = store; this.open(); }
   key(id) { return id ? GUEST + ':' + id : GUEST; }
   read(id) { try { const d = JSON.parse(this.store.getItem(this.key(id)) || 'null'); return d && typeof d === 'object' ? d : null; } catch { return null; } }
-  open(id = '') { this.id = id; const keep = this.d && { sound: this.d.sound, buzz: this.d.buzz, bias: this.d.bias }; this.d = { ...fresh(), ...keep, ...this.read(id) }; this.today(); }
+  open(id = '') { this.id = id; const keep = this.d && { sound: this.d.sound, buzz: this.d.buzz, bias: this.d.bias }; this.d = { ...fresh(), ...keep, ...this.read(id) }; if (!this.d.m.every((m) => m && T[m.k])) this.d.m = missions(this.d.level); this.today(); }
   save() { try { this.store.setItem(this.key(this.id), JSON.stringify(this.d)); } catch { /* private mode: play on without saving */ } this.saved?.(); }
   wipe(id) { try { this.store.removeItem(this.key(id)); } catch { /* nothing there */ } }
   move(id) { const d = this.d, old = this.id; this.id = id; this.d = d; this.save(); if (!old) this.wipe(''); }   // a guest becomes a player

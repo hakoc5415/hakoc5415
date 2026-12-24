@@ -1,9 +1,10 @@
-// People of different skill: how far off the beat they pull, how often they forget, how often they pick the wrong side.
-export const PEOPLE = { new: [.085, .07, .10], casual: [.062, .035, .05], good: [.042, .012, .02], expert: [.026, .004, .006] };
+// People of different skill: how far off the beat they pull, how often they forget, how early they start rushing.
+// react: somebody who does not feel the rhythm at all and only answers when the lever turns red, a quarter of a second later.
+export const PEOPLE = { react: [.05, .02, .12], new: [.105, .075, .02], casual: [.075, .045, .01], good: [.05, .016, 0], expert: [.03, .005, 0] };
 export const gauss = (r) => Math.sqrt(-2 * Math.log(1 - r() * .999999)) * Math.cos(6.2832 * r());
-export function player([sigma, forget, wrong], r = Math.random) {
-  let q = [], seen = new Set(), rel = 0; return (run, dt) => {
-    for (const n of run.next(6)) if (!seen.has(n) && n.t < run.t + .6) { seen.add(n); const gap = Math.min(...run.notes.filter((o) => o !== n && Math.abs(o.t - n.t) < 1).map((o) => Math.abs(o.t - n.t)), 1), rush = Math.max(1, .42 / gap); if (r() < forget * rush ** 2) continue; const bad = r() < wrong * rush; q.push([n.t + gauss(r) * sigma * rush ** .5, n.type === 'L' || n.type === 'R' ? (bad ? (n.type === 'L' ? 'R' : 'L') : n.type) : 'L', n]); }
-    for (const p of q.filter((p) => p[0] <= run.t)) { run.press(run.t, p[1]); if (p[2].type === 'hold') rel = p[2].end + (r() < forget * 2 ? -.4 : .05); } q = q.filter((p) => p[0] > run.t); if (rel && run.t > rel) { run.release(run.t); rel = 0; }
+export function player([sigma, forget, late], r = Math.random) {
+  let q = [], seen = new Set(), rel = 0; return (run) => {
+    for (const n of run.todo(3)) if (!seen.has(n) && n.t < run.t + .6) { seen.add(n); const rush = Math.max(1, .8 / (n.w.beat * 2)); if (r() < forget * rush ** 2) continue; q.push([n.t + late + gauss(r) * sigma * rush ** .5, n]); }
+    for (const [, n] of q.filter((p) => p[0] <= run.t)) { run.press(run.t); if (n.type === 'hold') rel = n.end + (r() < forget * 2 ? -.6 : .05); } q = q.filter((p) => p[0] > run.t); if (rel && run.t > rel) { run.release(run.t); rel = 0; }
   };
 }

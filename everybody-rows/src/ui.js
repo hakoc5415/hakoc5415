@@ -4,48 +4,49 @@ import { CHAPTERS, shows } from './journey.js';
 import { LANG, T, W, num, fill } from './text.js';
 import { G } from './stage.js';
 import { Menu, $, again, three, horn, COIN } from './menu.js';
-import { Dial } from './dial.js';
+import { Lever } from './lever.js';
 export class UI {
-  constructor(career, players) { this.c = career; this.last = {}; this.dial = new Dial($('dial')); this.m = new Menu(career, players); }
+  constructor(career, players) { this.c = career; this.last = {}; this.lever = new Lever($('dial')); this.m = new Menu(career, players); }
   on(h) {
     this.h = h; const tap = (id, f) => $(id).addEventListener('click', f); this.m.on(h);
     tap('again', () => h.again()); tap('home', () => h.menu()); tap('quit', () => h.menu()); tap('revive', () => h.revive()); tap('first', () => h.first()); tap('pause', () => h.pause()); tap('resume', () => h.pause()); tap('sound2', () => { h.sound(); this.soundIcon(); }); this.soundIcon();
   }
   soundIcon() { $('sound2').classList.toggle('off', !this.c.d.sound); $('sound2').setAttribute('aria-label', this.c.d.sound ? T.soundOff : T.soundOn); }
-  screen(name) { document.body.dataset.screen = name; this.dial.size(); }
+  screen(name) { document.body.dataset.screen = name; this.lever.size(); }
   loading(k) { if ($('bar')) $('bar').style.transform = `scaleX(${k})`; } loaded() { $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 500); }
   fail(e) { const l = $('load'); if (!l) { this.cut(false); return; } $('loadtext').textContent = T.fail; $('bar').parentElement.hidden = true; $('loadtext').title = String(e?.message || e); }
   goalRow(m) { return this.m.goalRow(m); }
-  menu(from) { this.m.show(from); this.bare(); this.dial.clear(); } gate() { this.m.gate(); this.bare(); } bare() { document.body.classList.remove('low', 'hush'); $('story').className = ''; $('half').className = ''; this.soundIcon(); }
-  play(run, first) { this.screen('run'); this.last = {}; this.passed = false; this.first = first && !run.revived; this.dial.clear(); for (const id of ['toast', 'banner', 'word']) $(id).className = ''; $('hint').className = ''; document.body.classList.remove('low', 'hush'); }
+  menu(from) { this.m.show(from); this.bare(); this.lever.clear(); } gate() { this.m.gate(); this.bare(); } bare() { document.body.classList.remove('low', 'hush'); $('story').className = ''; this.soundIcon(); }
+  play(run, first) { this.screen('run'); this.last = {}; this.passed = false; this.own = first ? 3 : 0; this.newbie = first; this.lever.clear(); for (const id of ['toast', 'banner', 'word']) $(id).className = ''; $('hint').className = ''; document.body.classList.remove('low', 'hush'); }
   pause(on) { this.screen(on ? 'pause' : 'run'); if (on) $('pmissions').innerHTML = this.c.d.m.map((m) => this.goalRow(m)).join(''); }
   // ---------- the story between two places
   cut(on, c, text) { const e = $('cut'); e.className = on ? text ? 'on told' : 'on' : ''; if (on && text && CHAPTERS[c]) { $('cn').textContent = fill(T.chapter, { n: c + 1 }); $('ct').textContent = W[CHAPTERS[c].id][0]; } }
   story(c) { const w = W[CHAPTERS[c].id], s = $('story'); $('sn').textContent = fill(T.chapter, { n: c + 1 }); $('st').textContent = w[0]; $('sl').textContent = w[1]; again(s, 'show'); this.told = c; this.last.unit = null; }
   horns(c, n) { $('h1').textContent = W.ends[CHAPTERS[c].id]; $('h2').innerHTML = three(n); again($('hornbox'), 'show'); }
   set(id, v) { if (this.last[id] !== v) { this.last[id] = v; $(id).textContent = v; } }
-  hud(run, t, dt) {
+  hud(run, t, dt, still) {
     const w = run.wave, c = w.ch, M = G.world?.ch === c && G.world.meter, u = CHAPTERS[c].meter[2], v = M ? G.world.meter() : CHAPTERS[c].endless ? Math.max(1, w.round * 3 + w.j % 3 + 1) : shows(c, run.frac); if (this.last.unit !== c) { this.last.unit = c; this.shown = v; $('unit').textContent = W.units[u]; $('count').style.fontSize = ''; } this.shown += (v - this.shown) * .14; if (Math.abs(v - this.shown) < .6) this.shown = v; const s = (u === 'awake' || u === 'light' ? LANG === 'tr' ? '%' : '' : '') + num(Math.round(this.shown)) + ((u === 'awake' || u === 'light') && LANG !== 'tr' ? '%' : ''); this.set('count', s);
     const k = Math.round(run.takt * 100) / 100; if (this.last.takt !== k) { this.last.takt = k; $('takt').style.transform = `scaleX(${k})`; document.body.classList.toggle('low', k < .36); }
     this.set('points', num(run.score)); const best = this.c.d.best, whole = run.opt.chapter === 0; if (whole && best && run.score > best && !this.passed) { this.passed = true; $('chase').className = 'won'; this.set('chase', T.newBest); } else if (!this.passed) { if ($('chase').className) $('chase').className = ''; this.set('chase', whole && best && best - run.score < best * .35 ? fill(T.toBest, { n: num(best - run.score + 1) }) : T.points); }
     if (this.last.hush !== run.hush) { this.last.hush = run.hush; document.body.classList.toggle('hush', run.hush); }
     if (!w.first && run.beat > .3 && run.beat < 4 && this.last.told !== w.k) { this.last.told = w.k; const L = W[CHAPTERS[c].id][2]; this.banner(L[w.j % L.length], '', 2300); }
-    if (this.first) { const S = run.stat, h = run.k !== 0 || run.beat < w.pre - 1 ? '' : run.hush ? fill(T.waitBig, { b: W.boom }) : S.heaves < 2 && S.strokes < 6 ? S.drums < 3 ? T.ring : T.down : ''; if (this.last.hint !== h) { this.last.hint = h; if (h) $('hint').textContent = h; $('hint').className = h ? 'show' : ''; } }
-    const side = this.dial.draw(run, t, { mode: 'run', boom: W.boom, learn: this.c.d.sum?.sets < 40 || run.stat.heaves < 3 }, dt); if (this.last.side !== side) { this.last.side = side; $('half').className = side; }
+    // the first few times the game teaches by doing: it stops at the RO until you have pulled
+    const early = run.beat < w.pre - .6, h = early ? '' : still ? T.now : run.teach === 3 ? T.listen : run.teach > 0 ? T.again2 : this.own > 0 && !run.hush ? T.alone : run.hush && this.newbie && run.k < 2 ? T.waitBig : ''; this.alone = run.teach < 0; if (this.last.hint !== h) { this.last.hint = h; if (h) $('hint').textContent = h; $('hint').className = h ? still ? 'show now' : 'show' : ''; }
+    this.lever.draw(run, t, { mode: 'run', boom: W.boom, hold: T.stay, still }, dt);
   }
-  // the same drum starts the game and starts it again
-  idle(run, t, dt) { this.dial.draw(run, t, { mode: 'menu', label: T.goB, locked: this.m.locked }, dt); } rest(t, dt) { this.dial.draw(null, t, { mode: 'over', label: T.againB }, dt); }
-  hit(n) { this.dial.hit(n); }
-  heave(points) { this.dial.heave(); this.float(`+${num(points)}`, 'gold'); this.word(T.heave, 'perfect'); }
+  // the same red button starts the game and starts it again
+  idle(run, t, dt) { this.lever.draw(run, t, { mode: 'menu', label: T.goB, locked: this.m.locked }, dt); } rest(t, dt) { this.lever.draw(null, t, { mode: 'over', label: T.againB }, dt); }
+  hit(e) { this.lever.hit(e.perfect, e.type === 'big'); if (this.own > 0 && this.alone) this.own--; }
+  soon(hush) { this.lever.wait(); this.word(hush ? T.hush : T.wait, 'soon'); }
   word(s, cls) { $('word').textContent = s; $('word').className = cls; again($('word'), 'pop'); }
   stroke(q, points) { if (points) this.float(`+${num(points)}`, q === 'perfect' ? 'gold' : ''); if (q === 'perfect' || q === 'good' || q === 'held') again($('countbox'), 'pop'); this.word(T[q], q); }
-  miss(e) { this.word(T[e.why], 'miss'); again($('flash'), 'red'); again($('countbox'), 'hurt'); }
+  miss(e) { this.lever.miss(); this.word(T[e.why], 'miss'); again($('flash'), 'red'); again($('countbox'), 'hurt'); }
   big(e, run) { $('b1').textContent = 'RO!'; $('b2').textContent = `+${num(e.points)}${e.clean ? '. ' + T.clean : ''}`; const b = $('banner'); b.style.animationDuration = '1.7s'; b.className = 'huge'; again(b, 'show'); again($('flash'), 'white'); this.word(e.perfect ? T.perfect : T.good, e.perfect ? 'perfect' : 'good'); }
   float(s, cls) { const e = document.createElement('span'); e.textContent = s; e.className = cls || ''; const f = $('floats'); while (f.children.length > 3) f.firstChild.remove(); f.append(e); setTimeout(() => e.remove(), 900); }
   banner(a, b = '', ms = 2200) { $('b1').textContent = a; $('b2').textContent = b; const e = $('banner'); e.style.animationDuration = ms + 'ms'; e.className = ''; again(e, 'show'); }
   goal(g) { $('t1').textContent = g.type === 'daily' ? fill(T.dailyDone, { n: g.prize }) : T.done; $('t2').textContent = text(g.m, LANG); again($('toast'), 'show'); }
   over(run, r, o) {
-    document.body.classList.remove('low', 'hush'); $('half').className = ''; this.screen('over'); $('oscore').textContent = num(r.score); const M = T.omsg, name = W[CHAPTERS[r.at].id][0]; $('omsg').textContent = !r.whole ? fill(M[4], { c: run.opt.chapter + 1 }) : r.record ? r.was ? fill(M[1], { n: num(r.score - r.was) }) : M[0] : r.was - r.score < r.was * .15 ? fill(M[2], { n: num(r.was - r.score) }) : fill(M[3], { n: num(r.was) }); $('over').classList.toggle('record', r.record);
+    document.body.classList.remove('low', 'hush'); this.screen('over'); $('oscore').textContent = num(r.score); const M = T.omsg, name = W[CHAPTERS[r.at].id][0]; $('omsg').textContent = !r.whole ? fill(M[4], { c: run.opt.chapter + 1 }) : r.record ? r.was ? fill(M[1], { n: num(r.score - r.was) }) : M[0] : r.was - r.score < r.was * .15 ? fill(M[2], { n: num(r.was - r.score) }) : fill(M[3], { n: num(r.was) }); $('over').classList.toggle('record', r.record);
     $('oat').textContent = name; $('operfect').textContent = num(run.stat.perfect); $('ohorns').innerHTML = horn(true) + run.stat.stars; $('ocoins').textContent = '+' + num(r.earned); $('oup').hidden = !r.up; $('oup').textContent = T.up; $('omissions').innerHTML = this.c.d.m.map((m) => this.goalRow(m)).join(''); $('again').setAttribute('aria-label', fill(T.again, { c: name })); $('first').hidden = !r.at; $('revive').hidden = !o.canRevive; $('rtext').innerHTML = `${T.revive}<br><span class="nb">${COIN}100</span>`; $('revive').setAttribute('aria-label', T.revive + ' 100');
   }
 }
