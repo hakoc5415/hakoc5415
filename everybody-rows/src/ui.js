@@ -9,6 +9,8 @@ import { Menu, $, again, three, horn, COIN } from './menu.js';
 import { Board } from './board.js';
 import { Scores } from './scores.js';
 import { Dial, FIRES } from './dial.js';
+// browsers that draw the outline of a letter behind it
+const UA = navigator.userAgent, CR = /Chrome\/(\d+)/.exec(UA); if (CR ? +CR[1] >= 123 : /AppleWebKit/.test(UA)) document.documentElement.classList.add('po');
 export class UI {
   constructor(career, players) { this.c = career; this.last = {}; this.dial = new Dial($('dial')); this.m = new Menu(career, players); this.scores = new Scores(players, career); this.m.board = new Board(this.m, this.scores); this.m.store = new Shop(this.m); }
   on(h) {
@@ -20,7 +22,7 @@ export class UI {
   loading(k) { if ($('bar')) $('bar').style.transform = `scaleX(${k})`; } loaded() { $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 500); }
   fail(e) { const l = $('load'); if (!l) { this.cut(false); return; } $('loadtext').textContent = T.fail; $('bar').parentElement.hidden = true; $('loadtext').title = String(e?.message || e); }
   goalRow(m) { return this.m.goalRow(m); }
-  menu(from) { this.m.show(from); this.bare(); this.dial.clear(); } gate() { this.m.gate(); this.bare(); } bare() { document.body.classList.remove('low', 'hush', 'blaze'); $('story').className = ''; $('half').className = ''; this.soundIcon(); }
+  menu(from, live) { this.m.show(from, live); this.bare(); this.dial.clear(); } gate() { this.m.gate(); this.bare(); } bare() { document.body.classList.remove('low', 'hush', 'blaze'); $('story').className = ''; $('half').className = ''; this.soundIcon(); }
   play(run, first) { document.body.classList.toggle('blaze', !!run.blaze); this.screen('run'); this.last = {}; this.passed = 0; $('points').className = ''; this.told_ = null; this.tips = {}; this.tip_ = null; this.dial.clear(); for (const id of ['toast', 'banner', 'word']) $(id).className = ''; $('hint').className = ''; document.body.classList.remove('low', 'hush'); }
   pause(on) { this.screen(on ? 'pause' : 'run'); if (on) $('pmissions').innerHTML = this.c.d.m.map((m) => this.goalRow(m)).join(''); }
   // ---------- the story between two places

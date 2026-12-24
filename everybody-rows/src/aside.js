@@ -19,7 +19,9 @@ export async function aside(job, data, move = []) {
     const id = ++ids; return await new Promise((ok, no) => { const late = setTimeout(() => quit('slow'), 20000), end = (f) => (v) => { clearTimeout(late); f(v); }; open.set(id, { ok: end(ok), no: end(no) }); hand.postMessage({ id, job, ...data }, move); });
   } catch (e) { console.warn('aside', job, e.message); return null; }
 }
-export const blob = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(url); return r.blob(); };
+// what was fetched ahead of time while somebody looked at the picture of a place
+const kept = new Map(); export const keep = (url, b) => kept.set(url, b), drop = () => kept.clear(), has = (url) => kept.has(url), grab = async (url) => { const b = kept.get(url); if (b) { kept.delete(url); return new Response(b); } return fetch(url); };
+export const blob = async (url) => { const r = await grab(url); if (!r.ok) throw new Error(url); return r.blob(); };
 // iPhones before iOS 17 and Firefox before 98 open such pictures wrongly or slowly
 const UA = typeof navigator === 'undefined' ? '' : navigator.userAgent, ios = /iP(hone|ad|od).*OS (\d+)_/.exec(UA), saf = /Version\/(\d+).*Safari/.exec(UA), fox = /Firefox\/(\d+)/.exec(UA);
 const bitmaps = typeof createImageBitmap !== 'undefined' && !(ios && +ios[2] < 17) && !(saf && !/Chrome|Android/.test(UA) && +saf[1] < 17) && !(fox && +fox[1] < 98); let fine = bitmaps;

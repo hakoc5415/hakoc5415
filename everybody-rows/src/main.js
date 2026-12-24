@@ -13,6 +13,8 @@ import { SERVER } from './server.js';
 import { UI } from './ui.js';
 import { T } from './text.js';
 import { G, setup, calm, move, beats, clamp, smooth, lerp, confetti, drums, model } from './stage.js';
+import { keep, drop } from './aside.js';
+import NEEDS from './needs.json';
 import { perks } from './goods.js';
 import { WORLDS } from './worlds/index.js';
 
@@ -49,20 +51,21 @@ async function boot() {
   setup(); ui.dress(); size(); addEventListener('resize', () => { if (document.activeElement?.tagName === 'INPUT' && innerWidth === wide) return; size(); }); if (HOOK && !/[?&]gate/.test(location.search)) toMenu(); else toGate(); players.wake().then(() => { if (mode === 'menu') ui.m.fill(); }); ready = true; ui.loaded(); requestAnimationFrame(frame);
 }
 const pace = new Pace();
-let wide = 0; function size() { wide = innerWidth; ui.dial.size(); const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2); let r = dpr; const cap = 2.6e6; if (w * h * r * r > cap) r = Math.sqrt(cap / (w * h)); renderer.setPixelRatio(r); renderer.setSize(w, h, false); cam.aspect = w / h; G.tall = h > w; G.rs = G.tall ? [Math.min(320, Math.round(w * .7)), Math.min(640, Math.round(h * .7))] : [Math.min(640, Math.round(w * .5)), Math.min(360, Math.round(h * .5))]; }
+let wide = 0; function size() { wide = innerWidth; ui.dial.size(); ui.m.leaves.fit(); const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2); let r = dpr; const cap = 2.6e6; if (w * h * r * r > cap) r = Math.sqrt(cap / (w * h)); renderer.setPixelRatio(r); renderer.setSize(w, h, false); cam.aspect = w / h; G.tall = h > w; G.rs = G.tall ? [Math.min(320, Math.round(w * .7)), Math.min(640, Math.round(h * .7))] : [Math.min(640, Math.round(w * .5)), Math.min(360, Math.round(h * .5))]; }
 
 // ---------- modes
 function demo() { const r = new Row(7, { chapter: from }); r.auto = true; r.t = r.waves[0].t0 + r.waves[0].pre * r.waves[0].beat - .3; return r; }
 let gate = false, gateT = 0;
-function idle(soft) {   // soft: a picture of the place already covers the screen
-  setMode('menu'); wait = null; if (sound.ctx && !document.hidden) sound.wake(); sound.silence(.6); calm(); setRun(demo()); G.vis = run.t; synced = false; const c = from, there = () => { enter(c); reveal = 3; }; if (places.get(c)?.world) { if (soft) there(); else { ui.cut(false); enter(c); } } else { if (!soft) ui.cut(true, c, true); load(c).then(async () => { if (soft) await Promise.race([places.get(c)?.warm, new Promise((r) => setTimeout(r, 20000))]); while (soft && mode === 'menu' && from === c && !ui.m.still) await new Promise((r) => setTimeout(r, 120)); if (mode === 'menu' && from === c) there(); }).catch((e) => { console.error(e); ui.fail(e); }); } forget([c]); jump = true; tune();
-}
-function toMenu() { gate = false; idle(); ui.menu(from); }
-function toGate() { gate = true; gateT = 0; idle(); ui.gate(); }
+// the menu never builds a place. The one that is there lives on behind it; every other one is shown by its picture until the journey begins
+function idle(c = from) { setMode('menu'); wait = null; if (places.get(c)?.world) enter(c); if (sound.ctx && !document.hidden) sound.wake(); sound.silence(.6); calm(); setRun(demo()); G.vis = run.t; synced = false; jump = true; tune(); return world?.ch === c; }
+function toMenu() { gate = false; ui.cut(false); const live = idle(); ui.menu(from, live); fetchAhead(from); }
+function toGate() { gate = true; gateT = 0; ui.cut(false); idle(); ui.gate(); }
 function tune() { if (mode === 'menu' && sound.ctx) { sound.theme(run.waves[0], run.t); } }   // in the menu the crew rows to the music of the place
-function pick(c) { if (c === from && mode === 'menu') { if (world?.ch === c) reveal = 3; return; } if (c === from || c > career.reached && !HOOK) return; from = c; career.d.start = c; career.save(); idle(true); }
+function pick(c) { if (c === from && mode === 'menu') { if (world?.ch === c) reveal = 3; return; } if (c === from || c > career.reached && !HOOK) return; from = c; career.d.start = c; career.save(); if (idle()) reveal = 3; else fetchAhead(c); }
+// while somebody looks at the picture of a place its files are fetched, two at a time, and only fetched: opening them waits for the journey
+let far = 0; async function fetchAhead(c) { const n = ++far; drop(); if (world?.ch === c || TEST) return; const L = NEEDS[c].map((f) => G.base + f.slice(7)).map((f) => TEXT_ASSETS ? f.replace('.bin', '.txt') : f), on = () => n === far && mode === 'menu'; const hand = async () => { while (L.length && on()) { if (!ui.m.still) { await new Promise((r) => setTimeout(r, 250)); continue; } const f = L.shift(); try { const r = await fetch(f, { priority: 'low' }); if (r.ok) { const b = await r.blob(); if (on()) keep(f, b); } } catch { return; } } }; hand(); hand(); }
 function start(c = from) {
-  gate = false; sound.wake(); sound.silence(.1); from = typeof c === 'number' ? c : from; setMode('wait'); wait = null; const go = () => { calm(); setRun(new Row((Math.random() * 1e9) | 0, { chapter: from, bias: career.d.bias || 0, perks: perks(career.d) })); G.overT = 0; G.vis = 0; enter(from); jump = true; synced = false; setMode('run'); play(); sound.tone(110, 1.2, .16, 'sawtooth', 110.5); sound.tone(164.8, 1.1, .12, 'sawtooth', 165, .12); fingers.clear(); ui.play(run); reveal = 2; next(); };
+  gate = false; sound.wake(); sound.silence(.1); from = typeof c === 'number' ? c : from; career.d.start = from; setMode('wait'); wait = null; const go = () => { drop(); calm(); setRun(new Row((Math.random() * 1e9) | 0, { chapter: from, bias: career.d.bias || 0, perks: perks(career.d) })); G.overT = 0; G.vis = 0; enter(from); jump = true; synced = false; setMode('run'); play(); sound.tone(110, 1.2, .16, 'sawtooth', 110.5); sound.tone(164.8, 1.1, .12, 'sawtooth', 165, .12); fingers.clear(); ui.play(run); reveal = 2; next(); };
   const who = career.d.lead; if (places.get(from)?.world && G.hero[who]) go(); else { ui.cut(true, from, true); forget([from]); Promise.all([load(from), drums(who).catch((e) => console.warn('drummer', e))]).then(go).catch((e) => { console.error(e); ui.fail(e); }); }
 }
 const next = () => { const c = run.wave.ch; forget([c, c + 1]); if (c < LAST_CHAPTER) setTimeout(() => { if (mode === 'run' && run.wave.ch === c) load(c + 1); }, TEST ? 0 : 2500); };
@@ -82,7 +85,7 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 const KEYS = { ArrowLeft: 'L', a: 'L', ArrowRight: 'R', d: 'R', ' ': '', ArrowDown: '', Enter: '' };
 addEventListener('keydown', (e) => { if (e.repeat || /INPUT/.test(e.target.tagName) || ui.m.stack.length) return; if (mode === 'menu' && /Arrow/.test(e.key)) return; if (mode === 'run' && e.key in KEYS) { e.preventDefault(); down('key' + e.key, KEYS[e.key] || (run.todo()[0]?.type === 'R' ? 'R' : 'L'), e.timeStamp); } else if ((e.key === ' ' || e.key === 'Enter') && document.activeElement?.tagName !== 'BUTTON') { if (mode === 'menu') { if (gate) toMenu(); else document.getElementById('go').click(); } else if (mode === 'over' && G.overT > 1.2) start(); } else if (e.key === 'Escape') pause(mode === 'run'); });
 addEventListener('keyup', (e) => { if (fingers.has('key' + e.key)) up('key' + e.key, e.timeStamp); });
-ui.on({ start: () => start(), pick, menu: toMenu, enter: () => { if (gate) toMenu(); else ui.m.fill(); }, front: toGate, again: () => start(run ? run.wave.ch : from), first: () => start(0), revive, practice: () => { career.d.seen = {}; career.save(); start(0); }, pause: () => pause(mode === 'run'), sound: () => { career.d.sound = !career.d.sound; career.save(); sound.toggle(career.d.sound); return career.d.sound; },
+ui.on({ start: () => start(ui.m.from), pick, menu: toMenu, enter: () => { if (gate) toMenu(); else ui.m.fill(); }, front: toGate, again: () => start(run ? run.wave.ch : from), first: () => start(0), revive, practice: () => { career.d.seen = {}; career.save(); start(0); }, pause: () => pause(mode === 'run'), sound: () => { career.d.sound = !career.d.sound; career.save(); sound.toggle(career.d.sound); return career.d.sound; },
   tick: (big) => { sound.hit('knock', big ? .5 : .28, 0, big ? 1.25 : 1.9); if (big) sound.drum(.35, 1.3); }, buzz: () => buzz(30), spoken: () => ui.soundIcon(), worn: (kind, k, paid) => { ui.dress(); if (paid) sound.good(); if (kind === 'lead') drums(k).catch((e) => console.warn('drummer', e)); if (kind === 'tone') sound.try(k); }, changed: () => { ui.scores.push(); ui.dress(); drums(career.d.lead).catch(() => {}); sound.on = career.d.sound; sound.toggle(sound.on); from = clamp(career.d.start || 0, 0, career.reached) | 0; } }); sound.on = career.d.sound;
 // every touch anywhere wakes the sound. Phones differ in which part of a touch they accept, so all of them are tried
 for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, () => { if (mode === 'load' || mode === 'pause' || held) return; const fresh = !sound.ctx, was = sound.mend(); sound.unlock(); if ((fresh || was) && mode === 'menu') tune(); else if (was && mode === 'run') play(); }, { capture: true, passive: true });
@@ -154,7 +157,7 @@ function tick(dt) {
     let d = dt; if (mode === 'run') sound.watch(dt); if (mode === 'run' && !TEST && sound.running) { let err = sound.now - (run.t + dt); if (!(Math.abs(err) < .35)) { play(); err = 0; } if (!synced || Math.abs(err) > .07) { d = Math.max(0, dt + err); synced = true; } else d = Math.max(0, dt + err * .12); }   // the sound card leads, the picture follows
     const was = run.s; run.slack = mode === 'run' && !TEST ? Math.min(.3, d + sound.latency) : 0; run.step(Math.min(d, .5)); if (run.auto) { for (const n of run.next(2)) if (run.t >= n.t) run.press(run.t, n.type === 'R' ? 'R' : 'L'); if (run.rush && !run.rush.done && run.t > (run.tapped || 0)) { run.tapped = run.t + .15; run.press(run.t, 'L'); } if (run.k > 0) { const v = run.v; setRun(demo()); run.v = v; run.ev.length = 0; G.vis = run.t; tune(); } } G.S += (run.s - was) * (mode === 'menu' ? .3 : 1); if (wait === null) drain(); if (mode === 'run') { for (const g of career.check(run)) { sound.good(); ui.goal(g); } sound.ahead(run.next(6, true), world.people()); ui.hud(run, G.vis, dt); } else if (!gate && !ui.m.busy3d) ui.idle(run, G.vis, dt);
   } else if (mode === 'over') { G.overT += dt; ui.rest(G.t, dt); run.v *= Math.exp(-dt); G.S += run.v * dt; }
-  if (mode === 'menu' && !reveal && (ui.m.stack.length || !gate && (ui.m.covers || ui.m.next))) return;   // a still picture covers the place: nothing is drawn behind it, the phone is free for the thumb
+  if (mode === 'menu' && !reveal && (ui.m.stack.length || !gate && ui.m.covers)) return;   // a still picture covers the place: nothing is drawn behind it, the phone is free for the thumb
   if (wait === null) { picture(mode === 'pause' ? 0 : dt); unveil(); }
 }
 boot().catch((e) => { console.error(e); ui.fail(e); });

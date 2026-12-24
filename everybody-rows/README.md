@@ -57,7 +57,7 @@ The picture never gets coarser and nothing is ever left out of it; `test/same.cj
 - **Only what you see** (`src/sight.js`): people and things outside the picture are left out before they reach the graphics chip, the rest is drawn from near to far.
 - **Well written models** (`tools/tighten.mjs`, run it after exporting new ones): the same triangles in an order that lets corners be shared; simpler versions get short lists of their own; a bone nobody hangs on is not looked up.
 - **The other cores do the heavy work** (`src/aside.js`): pictures and models are opened away from the core that draws and listens to your thumb. Phones that cannot do that use the old way, one small piece per picture and only between two ROs (`door`, `breathe`). The next place is then sent to the graphics chip and drawn once on a single point (`warm`), so that arriving there stops nothing.
-- In the menu the phone is free for the thumb: while something slides or a sheet lies on top, nothing is drawn behind it, and the next place is only built while nobody touches anything (`still` and `busy3d` in `src/menu.js`).
+- In the menu the phone is free for the thumb. The places are shown by pictures that slide past side by side (`src/leaf.js`); no place is built there, only its files are fetched (`src/needs.json`, written by `tools/needs.cjs`), and building waits for START. Behind an open sheet nothing is drawn. Measured in two engines, Chromium and WebKit: fading words cost more than sliding pictures.
 - What the water mirrors and the northern lights are worked out over two pictures instead of one. Screens of 120 Hz are drawn at an even 60 (`src/pace.js`).
 - If the graphics chip is taken away, the save is kept and the page comes back by itself.
 

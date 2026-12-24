@@ -1,5 +1,5 @@
 // One evening for everything: the same sun, sky, street glow, haze and film curve in every shader.
-import * as THREE from 'three'; import { aside, picture } from './aside.js';
+import * as THREE from 'three'; import { aside, picture, grab } from './aside.js';
 export const LIGHT = {
   uSunDir: { value: new THREE.Vector3(-.28, .26, -.92).normalize() }, uSun: { value: new THREE.Color(5.2, 3.1, 1.5) },
   uSky: { value: new THREE.Color(.62, .72, .95) }, uGround: { value: new THREE.Color(.36, .26, .19) }, uFill: { value: new THREE.Color(1.05, .92, .86) },
@@ -23,7 +23,7 @@ export const files = { done: 0, tell: null }; const got = (v) => { files.done++;
 export const door = { ask: null }, breathe = () => door.ask ? door.ask() : new Promise((r) => setTimeout(r, 0));
 /* global TEXT_ASSETS */
 export async function bin(url) {   // some hosts only hand out text: ./build.sh text stores the models as base64
-  const text = typeof TEXT_ASSETS !== 'undefined' && TEXT_ASSETS, r = await fetch(text ? url.replace('.bin', '.txt') : url); if (!r.ok) throw new Error(url); if (!text) { const b = await r.arrayBuffer(); await breathe(); return got(b); }
+  const text = typeof TEXT_ASSETS !== 'undefined' && TEXT_ASSETS, r = await grab(text ? url.replace('.bin', '.txt') : url); if (!r.ok) throw new Error(url); if (!text) { const b = await r.arrayBuffer(); await breathe(); return got(b); }
   const raw = await r.arrayBuffer(), far = await aside('text', { buf: raw }); if (far) { await breathe(); return got(far[0]); }
   const s = (raw.byteLength ? new TextDecoder().decode(raw) : await (await fetch(url.replace('.bin', '.txt'))).text()).trim(); if (Uint8Array.fromBase64) { await breathe(); return got(Uint8Array.fromBase64(s).buffer); }
   const u = new Uint8Array(Math.floor(s.length * 3 / 4) - (s.endsWith('==') ? 2 : s.endsWith('=') ? 1 : 0)), N = 1 << 18; for (let i = 0, o = 0; i < s.length; i += N) { await breathe(); const q = atob(s.slice(i, i + N)); for (let j = 0; j < q.length; j++) u[o++] = q.charCodeAt(j); } return got(u.buffer);
