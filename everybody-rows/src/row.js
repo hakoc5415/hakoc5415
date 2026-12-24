@@ -12,7 +12,7 @@ export const phases = (k) => [k < 2 ? 8 : k < 12 ? 4 : 0, 24];
 // drum: played for you, and you may drum along. ro: press anywhere. L, R: press on that half of the screen. hold: press and stay. big: the last and largest
 export function makeWave(k) {
   const W = where(k), r = rng(W.tune * 97 + 11), [a, c] = phases(k < 2 ? k : W.tune), notes = [], has = (x) => W.kinds.includes(x), plain = has('ro'); let u = 0, sd = r() < .5 ? 'L' : 'R', since = 0;
-  const unit = (q, sp, type = 'ro', len = 0) => { notes.push({ b: q, type: 'drum', len: 0, u }, { b: q + sp, type: 'drum', len: 0, u }, { b: q + 2 * sp, type, len, u }); if (type === 'twice') { notes[notes.length - 1].type = 'ro'; notes.push({ b: q + 3 * sp, type: 'ro', len: 0, u }); } u++; };
+  const unit = (q, sp, type = 'ro', len = 0) => { notes.push({ b: q, type: 'drum', len: 0, u }, { b: q + sp, type: 'drum', len: 0, u }, { b: q + 2 * sp, type, len, u }); if (type === 'twice') { Object.assign(notes[notes.length - 1], { type: 'ro', pair: 1 }); notes.push({ b: q + 3 * sp, type: 'ro', len: 0, u, pair: 2 }); } for (const n of notes) if (n.u === u && n.type === 'drum') n.to = type; u++; };   // to: what this beat of the drum leads to
   for (let q = 0; q < a; q += 4) { unit(q, 1, !plain && has('side') ? sd : 'ro'); if (!plain) sd = sd === 'L' ? 'R' : 'L'; }
   for (let q = a; q < c;) { const x = r(), room = c - q; since++;
     if (has('hold') && room >= 4 && q % 4 === 0 && x < (has('side') ? .34 : .42)) { unit(q, .5, 'hold', 1.75); q += 4; since = 0; continue; }
@@ -32,7 +32,7 @@ export class Row {
   emit(type, d) { this.ev.push({ type, ...d }); }
   fill() {
     while (this.waves.length < this.k + 3) { const w = makeWave(this.k0 + this.waves.length), q = 60 / w.bpm; w.t0 = this.ends; w.beat = q; w.end = this.ends += w.beats * q; w.miss = 0; for (const n of w.notes) { n.t = w.t0 + n.b * q; n.end = n.t + n.len * q; n.w = w; n.hit = 0; n.soon = 0; this.notes.push(n); } this.waves.push(w); }
-    const N = this.notes; for (let i = Math.max(0, this.i - 1); i < N.length; i++) { const n = N[i], p = i ? n.t - N[i - 1].t : 1, q = i + 1 < N.length ? N[i + 1].t - n.t : 1; n.early = Math.min(EARLY, p * (i && yours(N[i - 1]) ? .3 : .5)); n.late = Math.min(LATE, q * (yours(n) ? .7 : .5)); }   // after a RO there is more room to be late than to be early for what follows
+    const N = this.notes; for (let i = Math.max(0, this.i - 1); i < N.length; i++) { const n = N[i], p = i ? n.t - N[i - 1].t : 1, q = i + 1 < N.length ? N[i + 1].t - n.t : 1; n.early = Math.min(EARLY, p * (n.pair === 2 ? .55 : i && yours(N[i - 1]) ? .3 : .5)); n.late = Math.min(LATE, q * (yours(n) ? .7 : .5)); }   // after a RO there is more room to be late than to be early for what follows
   }
   get wave() { return this.waves[Math.max(0, this.k)]; }
   get beat() { const w = this.wave; return (this.t - w.t0) / w.beat; }                       // beats into the current wave (negative while counting in)
@@ -50,7 +50,7 @@ export class Row {
   // ----- the hand. side is 'L' or 'R', the half of the screen that was touched. A touch that fits nothing costs nothing; only drumming
   // away without listening does
   press(at, side) {
-    if (this.over) return null; const t = at - this.opt.bias; let n = null; for (let i = this.i; i < this.notes.length; i++) { const q = this.notes[i], e = t - q.t; if (e < -EARLY) break; if (!q.hit && e >= -q.early && e <= q.late && (!n || Math.abs(e) < Math.abs(t - n.t))) n = q; }
+    if (this.over) return null; const t = at - this.opt.bias; let n = null; for (let i = this.i; i < this.notes.length; i++) { const q = this.notes[i], e = t - q.t; if (e < -EARLY) break; if (!q.hit && e >= -q.early && e <= q.late && (!n || n.pair !== 1 && Math.abs(e) < Math.abs(t - n.t))) n = q; }   // of RO RO the first one first, however late
     if (!n) { const q = this.todo()[0]; if (q && q.t - t < 2.2 * q.w.beat) q.soon++; if (this.hush) this.emit('hush'); return null; } if (sided(n) && side !== n.type) { n.soon++; this.emit('wrong', { n, side }); return null; }
     if (yours(n) && n.soon > 3) { n.hit = -1; this.fail(n, 'mash'); return null; }
     const e = t - n.t, k = n.type === 'big' ? 1.4 : 1, perfect = e >= PERFECT[0] * k && e <= PERFECT[1] * k; this.err += (e - this.err) * .06; n.off = e; this.opt.bias = Math.max(-.06, Math.min(.12, this.opt.bias + e * .03));   // phones all answer a little late: learn how late
