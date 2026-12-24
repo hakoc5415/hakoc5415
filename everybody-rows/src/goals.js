@@ -19,7 +19,7 @@ const valueOf = (k, stat) => stat[k];
 export const dayKey = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 export function daily(key) { const r = rng(key), ks = ['score', 'streak', 'chapter', 'score', 'perfect']; const k = ks[Math.floor(r() * ks.length)]; const m = make(k, 2 + Math.floor(r() * 4), key); return { ...m, key, prize: 150 + Math.floor(r() * 4) * 50 }; }
 
-const GUEST = 'everybodyrows2', fresh = () => ({ level: 1, m: missions(1), best: 0, bests: [], reached: 0, horns: [], coins: 0, runs: 0, day: 0, dayDone: false, streak: 0, lastDay: 0, own: ['lars'], lead: 'lars', away: false, sound: true, buzz: true, bias: 0, sum: { perfect: 0, big: 0, sets: 0 } });
+const GUEST = 'everybodyrows2', fresh = () => ({ level: 1, m: missions(1), best: 0, bests: [], reached: 0, horns: [], coins: 0, runs: 0, day: 0, dayDone: false, streak: 0, lastDay: 0, own: ['lars'], lead: 'lars', drum: 'plain', away: false, sound: true, buzz: true, bias: 0, sum: { perfect: 0, big: 0, sets: 0 } });
 /** Two saves of one player become one: what was won stays won, the rest comes from the save with more journeys. */
 export function blend(a, b, purse = false) {
   if (!b) return a; if (!a) return { ...fresh(), ...b }; const [n, o] = (b.runs || 0) > (a.runs || 0) ? [b, a] : [a, b], H = []; for (let i = 0; i < Math.max(n.horns?.length || 0, o.horns?.length || 0); i++) H[i] = Math.max(n.horns?.[i] || 0, o.horns?.[i] || 0);
@@ -45,10 +45,15 @@ export class Career {
     if (!this.d.dayDone) { const now = v(this.goal); this.d.dayHave = Math.max(this.d.dayHave || 0, now); if (now >= this.goal.n) { this.d.dayDone = true; const y = new Date(Math.floor(this.goal.key / 1e4), Math.floor(this.goal.key / 100) % 100 - 1, this.goal.key % 100 - 1); this.d.streak = this.d.lastDay === dayKey(y) ? this.d.streak + 1 : 1; this.d.lastDay = this.goal.key; this.d.coins += this.goal.prize; out.push({ type: 'daily', m: this.goal, prize: this.goal.prize, streak: this.d.streak }); } } return out;
   }
   finish(run) {
-    const score = run.score, whole = run.opt.chapter === 0, from = run.opt.chapter, was = this.record(from), record = score > was, earned = Math.round(run.stat.sets * .8 + run.stat.big * 8 + run.stat.clean * 12 + run.stat.stars * 10); for (const m of this.d.m) { if (!m.done && !m.one) m.have = Math.min(m.n, m.have + valueOf(m.k, run.stat)); m.now = m.done ? m.n : m.one ? 0 : m.have; }
+    const score = run.score, whole = run.opt.chapter === 0, from = run.opt.chapter, was = this.record(from), record = score > was, earned = kroner(score); for (const m of this.d.m) { if (!m.done && !m.one) m.have = Math.min(m.n, m.have + valueOf(m.k, run.stat)); m.now = m.done ? m.n : m.one ? 0 : m.have; }
     const old = this.d.horns.reduce((a, b) => a + (b || 0), 0); for (const [c, n] of run.stars) this.d.horns[c] = Math.max(this.d.horns[c] || 0, n); for (let i = 0; i < this.d.horns.length; i++) this.d.horns[i] ||= 0; const horns = this.d.horns.reduce((a, b) => a + b, 0) - old, at = run.wave.ch; this.d.reached = Math.max(this.d.reached, at);
     this.d.runs++; const sum = this.d.sum ||= { perfect: 0, big: 0, sets: 0 }; for (const k of ['perfect', 'big', 'sets']) sum[k] = (sum[k] || 0) + (run.stat[k] || 0); this.d.coins += earned; if (whole) this.d.best = Math.max(score, was); else (this.d.bests ||= [])[from] = Math.max(score, was); for (let i = 0; i < (this.d.bests?.length || 0); i++) this.d.bests[i] ||= 0; this.d.bias = run.opt.bias;
     let up = false; if (this.d.m.every((m) => m.done)) { this.d.level++; this.d.m = missions(this.d.level); up = true; } this.save(); return { score, record, was, up, earned, horns, at, whole, level: this.d.level };
   }
 }
+// what the points are for: at the end of a journey they turn into kroner, more points into more
+export const kroner = (score) => Math.round(Math.sqrt(Math.max(0, score)) * .6);
+export const SHIRT = 200, DRUMS = { plain: 0, rune: 400, ice: 900, gold: 1800, valkyrie: 3500 };
+// the cheapest thing you do not have yet
+export function wish(d) { const L = [...Object.entries(LEADS).filter(([k]) => !d.own.includes(k)).map(([k, l]) => ({ kind: 'lead', k, price: l.price })), ...(d.shirt ? [] : [{ kind: 'shirt', k: 'shirt', price: SHIRT }]), ...Object.entries(DRUMS).filter(([k, n]) => n && !d.own.includes('drum_' + k)).map(([k, n]) => ({ kind: 'drum', k, price: n }))]; return L.sort((a, b) => a.price - b.price)[0] || null; }
 export const LEADS = { lars: { name: 'Lars', price: 0 }, ingrid: { name: 'Ingrid', price: 250 }, bjorn: { name: 'Bjørn', price: 600 } };

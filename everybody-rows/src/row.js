@@ -67,7 +67,7 @@ export class Row {
   // meant are a thumb that bounces, a second finger on a long RO, a hand that is just too late for a RO that is lost already, and the story before the drum
   wrong(t, n) {
     if (this.hold || t - this.touch < .11 || this.k < 0 || this.wave.pre && this.beat < this.wave.pre - 1) return; if (!n) for (let i = Math.min(this.i, this.notes.length - 1); i >= 0; i--) { const q = this.notes[i]; if (!yours(q) || !q.hit) continue; if (q.hit < 0 && t - q.t < .5) return; break; }
-    this.touch = t; this.stat.wrong++; const c = Math.min(this.score, WRONG * this.mult); this.points(-c); this.streak = Math.max(0, this.streak - 6); this.warm(-.15); this.emit('wrong', { n, cost: c }); this.hurt(.045);
+    this.touch = t; this.stat.wrong++; const c = Math.min(this.score, WRONG * this.mult); this.points(-c); this.streak = Math.max(0, this.streak - 6); this.warm(-.12); this.emit('wrong', { n, cost: c }); this.hurt(.045);
   }
   // green: every press is a stroke. Enough of them fill the circle, and more are welcome
   stroke(n) { n.count++; const p = (n.count <= n.want ? 30 : 15) * this.mult; this.points(p); this.v = Math.min(19, this.v + .6); this.emit('tap', { n, i: n.count, points: p }); if (n.count === n.want) { const b = 150 * this.mult; this.stat.rushes++; this.takt = Math.min(1, this.takt + .03); this.points(b); this.push(n, .2); this.warm(.10); this.emit('full', { n, points: b }); } return n; }
@@ -77,12 +77,12 @@ export class Row {
   pull(n, perfect) {
     this.last = n; const S = this.stat, big = n.type === 'big'; S.strokes++; S.sets++; this.streak++; S.streak = Math.max(S.streak, this.streak); if (perfect) S.perfect++; if (sided(n)) S.sides++;
     let p = (perfect ? 180 : 110) * this.mult; if (big) { S.big++; p = (perfect ? 1000 : 700) * this.mult; if (!n.w.miss) { p += 500 * this.mult; S.clean++; } } this.points(p); this.push(n, perfect ? 1 : .8);
-    this.takt = Math.min(1, this.takt + (big ? .22 : perfect ? .026 : .012)); this.v = Math.min(19, this.v + (big ? 7 : perfect ? 4.4 : 3.4)); this.emit(big ? 'big' : 'pull', { n, perfect, points: Math.round(p), clean: big && !n.w.miss }); this.warm(big ? .25 : perfect ? .09 : .045);
+    this.takt = Math.min(1, this.takt + (big ? .22 : perfect ? .026 : .012)); this.v = Math.min(19, this.v + (big ? 7 : perfect ? 4.4 : 3.4)); this.emit(big ? 'big' : 'pull', { n, perfect, points: Math.round(p), clean: big && !n.w.miss }); this.warm(big ? .30 : perfect ? .12 : .07);
   }
   push(n, share) { this.work += weight(n) * share; this.frac = Math.min(1, this.work / this.need); }
   release(at) { const n = this.hold; if (!n) return; const t = at - this.opt.bias; this.hold = null; if (t >= n.end - Math.max(.2, n.w.beat * .5)) this.held(n); else this.emit('early', { n }); }   // let go too soon: no bonus, no harm
   held(n) { this.stat.holds++; const p = 120 * this.mult; this.takt = Math.min(1, this.takt + .03); this.v += 2; this.points(p); this.push(n, .2); this.warm(.06); this.emit('held', { n, points: p }); }
-  fail(n, why) { n.w.miss++; this.stat.missed++; this.streak = 0; this.warm(-.5); this.emit('miss', { n, why }); this.hurt(n.type === 'big' ? .30 : .25); }
+  fail(n, why) { n.w.miss++; this.stat.missed++; this.streak = 0; this.warm(-.3); this.emit('miss', { n, why }); this.hurt(n.type === 'big' ? .30 : .25); }
   revive() { this.over = false; this.rush = null; this.blaze = 0; this.fire = 0; this.revived++; this.takt = .7; this.streak = 0; for (const n of this.notes) if (!n.hit && n.t < this.t + 1.2) n.hit = -2; this.emit('revive'); }
   // a chapter is behind us: one to three horns for how it was rowed
   close() { const n = this.frac >= .93 ? 3 : this.frac >= .74 ? 2 : 1, c = this.wave.ch; this.stars.push([c, n]); this.stat.stars += n; this.points(n * 500); this.emit('closed', { c, stars: n }); }

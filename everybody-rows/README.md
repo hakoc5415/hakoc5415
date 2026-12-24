@@ -19,7 +19,9 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
 - **One rule:** press on the RO, and only there. Every other press, on the drum too, costs points, a step of the multiplier and a little strength (`wrong` in `src/row.js`). Not meant are a bouncing thumb, a second finger on a long RO, a hand just too late for a RO that is lost, and the story before the drum.
 - **One thing at a time:** a wave is laid out in bars of four beats and a bar asks for one colour only; between two colours there are always two beats or more, and only the rings of the next task are drawn. `test/row.test.mjs` checks it for sixty waves.
 - **Always faster:** every wave has a higher tempo than the one before, from 78 to 150 beats a minute, and on without end in Valhalla.
-- **On fire:** pressing well fills the ring around the multiplier; full, everything counts double for ten seconds. What goes wrong cools it down.
+- **On fire:** the flame left of the drum fills with every good press; full, the drum burns and every point counts double for ten seconds. What goes wrong cools it down. Right of the drum stands the combo.
+- **The way:** under the heart stands which wave of the chapter this is and which place comes next. Finish the waves and the next place opens; when the heart is empty the journey ends, and the last screen says why and how far it was.
+- **Points and kroner:** at the end the points turn into kroner (`kroner` in `src/goals.js`), which buy drummers, a shirt and four drums (`SKINS` in `src/dial.js`), or let you go on where you fell. The next prize is always shown.
 - **Places change by themselves.** The next one is loaded while you row; if a slow phone is not ready, the song waits.
 - **Why again:** up to three horns per chapter, a record for every place you start from, missions, one challenge a day, drummers to unlock. You can start from any chapter you have reached.
 - **A title screen, accounts and a home screen:** play at once, sign in or create an account. A guest who makes an account keeps the journey. At home the place fills the screen; leaf through the places with your thumb and start with the same red drum you play on.
@@ -63,10 +65,13 @@ You play by ear, so drum and RO always stand in front. A phone's loudspeaker pla
 
 `src/menu.js` draws the title screen, forms, home and settings. The RO mark comes from `tools/blender/ro.py` (materials from `logo.py`), the portraits from `portrait2.py`, both packed by `pack_ui.py`; the flags from `tools/flags.mjs`, the typeface from `tools/fonts.py`, the still pictures of the places from `tools/posters.cjs` (run it again after changing a place). `store/icon-1024.png` is a first app icon.
 
+## Score table
+`src/scores.js` puts players and countries in order; a country has what its players' best journeys come to together. The rows come from the players of this device (`Local`) or, on the preview page, from the page's own database (`Page`: one paper per visitor, `scores/<id>`, writable only by that visitor). Rows from outside are checked before they are shown. A table for everybody needs a server that checks the scores; that part is not there yet. `src/board.js` draws it.
+
 ## Where things come from
 Everything is modelled and lit by the scripts in `tools/blender/` (Blender as a Python module; paths inside expect `~/work`): `lm.py` builds places from photographed surfaces and bakes their light, `cast*.py` makes people, `sculpt.py` single sculptures, `fjord_r.py`, `lofoten.py` and `manhattan.py` the far landscapes. After a bake run `lods.sh`. Music: `tools/song.js`, one piece per wave, rendered by `tools/render-audio.mjs`. Ambience: `tools/blender/ambience.py`. Menu pictures: `tools/thumbs.cjs`.
 
 Sources: MakeHuman community assets (CC0), CMU Graphics Lab Motion Capture Database, Poly Haven and ambientCG (CC0), field recordings from freesound.org (CC0), the crowd's "RO!" from the first game, Archivo (OFL), three.js (MIT), country-flag-icons (MIT). Trees: "Oak Trees" and "Pine Tree" by LOLIPOP (sketchfab.com/lolipop_1707), CC BY 4.0; they must stay credited in the game (Drummer, Credits).
 
 ## Not there yet
-Accounts on a real server, a test on real phones, a shared score table, purchases or ads, app icons and the iOS/Android shells.
+Accounts on a real server, a test on real phones, a score table for everybody, purchases or ads, app icons and the iOS/Android shells.
