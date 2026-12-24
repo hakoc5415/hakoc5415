@@ -28,10 +28,10 @@ export class Dial {
     // ----- the rings
     let side = ''; if (play || o.mode === 'menu') for (let j = notes.length - 1; j >= 0; j--) {
       const n = notes[j], K = kind(n), big = n.type === 'big', beat = n.w.beat, ahead = clamp(beat * (big ? 1.95 : 1.5), .74, big ? 1.55 : 1.12), v = (!play ? (this.wide ? 30 : 42) : big ? 235 : 146) / ahead, left = n.t - t; if (left > ahead || n.hit || held && K === 'drum' && left > 0 && n.t < held.end) continue; if (play && run.hush && n.b < n.w.big - 2.1 && n.b >= n.w.c) continue;
-      const seen = clamp((ahead - left) / (ahead * .42)), land = K === 'long' ? G : R + 2, r = land + Math.max(left, -.06) * v, late = left < 0 ? clamp(1 + left / (n.late || .1)) : 1; if (n.type === 'L' || n.type === 'R') { if (left < beat * .9) side ||= n.type; }
-      const [a0, a1] = n.type === 'L' ? [Math.PI * .56, Math.PI * 1.44] : n.type === 'R' ? [-Math.PI * .44, Math.PI * .44] : [0, TAU], line = (w, c) => { g.beginPath(); g.arc(x, y, Math.max(2, r), a0, a1); g.lineWidth = w; g.strokeStyle = c; g.stroke(); }, near = 1 - clamp(left / ahead); g.lineCap = 'round';
+      const seen = clamp((ahead - left) / (ahead * .42)), near = 1 - clamp(left / ahead), w = K === 'long' ? 17 : (big ? 15 : 8) + 5 * near, land = K === 'long' ? G : K === 'drum' ? R + 3 : R + 3 + w / 2, r = land + Math.max(left, -.02) * v, late = left < 0 ? clamp(1 + left / (n.late || .1)) : 1; if (n.type === 'L' || n.type === 'R') { if (left < beat * .9) side ||= n.type; }
+      const [a0, a1] = n.type === 'L' ? [Math.PI * .56, Math.PI * 1.44] : n.type === 'R' ? [-Math.PI * .44, Math.PI * .44] : [0, TAU], line = (w, c) => { g.beginPath(); g.arc(x, y, Math.max(2, r), a0, a1); g.lineWidth = w; g.strokeStyle = c; g.stroke(); }; g.lineCap = 'round';
       if (K === 'drum') { g.globalAlpha = seen * late * (play ? .5 : .55); line(2 + 1.5 * near, SNOW); continue; }   // the drum you hear: a thin line is enough
-      g.globalAlpha = seen * late * (play ? 1 : .7); const w = K === 'long' ? 17 : (big ? 15 : 8) + 5 * near; line(w + 6, SNOW); line(w, TONE[K]); } g.globalAlpha = 1;
+      g.globalAlpha = seen * late * (play ? 1 : .7); line(w + 6, SNOW); line(w, TONE[K]); } g.globalAlpha = 1;
     // where they land. It lights up in the very moment to press
     const hot = play && mine && !held ? clamp(1 - Math.abs(mine.t - t) / .10) : 0; if (!next) { g.beginPath(); g.arc(x, y, R + 6, 0, TAU); g.lineWidth = 3 + 7 * hot; g.strokeStyle = `rgba(251,250,247,${play ? .5 + .5 * hot : .3})`; g.stroke(); }
     // ----- what a good hit throws up

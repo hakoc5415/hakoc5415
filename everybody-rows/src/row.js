@@ -4,7 +4,7 @@
 import { CHAPTERS, PRE, FIRST, where } from './journey.js';
 export const BEATS = 32, BIG = 28, LAST = 26;
 // How early and how late a press still counts, in seconds. Later is forgiven more than earlier: people hear, and then press.
-export const EARLY = .20, LATE = .30, PERFECT = [-.09, .13], TAP = [.15, .17];   // TAP: how near to a boom you have to be to be drumming along
+export const EARLY = .20, LATE = .30, PERFECT = [-.11, .13], TAP = [.15, .17];   // TAP: how near to a boom you have to be to be drumming along
 export const rng = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 // where a wave changes pace, in beats: one boom boom RO in four beats | one in two beats | silence | the last boom, boom and the big RO | cheer
 export const phases = (k) => [k < 2 ? 8 : k < 12 ? 4 : 0, 24];

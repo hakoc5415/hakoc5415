@@ -19,9 +19,10 @@ const one = async ([name, call, ch, lead]) => {
   const page = await browser.newPage(); await page.addScriptTag({ content: js });
   const b64 = await page.evaluate(async ([call, ch, lead]) => {
     const b = await eval('Synth.' + call), pad = Math.round(lead * 44100), n = b.length + pad, pcm = new Int16Array(n * ch);
-    let peak = 0; for (let c = 0; c < ch; c++) for (const v of b.getChannelData(c)) peak = Math.max(peak, Math.abs(v));
-    const k = 30000 / peak; // normalise so nothing clips
-    for (let c = 0; c < ch; c++) { const d = b.getChannelData(c); for (let i = 0; i < b.length; i++) pcm[(i + pad) * ch + c] = d[i] * k; }
+    // all pieces equally loud where a phone can play (300 to 4000 Hz); the few highest peaks are rounded off
+    const band = async () => { const O = new OfflineAudioContext(1, b.length, 44100), q = O.createBufferSource(), h = O.createBiquadFilter(), l = O.createBiquadFilter(); q.buffer = b; h.type = 'highpass'; h.frequency.value = 300; l.type = 'lowpass'; l.frequency.value = 4000; q.connect(h); h.connect(l); l.connect(O.destination); q.start(); const d = (await O.startRendering()).getChannelData(0); let e = 0; const m = Math.floor(d.length * .75); for (let i = 0; i < m; i++) e += d[i] * d[i]; return Math.sqrt(e / m); };
+    const G = .085 / await band(), soft = (v) => { v *= G; const a = Math.abs(v); return Math.sign(v) * (a < .6 ? a : .6 + .33 * Math.tanh((a - .6) / .33)); }, k = 32000;
+    for (let c = 0; c < ch; c++) { const d = b.getChannelData(c); for (let i = 0; i < b.length; i++) pcm[(i + pad) * ch + c] = soft(d[i]) * k; }
     if (lead) for (let i = 0; i < 40; i++) for (let c = 0; c < ch; c++) pcm[(4410 + i) * ch + c] = 30000 * (i % 20 < 10 ? 1 : -1);
     const u = new Uint8Array(pcm.buffer); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
     return btoa(s);
