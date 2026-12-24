@@ -19,12 +19,12 @@ const valueOf = (k, stat) => stat[k];
 export const dayKey = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 export function daily(key) { const r = rng(key), ks = ['score', 'streak', 'chapter', 'score', 'perfect']; const k = ks[Math.floor(r() * ks.length)]; const m = make(k, 2 + Math.floor(r() * 4), key); return { ...m, key, prize: 150 + Math.floor(r() * 4) * 50 }; }
 
-const GUEST = 'everybodyrows2', fresh = () => ({ level: 1, m: missions(1), best: 0, bests: [], reached: 0, horns: [], coins: 0, runs: 0, day: 0, dayDone: false, streak: 0, lastDay: 0, own: ['lars'], lead: 'lars', drum: 'plain', away: false, sound: true, buzz: true, bias: 0, sum: { perfect: 0, big: 0, sets: 0 } });
+const GUEST = 'everybodyrows2', fresh = () => ({ level: 1, m: missions(1), best: 0, bests: [], reached: 0, horns: [], coins: 0, runs: 0, day: 0, dayDone: false, streak: 0, lastDay: 0, rush: 0, own: ['lars'], lead: 'lars', drum: 'plain', away: false, sound: true, buzz: true, bias: 0, sum: { perfect: 0, big: 0, sets: 0 } });
 /** Two saves of one player become one: what was won stays won, the rest comes from the save with more journeys. */
 export function blend(a, b, purse = false) {
   if (!b) return a; if (!a) return { ...fresh(), ...b }; const [n, o] = (b.runs || 0) > (a.runs || 0) ? [b, a] : [a, b], H = []; for (let i = 0; i < Math.max(n.horns?.length || 0, o.horns?.length || 0); i++) H[i] = Math.max(n.horns?.[i] || 0, o.horns?.[i] || 0);
   const lv = (o.level || 1) > (n.level || 1) ? o : n, sum = {}; for (const k of ['perfect', 'big', 'sets']) sum[k] = purse ? (n.sum?.[k] || 0) + (o.sum?.[k] || 0) : Math.max(n.sum?.[k] || 0, o.sum?.[k] || 0); const day = (o.lastDay || 0) > (n.lastDay || 0) ? o : n;
-  return { ...fresh(), ...n, level: lv.level || 1, m: lv.m || missions(lv.level || 1), best: Math.max(n.best || 0, o.best || 0), bests: CHAPTERS.map((_, i) => Math.max(n.bests?.[i] || 0, o.bests?.[i] || 0)), reached: Math.max(n.reached || 0, o.reached || 0), horns: H, own: [...new Set([...(n.own || ['lars']), ...(o.own || [])])], shirt: !!(n.shirt || o.shirt), coins: purse ? (n.coins || 0) + (o.coins || 0) : n.coins || 0, runs: purse ? (n.runs || 0) + (o.runs || 0) : n.runs || 0, streak: day.streak || 0, lastDay: day.lastDay || 0, sum };
+  return { ...fresh(), ...n, level: lv.level || 1, m: lv.m || missions(lv.level || 1), best: Math.max(n.best || 0, o.best || 0), rush: Math.max(n.rush || 0, o.rush || 0), bests: CHAPTERS.map((_, i) => Math.max(n.bests?.[i] || 0, o.bests?.[i] || 0)), reached: Math.max(n.reached || 0, o.reached || 0), horns: H, own: [...new Set([...(n.own || ['lars']), ...(o.own || [])])], shirt: !!(n.shirt || o.shirt), coins: purse ? (n.coins || 0) + (o.coins || 0) : n.coins || 0, runs: purse ? (n.runs || 0) + (o.runs || 0) : n.runs || 0, streak: day.streak || 0, lastDay: day.lastDay || 0, sum };
 }
 export class Career {
   constructor(store) { this.store = store; this.open(); }

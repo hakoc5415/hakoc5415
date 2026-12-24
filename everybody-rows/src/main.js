@@ -106,9 +106,8 @@ function drain() {
     case 'ashes': if (loud) ui.blaze(false); break;
     case 'pull': case 'big': if (loud) { buzz(e.type === 'big' ? 70 : e.perfect ? 22 : 12); ui.hit(e.n); } if (e.n.shown) pulled(e); else e.n.fx = e; break;   // the water waits for the beat
     case 'held': world.pulled({ ...e, perfect: false }, null); if (loud) ui.stroke('held', e.points); break;
-    case 'tap': G.kick = Math.max(G.kick, .45); move(null, e.i % 2 ? .30 : .85, .10); if (e.i % 2) world.pulled({ ...e, perfect: false }, null); if (loud) { buzz(14); sound.stroke(e.i); ui.tap(e); } break;
-    case 'full': G.kick = 1; G.rings.push({ t: G.t, a: 1.1 }); if (loud) { sound.good(); buzz(40); ui.stroke('full', e.points); } break;
-    case 'slack': if (loud) ui.word(T.slack, 'off'); break;
+    case 'tap': G.kick = Math.max(G.kick, .45); move(null, e.i % 2 ? .30 : .85, .10); if (e.i % 2) world.pulled({ ...e, perfect: false }, null); if (e.ten) { G.kick = 1; G.rings.push({ t: G.t, a: 1.1 }); } if (loud) { buzz(e.ten ? 40 : 14); sound.stroke(e.i); if (e.ten) sound.good(); ui.tap(e); } break;
+    case 'rushed': if (loud) { const best = e.good && e.count > (career.d.rush || 0); if (best) { career.d.rush = e.count; career.save(); sound.cheer(1.2, .26); confetti(40); } ui.rushed(e, best); } break;
     case 'calm': if (loud) ui.stroke('calm', e.points); break;
     case 'trap': if (loud) { sound.miss(); buzz(60); ui.trap(e); G.shake = Math.max(G.shake, .3); } break;
     case 'early': if (loud) { sound.choke(e.n); ui.stroke('early', 0); } break;

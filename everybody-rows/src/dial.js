@@ -31,7 +31,7 @@ export class Dial {
   tap() { this.press = 1; }
   full(k = 'long') { this.fx.push({ t: 0, c: k === 'still' ? SNOW : TONE[k], wide: 96, w: k === 'still' ? 9 : 18 }); }   // the circle is full, or the trap is behind you
   oops() { this.fx.push({ t: 0, c: '#ff3b55', wide: 30, w: 18 }); this.no = 1; this.shake = Math.max(this.shake, .8); }   // a press where there is no RO
-  stroke(i, want) { this.fx.push({ t: 0, c: i > want ? GOLD : GREEN, wide: 46, w: 8 }); this.spin += 2.5; if (this.fx.length > 14) this.fx.shift(); }
+  stroke(ten) { this.fx.push({ t: 0, c: ten ? GOLD : GREEN, wide: ten ? 100 : 46, w: ten ? 16 : 8 }); this.beat_ = 1; this.spin += 2.5; if (this.fx.length > 14) this.fx.shift(); }
   hit(n) { this.marks.set(n, n.hit); if (n.hit > 0) { const k = kind(n), big = n.type === 'big'; this.fx.push({ t: 0, c: k === 'drum' ? SNOW : TONE[k], wide: big ? 230 : k === 'drum' ? 26 : 74, w: big ? 26 : k === 'drum' ? 4 : n.hit > 1 ? 15 : 9 }); if (k !== 'drum') this.spin += big ? 9 : 4.5; } else this.shake = 1; if (this.marks.size > 80) this.marks.clear(); }
   // left of the drum the flame that fills with every good press, right of it the combo: how many times your points count
   gauges(run, x, y, R, o) {
@@ -55,7 +55,7 @@ export class Dial {
     this.clock = (this.clock || 0) + dt; this.burn = (this.burn || 0) + ((hotly ? 1 : 0) - (this.burn || 0)) * (1 - Math.exp(-dt * 6)); if (this.burn > .03) this.flames(x, y, R, this.burn);
     // ----- the empty circle around the drum: a long RO fills it with time, a rush piece by piece with every press
     const G = R + 17, wide = (n) => n?.type === 'hold' || n?.type === 'rush', next = held || play && wide(mine) && mine.t - t < mine.w.beat * 1.6 && mine; if (next) { const came = held ? 1 : clamp((next.w.beat * 1.6 - (next.t - t)) / .2), arc = (q0, q1, w, c) => { g.beginPath(); g.arc(x, y, G, -Math.PI / 2 + TAU * q0, -Math.PI / 2 + TAU * q1); g.lineWidth = w; g.strokeStyle = c; g.stroke(); }; g.globalAlpha = came; g.lineCap = 'butt'; arc(0, 1, 21, SNOW); arc(0, 1, 15, '#1b2a55');
-      if (next.type === 'rush') { const N = next.want, over = next.count > N; for (let j = 0; j < N; j++) { if (held && j < next.count) arc(j / N, (j + 1) / N, 15, over && j < next.count - N ? GOLD : GREEN); } for (let j = 0; j < N; j++) arc(j / N - .008, j / N + .008, 21, SNOW); }
+      if (next.type === 'rush') { const left = clamp((next.end - t) / (next.end - next.t)); if (left > 0) arc(1 - left, 1, 15, left < .25 ? GOLD : GREEN); }
       else if (held) { const q = clamp((t - next.t) / (next.end - next.t)), a = -Math.PI / 2 + TAU * q; arc(0, q, 15, BLUE); g.beginPath(); g.arc(x + Math.cos(a) * G, y + Math.sin(a) * G, 10, 0, TAU); g.fillStyle = SNOW; g.fill(); } g.globalAlpha = 1; }
     // ----- the rings
     let side = ''; if (play || o.mode === 'menu') for (let j = notes.length - 1; j >= 0; j--) {
@@ -65,7 +65,7 @@ export class Dial {
       const [a0, a1] = n.type === 'L' ? [Math.PI * .56, Math.PI * 1.44] : n.type === 'R' ? [-Math.PI * .44, Math.PI * .44] : [0, TAU], line = (w, c) => { g.beginPath(); g.arc(x, y, Math.max(2, r), a0, a1); g.lineWidth = w; g.strokeStyle = c; g.stroke(); }, near = 1 - clamp(left / ahead); g.lineCap = 'round';
       if (K === 'drum') { g.globalAlpha = seen * late * (play ? .5 : .55); line(2 + 1.5 * near, SNOW); continue; }   // the drum you hear: a thin line is enough
       g.globalAlpha = seen * late * (play ? 1 : .7); const w = K === 'long' || K === 'rush' ? 17 : K === 'still' ? 13 : (big ? 15 : 8) + 5 * near; line(w + (K === 'still' ? 10 : 6), SNOW); line(w, TONE[K]);
-      if (K === 'rush') { const N = n.want; g.lineCap = 'butt'; for (let q = 0; q < N; q++) { const a = TAU * q / N - Math.PI / 2; g.beginPath(); g.arc(x, y, r, a - 3.5 / r, a + 3.5 / r); g.lineWidth = w + 6; g.strokeStyle = SNOW; g.stroke(); } }   // in pieces: many presses
+      if (K === 'rush') { const N = 12; g.lineCap = 'butt'; for (let q = 0; q < N; q++) { const a = TAU * q / N - Math.PI / 2; g.beginPath(); g.arc(x, y, r, a - 3.5 / r, a + 3.5 / r); g.lineWidth = w + 6; g.strokeStyle = SNOW; g.stroke(); } }   // in pieces: many presses
       if (K === 'still') { g.lineCap = 'butt'; g.setLineDash([9, 13]); line(3, '#ff5a6e'); g.setLineDash([]); } } g.globalAlpha = 1;   // black, with a warning line in it
     // where they land. It lights up in the very moment to press
     const hot = play && mine && !held && mine.type !== 'still' ? clamp(1 - Math.abs(mine.t - t) / .10) : 0; if (!next) { g.beginPath(); g.arc(x, y, R + 6, 0, TAU); g.lineWidth = 3 + 7 * hot; g.strokeStyle = hotly ? GOLD : `rgba(251,250,247,${play ? .5 + .5 * hot : .3})`; g.stroke(); }
@@ -86,7 +86,7 @@ export class Dial {
     if (o.locked) { g.strokeStyle = '#e6eaf5'; g.lineWidth = 4.500; g.beginPath(); g.arc(0, -7, 9, Math.PI, TAU); g.lineTo(9, 1); g.moveTo(-9, -7); g.lineTo(-9, 1); g.stroke(); g.beginPath(); g.roundRect ? g.roundRect(-15, 0, 30, 22, 5) : g.rect(-15, 0, 30, 22); g.fillStyle = '#e6eaf5'; g.fill(); }
     else if (F === 'two') { const second = !soon && face?.pair === 2, on = !soon && (fresh || fill > .8), px = size * .56, dy = size * .30; type('RO', px * (on && !second ? 1.12 : 1), -dy + 2, second || on ? INK : 'rgba(13,21,48,.45)'); type('RO', px * (on && second ? 1.12 : 1), dy + 2, on && second ? INK : 'rgba(13,21,48,.45)'); }
     else if (F === 'long') { const px = size * .43; if (soon || fill < 1) type('ROOO', px, 2, '#1545a0'); if (!soon) { g.save(); if (part) { g.beginPath(); g.arc(0, 0, part, 0, TAU); g.clip(); } type('ROOO', px, 2, SNOW); g.restore(); } }
-    else if (F === 'rush') { const N = (soon ? mine : face)?.want || 5, left = rush ? N - rush.count : N, w = !soon && (rush || fill > .8 || fresh), c = w ? SNOW : '#087a38'; if (left > 0) { type('RO', size * .36, -size * .40, c); type(String(left), size * .84, size * .22, c); } else type('RO!', size * (.60 + .12 * this.press), 2, c); }   // how many are still missing
+    else if (F === 'rush') { const N = rush ? rush.count : fresh && prev?.count || 0, w = !soon && (rush || fill > .8 || fresh), c = w ? SNOW : '#087a38'; this.beat_ = (this.beat_ || 0) * .82; type('RO', size * .32, -size * .47, c); type(String(N), size * (N > 99 ? .66 : .92) * (1 + .16 * this.beat_), size * .20, c); }   // how many so far: there is no end to it
     else if (F === 'still') { const c = !soon && (fresh || fill > .55) ? SNOW : INK, q = size * .46; if (c === SNOW) { g.beginPath(); g.arc(0, 0, size - 2, 0, TAU); g.lineWidth = 4; g.strokeStyle = SNOW; g.stroke(); } g.beginPath(); g.arc(0, 0, q, 0, TAU); g.moveTo(-q * .71, -q * .71); g.lineTo(q * .71, q * .71); g.lineWidth = size * .15; g.lineCap = 'butt'; g.strokeStyle = c; g.stroke(); }   // hands off
     else { const label = o.label ?? (F === 'ro' && !(fill < .86 && !fresh) ? 'RO!' : ''); if (label) type(label, fit(label, play ? face?.type === 'big' ? size * .74 : size * .66 : 25), 2, A[2]); } g.restore();
     if (play) this.gauges(run, x, y, R, o);
