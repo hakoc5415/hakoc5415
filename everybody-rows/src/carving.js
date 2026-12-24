@@ -5,7 +5,7 @@ const vert = /* glsl */`precision highp float; in vec3 pos; in vec4 nor; in vec2
   if (b != 0.) { float t = p.z * b, k = b * p.z * p.z * .5; p.y += k; float ca = cos(t), sa = sin(t); n = vec3(n.x, n.y * ca + n.z * sa, -n.y * sa + n.z * ca); }   // a long back that bends
   mat3 R = mat3(cos(iA.w), 0., -sin(iA.w), 0., 1., 0., sin(iA.w), 0., cos(iA.w)) * mat3(1., 0., 0., 0., cos(a), sin(a), 0., -sin(a), cos(a)) * mat3(cos(r), sin(r), 0., -sin(r), cos(r), 0., 0., 0., 1.); vec3 w = R * p * s + iA.xyz; vN = R * n; vW = w; vL = uvl; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }`;
 const frag = /* glsl */`precision highp float; precision highp sampler2D; in vec2 vL; in vec3 vN, vW, vP; out vec4 outColor; uniform sampler2D uLm; uniform float uM, uDyn, uGloss, uWet; uniform vec3 uTone, cameraPosition; ${ENV_GLSL}
-void main() { vec4 t = texture(uLm, vL); vec3 l = t.rgb * t.rgb * uM, n = normalize(vN), v = normalize(cameraPosition - vW), c; float wet = clamp(uWet - vW.y, 0., 1.) * step(.001, uWet), g = mix(uGloss, .85, wet), fr = pow(1. - max(dot(n, v), 0.), 5.);
+void main() { vec4 t = texture(uLm, vL); vec3 l = t.rgb * t.rgb * uM, n = normalize(vN), v = normalize(cameraPosition - vW), c; float wet = clamp(uWet - vW.y, 0., 1.) * step(.001, uWet), g = mix(uGloss, .85, wet), fr = p5(1. - max(dot(n, v), 0.));
   if (uDyn > .5) { float d = max(dot(n, uSunDir), 0.); c = l * (uSun * d * .55 + mix(uGround, uSky, n.y * .5 + .5) * .9 + uFill * .25); vec3 h = normalize(v + uSunDir); float s = max(dot(n, h), 0.); c += uSun * d * pow(s, 70.) * g * 1.6; } else c = l * uTone;
   c *= mix(1., .72, wet); c += env(reflect(-v, n), (1. - g) * 6.) * (.03 + .9 * fr) * g; outColor = vec4(film(haze(c, vW)), 1.); }`;
 export class Carving {

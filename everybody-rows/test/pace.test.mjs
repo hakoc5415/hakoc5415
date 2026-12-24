@@ -1,11 +1,6 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { Pace, STEPS } from '../src/pace.js';
-// a phone: how often its screen beats, how long a picture takes at full size, and how much of that does not depend on the pixels
-const phone = (hz, full, base = 2, cap = 0) => { const T = 1000 / hz; return (scale) => { const need = base + (full - base) * scale * scale + Math.random() * 1.2; return Math.max(cap ? 1000 / cap : 0, Math.ceil(need / T - .02) * T); }; };
-const play = (p, dev, secs) => { let t = 0, pend = 0, shown = [], changes = 0; while (t < secs * 1000) { const T = dev(p.scale); t += T; pend += T; if (!p.beat(T)) continue; shown.push(pend); if (p.feed(pend)) changes++; pend = 0; } const last = shown.slice(-200); return { mean: last.reduce((a, b) => a + b, 0) / last.length, changes }; };
-test('a strong phone keeps every pixel', () => { const p = new Pace(), r = play(p, phone(60, 9), 40); assert.equal(p.level, 0); assert.equal(r.changes, 0); });
-test('a weak phone is even within a few seconds, and then stays put', () => { const p = new Pace(); play(p, phone(60, 24), 6); assert.ok(p.level > 0 && p.level <= 3, 'level ' + p.level); const at = p.level, r = play(p, phone(60, 24), 40); assert.ok(r.mean < 17.5, String(r.mean)); assert.equal(p.level, at); assert.equal(r.changes, 0); });
-test('a phone that is hot for a while gets its pixels back', () => { const p = new Pace(); play(p, phone(60, 26), 8); const low = p.level; assert.ok(low > 0); const q = new Pace(low); play(q, phone(60, 9), 90); assert.equal(q.level, 0); });
-test('a battery saver at 30 is left alone, at full size', () => { const p = new Pace(); play(p, phone(60, 9, 2, 30), 12); assert.equal(p.scale, 1); assert.ok(p.fixed); });
-test('a screen of 120 is drawn at an even 60', () => { const p = new Pace(); const r = play(p, phone(120, 6), 20); assert.ok(p.skip); assert.ok(Math.abs(r.mean - 16.7) < .6, String(r.mean)); assert.equal(p.level, 0); });
-test('what suited the phone last time is where it starts', () => { const p = new Pace(2); assert.equal(p.scale, STEPS[2]); assert.equal(new Pace(99).level, STEPS.length - 1); });
-test('in the middle of a RO it waits for a better moment, unless it is really slow', () => { const p = new Pace(); for (let i = 0; i < 300; i++) assert.equal(p.feed(24, false), false); assert.equal(p.level, 0); assert.equal(p.feed(24, true), true); const q = new Pace(); let c = 0; for (let i = 0; i < 120; i++) c += q.feed(50, false); assert.ok(c > 0); });
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Pace } from '../src/pace.js';
+const play = (hz, secs, need = 5) => { const p = new Pace(), T = 1000 / hz, shown = []; let pend = 0; for (let t = 0; t < secs * 1000; t += T) { pend += T; if (p.beat(T)) { shown.push(pend); pend = 0; } } return { p, last: shown.slice(-100) }; };
+test('a screen of 60 is drawn at every beat', () => { const { p, last } = play(60, 10); assert.equal(p.skip, false); assert.ok(last.every((g) => Math.abs(g - 16.67) < .1)); });
+test('a screen of 90 is drawn at every beat', () => { assert.equal(play(90, 10).p.skip, false); });
+test('a screen of 120 is drawn at an even 60', () => { const { p, last } = play(120, 10); assert.ok(p.skip); assert.ok(last.every((g) => Math.abs(g - 16.67) < .1)); });
+test('there is nothing in it that could make the picture coarser', () => { const p = new Pace(); assert.equal(p.scale, undefined); assert.equal(p.feed, undefined); });

@@ -1,7 +1,7 @@
 // The people. Every fan on screen is one instance of a scanned-proportion body
 // whose bones come from motion capture, stored as rows of matrices in a texture.
 // The graphics chip does all the posing, so a crowd costs the phone almost no CPU.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { Flock, tight } from './sight.js';
 import { LIGHT, ENV_GLSL, DECK_GLSL, bin, loadTexture } from './light.js';
 
 const KINDS = ['lars', 'ingrid', 'bjorn'];
@@ -25,7 +25,8 @@ mat4 bone(float b, float row) {
   vec4 a = textureLod(uBones, vec2(x / 64., y), 0.), c = textureLod(uBones, vec2((x + 1.) / 64., y), 0.), d = textureLod(uBones, vec2((x + 2.) / 64., y), 0.);
   return mat4(a.x, c.x, d.x, 0., a.y, c.y, d.y, 0., a.z, c.z, d.z, 0., a.w, c.w, d.w, 1.);
 }
-mat4 skin(float row) { return bone(si.x, row) * sw.x + bone(si.y, row) * sw.y + bone(si.z, row) * sw.z + bone(si.w, row) * sw.w; }
+// most corners hang on one or two bones only: do not look up the others
+mat4 skin(float row) { mat4 m = bone(si.x, row) * sw.x; if (sw.y > 0.) m += bone(si.y, row) * sw.y; if (sw.z > 0.) m += bone(si.z, row) * sw.z; if (sw.w > 0.) m += bone(si.w, row) * sw.w; return m; }
 void main() {
   mat4 m = skin(iAnim.x);
   if (iAnim.z > .004) { mat4 n = skin(iAnim.y); m = m * (1. - iAnim.z) + n * iAnim.z; }
@@ -73,14 +74,15 @@ void main() {
   vec3 dif = a * (1. - metal);
   vec3 col = dif * (sun * mix(ao, 1., .35) + amb * ao) * .3183 * 1.9;
   // reflections: sky and street on metal, a soft sheen on cloth and skin
-  vec3 f0 = mix(vec3(.035), a, metal), r = reflect(-v, n); float fr = pow(1. - nv, 5.);
+  vec3 f0 = mix(vec3(.035), a, metal), r = reflect(-v, n); float fr = p5(1. - nv);
   vec3 F = f0 + (max(vec3(1. - rough), f0) - f0) * fr * mix(.45, 1., metal); col += env(r, rough * 6.5) * F * ao * 1.5;
   vec3 h = normalize(v + uSunDir); float al = rough * rough, nh = max(dot(n, h), 0.), d = nh * nh * (al * al - 1.) + 1.;
-  col += uSun * max(nl, 0.) * (f0 + (1. - f0) * pow(1. - max(dot(v, h), 0.), 5.)) * min(al * al / (12.57 * d * d * max(nv, .2)), 6.) * ao;
+  col += uSun * max(nl, 0.) * (f0 + (1. - f0) * p5(1. - max(dot(v, h), 0.))) * min(al * al / (12.57 * d * d * max(nv, .2)), 6.) * ao;
   col = haze(col, vW);
   outColor = vec4(film(col), 1.);
 }`;
 
+const short = ({ idx, ...at }, i) => { if (!i) return { ...at, idx }; const t = tight(at, idx); return { ...t.at, idx: t.idx }; };
 export class Fans {
   static async load(base) {
     const f = new Fans(), meta = await (await fetch(base + 'clips.json')).json(); f.clips = meta.clips; f.kinds = {};
@@ -88,7 +90,7 @@ export class Fans {
       const [m, a, color, normal, orm] = await Promise.all([bin(base + k + '.bin'), bin(base + 'anim_' + k + '.bin'), loadTexture(base + k + '_color.webp', true, { premultiplyAlpha: false }), loadTexture(base + k + '_normal.webp', false), loadTexture(base + k + '_orm.webp', false)]);
       const n = new DataView(m).getUint32(0, true), info = JSON.parse(new TextDecoder().decode(new Uint8Array(m, 4, n))), o = 4 + n;
       const bones = new THREE.DataTexture(new Uint16Array(a), 64, meta.frames, THREE.RGBAFormat, THREE.HalfFloatType); bones.minFilter = bones.magFilter = THREE.LinearFilter; bones.needsUpdate = true;
-      const seen = {}, get = (q, T, s, nrm, [at, len]) => seen[q + at] ??= new THREE.BufferAttribute(new T(m.slice(o + at, o + at + len * T.BYTES_PER_ELEMENT)), s, nrm); const lods = info.map((l) => { const g = {}; for (const [q, [T, s, nrm]] of Object.entries(TYPE)) g[q === 'uv' ? 'uv0' : q] = get(q, T, s, nrm, l[q]); g.idx = get('idx', Uint16Array, 1, false, l.idx); return g; });
+      const seen = {}, get = (q, T, s, nrm, [at, len]) => seen[q + at] ??= new THREE.BufferAttribute(new T(m.slice(o + at, o + at + len * T.BYTES_PER_ELEMENT)), s, nrm); const lods = info.map((l) => { const g = {}; for (const [q, [T, s, nrm]] of Object.entries(TYPE)) g[q === 'uv' ? 'uv0' : q] = get(q, T, s, nrm, l[q]); g.idx = get('idx', Uint16Array, 1, false, l.idx); return g; }).map(short);
       f.kinds[k] = { bones, lods, color, normal, orm, info, rows: meta.frames };
     }));
     return f;
@@ -96,25 +98,24 @@ export class Fans {
   // somebody else than a fan: a king, a member of parliament, a Viking. One picture, soft normals in the corners; pal: other colours for the clothes
   async cast(base, k, pal = []) {
     if (this.kinds[k]) return k; const [m, a, color] = await Promise.all([bin(base + 'cast/' + k + '.bin'), bin(base + 'cast/anim_' + k + '.bin'), loadTexture(base + 'cast/' + k + '.webp', true, { premultiplyAlpha: false })]), n = new DataView(m).getUint32(0, true), info = JSON.parse(new TextDecoder().decode(new Uint8Array(m, 4, n))), o = 4 + n, rows = a.byteLength / 512; const bones = new THREE.DataTexture(new Uint16Array(a), 64, rows, THREE.RGBAFormat, THREE.HalfFloatType); bones.minFilter = bones.magFilter = THREE.LinearFilter; bones.needsUpdate = true;
-    const T = { ...TYPE }, seen = {}, get = (T, s, nrm, [at, len]) => seen[at] ??= new THREE.BufferAttribute(new T(m.slice(o + at, o + at + len * T.BYTES_PER_ELEMENT)), s, nrm), lods = info.lods.map((l) => { const g = {}; for (const [q, [C, s, nrm]] of Object.entries(T)) g[q === 'uv' ? 'uv0' : q] = get(C, s, nrm, l[q]); g.idx = get(Uint16Array, 1, false, l.idx); return g; }); const P = Array.from({ length: 8 }, (_, i) => new THREE.Vector3(...(pal[i - 1] || [1, 1, 1]))); this.kinds[k] = { cast: true, bones, lods: [lods[0], ...lods], color, info: info.lods, rows, pal: P }; return k;
+    const T = { ...TYPE }, seen = {}, get = (T, s, nrm, [at, len]) => seen[at] ??= new THREE.BufferAttribute(new T(m.slice(o + at, o + at + len * T.BYTES_PER_ELEMENT)), s, nrm), lods = info.lods.map((l) => { const g = {}; for (const [q, [C, s, nrm]] of Object.entries(T)) g[q === 'uv' ? 'uv0' : q] = get(C, s, nrm, l[q]); g.idx = get(Uint16Array, 1, false, l.idx); return g; }).map(short); const P = Array.from({ length: 8 }, (_, i) => new THREE.Vector3(...(pal[i - 1] || [1, 1, 1]))); this.kinds[k] = { cast: true, bones, lods: [lods[0], ...lods], color, info: info.lods, rows, pal: P }; return k;
   }
   forget(k) { const K = this.kinds[k]; if (!K?.cast) return; K.color.dispose(); K.bones.dispose(); delete this.kinds[k]; }
   // one drawable pool: every instance shares body type, detail level and textures
   pool(kind, lod, max, own = {}) {
     const K = this.kinds[kind], g = new THREE.InstancedBufferGeometry(), L = K.lods[lod];
     for (const q in L) if (q !== 'idx' && (q !== 'nor' || K.cast)) g.setAttribute(q, L[q]);
-    g.setIndex(L.idx); const at = {};
-    for (const q of ['iPos', 'iAnim', 'iLook']) { at[q] = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); at[q].setUsage(THREE.DynamicDrawUsage); g.setAttribute(q, at[q]); }
+    g.setIndex(L.idx); const flock = new Flock(g, ['iPos', 'iAnim', 'iLook'], max), { iPos: P, iAnim: A, iLook: L_ } = flock.raw, b5 = [0, 0, 0, 0, 0], ball = (i) => { i *= 4; const ten = Math.floor(L_[i] * .1 + .001), k = L_[i] - ten * 10; b5[0] = P[i]; b5[1] = P[i + 1] + .9 * k; b5[2] = P[i + 2]; b5[3] = 1.7 * k; b5[4] = ten; return b5; };
     const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag, side: THREE.DoubleSide, defines: K.cast ? { CAST: 1 } : {}, uniforms: { ...LIGHT, uBones: { value: K.bones }, uRows: { value: K.rows }, uColor: { value: K.color }, ...(K.cast ? { uPal: { value: K.pal } } : { uNormal: { value: K.normal }, uOrm: { value: K.orm } }), uTime: this.time ??= { value: 0 }, uWind: this.wind ??= { value: 1 }, ...own } });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; g.instanceCount = 0;
     const fans = this;
     return { mesh, max, name: kind + lod, n: 0, begin() { this.n = 0; },
       // clip a at time ta (0..1), cross-faded towards clip b
       put(x, y, z, yaw, a, ta, b, tb, mix, lean, scale, jersey, skin, seed) {
-        if (this.n >= max) { this.lost = (this.lost || 0) + 1; return; } const i = this.n++ * 4, P = at.iPos.array, A = at.iAnim.array, L_ = at.iLook.array;
+        if (this.n >= max) { this.lost = (this.lost || 0) + 1; return; } const i = this.n++ * 4;
         P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = yaw; A[i] = fans.row(a, ta); A[i + 1] = mix > 0 ? fans.row(b, tb) : 0; A[i + 2] = mix; A[i + 3] = lean; L_[i] = scale; L_[i + 1] = jersey; L_[i + 2] = skin; L_[i + 3] = seed;
       },
-      end() { g.instanceCount = this.n; mesh.visible = this.n > 0; if (this.n) for (const q in at) { at[q].clearUpdateRanges(); at[q].addUpdateRange(0, this.n * 4); at[q].needsUpdate = true; } },
+      end(view) { flock.hand(this.n, mesh, view, ball); },
     };
   }
   row(c, t) { const [s, n, loop] = this.clips[c]; return s + (loop ? (t - Math.floor(t)) * n : Math.min(Math.max(t, 0), 1) * (n - 1)); }

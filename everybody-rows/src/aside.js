@@ -1,0 +1,27 @@
+// Heavy handwork for the phone's other cores: opening pictures and unpacking models. The core that draws the game and listens to your thumb never
+// waits for it. A phone that does not offer this does the work the old way, in small pieces between two ROs.
+const WORK = `
+const open = async (b) => createImageBitmap(b), sheet = (w, h) => new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true, alpha: true });
+const JOBS = {
+  // base64 text, as bytes -> what it stands for
+  text({ buf }) { const s = new Uint8Array(buf), T = new Uint8Array(256); for (let i = 0; i < 64; i++) T['ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.charCodeAt(i)] = i; let n = s.length; while (n && (s[n - 1] <= 32 || s[n - 1] === 61)) n--; const o = new Uint8Array(Math.floor(n * 3 / 4)); let j = 0; for (let i = 0; i < n; i += 4) { const v = T[s[i]] << 18 | T[s[i + 1]] << 12 | T[s[i + 2]] << 6 | T[s[i + 3]]; o[j++] = v >> 16; if (j < o.length) o[j++] = v >> 8; if (j < o.length) o[j++] = v; } return [o.buffer]; },
+  // surfaces: the left half of each picture is colour and roughness, the right half the grain
+  async layers({ blobs, n }) { const N = n * n * 4, col = new Uint8Array(N * blobs.length), nor = new Uint8Array(N * blobs.length), g = sheet(n * 2, n); for (let j = 0; j < blobs.length; j++) { const b = await open(blobs[j]); g.clearRect(0, 0, n * 2, n); g.drawImage(b, 0, 0, n * 2, n); b.close(); col.set(g.getImageData(0, 0, n, n).data, j * N); nor.set(g.getImageData(n, 0, n, n).data, j * N); } return [col.buffer, nor.buffer]; },
+  // k x k moments of the sea, each n x n -> one block
+  async block({ blobs, n, k }) { const b = await open(blobs[0]), g = sheet(n * k, n * k), N = n * n * 4, out = new Uint8Array(N * k * k); g.drawImage(b, 0, 0); b.close(); for (let f = 0; f < k * k; f++) out.set(g.getImageData((f % k) * n, Math.floor(f / k) * n, n, n).data, f * N); return [out.buffer]; },
+};
+onmessage = async ({ data: d }) => { try { const out = await JOBS[d.job](d); postMessage({ id: d.id, out }, out); } catch (e) { postMessage({ id: d.id, bad: String(e) }); } };`;
+let hand = null, ids = 0; const open = new Map(), quit = (why) => { if (hand) { try { hand.terminate(); } catch { /* gone */ } } hand = false; for (const q of open.values()) q.no(new Error(why)); open.clear(); };
+// null when it cannot be done aside: then do it here
+export async function aside(job, data, move = []) {
+  if (hand === false || typeof Worker === 'undefined' || job !== 'text' && (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined')) return null;
+  try { if (!hand) { const url = URL.createObjectURL(new Blob([WORK], { type: 'text/javascript' })); hand = new Worker(url); hand.onmessage = ({ data: { id, out, bad } }) => { const q = open.get(id); if (!q) return; open.delete(id); if (bad) q.no(new Error(bad)); else q.ok(out); }; hand.onerror = (e) => { e.preventDefault?.(); quit('worker'); }; }
+    const id = ++ids; return await new Promise((ok, no) => { const late = setTimeout(() => quit('slow'), 20000), end = (f) => (v) => { clearTimeout(late); f(v); }; open.set(id, { ok: end(ok), no: end(no) }); hand.postMessage({ id, job, ...data }, move); });
+  } catch (e) { console.warn('aside', job, e.message); return null; }
+}
+export const blob = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(url); return r.blob(); };
+// iPhones before iOS 17 and Firefox before 98 open such pictures wrongly or slowly
+const UA = typeof navigator === 'undefined' ? '' : navigator.userAgent, ios = /iP(hone|ad|od).*OS (\d+)_/.exec(UA), saf = /Version\/(\d+).*Safari/.exec(UA), fox = /Firefox\/(\d+)/.exec(UA);
+const bitmaps = typeof createImageBitmap !== 'undefined' && !(ios && +ios[2] < 17) && !(saf && !/Chrome|Android/.test(UA) && +saf[1] < 17) && !(fox && +fox[1] < 98); let fine = bitmaps;
+// a picture ready for the graphics chip, opened away from the game; close() it as soon as it is there
+export async function picture(url) { if (!fine) return null; try { return await createImageBitmap(await blob(url), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch (e) { fine = false; console.warn('picture', e.message); return null; } }

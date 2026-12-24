@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LIGHT, loadTexture, files, door, breathe } from './light.js';
 import { Pace } from './pace.js';
+import { sight } from './sight.js';
 import { Fans } from './fans.js';
 import { Props } from './props.js';
 import { Row } from './row.js';
@@ -28,8 +29,9 @@ function load(c) { let p = places.get(c); if (!p) { const t0 = performance.now()
 const waiting = []; door.ask = () => mode === 'run' && !TEST ? new Promise((r) => { waiting.push(r); }) : new Promise((r) => { setTimeout(r, 0); });
 const quiet = () => { if (mode !== 'run' || !run) return true; const n = run.todo()[0]; return (!n || n.t - run.t > .26 || run.t - n.t > .3) && (!run.last || run.t - run.last.t > .06) && !run.hold; };
 // everything the next place needs is handed to the graphics chip beforehand, piece by piece, so that nothing stops when you get there
-async function warm(w) { const T = new Set(), M = new Set(), seen = new Set(); const look = (o, d) => { if (!o || typeof o !== 'object' || seen.has(o) || d > 7 || ArrayBuffer.isView(o) || o === renderer || o === scene || o === G || o.nodeType) return; seen.add(o); if (o.isTexture) { if (o.image && !o.isRenderTargetTexture) T.add(o); return; } if (o.isMesh) M.add(o); if (o.isMaterial) { for (const u of Object.values(o.uniforms || {})) look(u.value, d + 1); return; } if (o.isBufferGeometry || o.isWebGLRenderTarget) return; for (const v of o instanceof Map || o instanceof Set ? o.values() : Object.values(o)) look(v, d + 1); }; look(w, 0);
-  for (const t of T) { await breathe(); if (w.gone) return; try { renderer.initTexture(t); } catch (e) { console.warn('warm', e); } } for (const m of M) { await breathe(); if (w.gone) return; try { once(m); } catch (e) { console.warn('warm', e); } } w.warm = [T.size, M.size]; }
+async function warm(w) { const T = new Set(), M = new Set(), seen = new Set(); const look = (o, d) => { if (!o || typeof o !== 'object' || seen.has(o) || d > 7 || ArrayBuffer.isView(o) || o === renderer || o === scene || o === G || o.nodeType) return; seen.add(o); if (o.isTexture) { if (o.image && o.image.width !== 0 && !o.isRenderTargetTexture) T.add(o); return; }   /* width 0: was there already, and has been given back */ if (o.isMesh) M.add(o); if (o.isMaterial) { for (const u of Object.values(o.uniforms || {})) look(u.value, d + 1); return; } if (o.isBufferGeometry || o.isWebGLRenderTarget) return; for (const v of o instanceof Map || o instanceof Set ? o.values() : Object.values(o)) look(v, d + 1); }; look(w, 0);
+  for (const t of T) { await breathe(); if (w.gone) return; try { renderer.initTexture(t); } catch (e) { console.warn('warm', e); } } const asked = []; if (renderer.extensions.has('KHR_parallel_shader_compile')) for (const m of M) { await breathe(); if (w.gone) return; try { asked.push(renderer.compileAsync(m, cam, scene).catch(() => {})); } catch (e) { console.warn('warm', e); } } await Promise.race([Promise.all(asked), new Promise((r) => setTimeout(r, 6000))]);   // the phone builds the programs by itself; nobody waits for it
+  for (const m of M) { await breathe(); if (w.gone) return; try { once(m); } catch (e) { console.warn('warm', e); } } w.warm = [T.size, M.size]; }
 // draw a thing once, on a single point in the corner that the next picture covers anyway: its program, its shape and its pictures are then in place
 let bench = null, benchCam = null; function once(m) { bench ||= new THREE.Scene(); benchCam ||= new THREE.PerspectiveCamera(60, 1, .2, 2500); benchCam.layers.enableAll(); const v = m.visible, f = m.frustumCulled; m.visible = true; m.frustumCulled = false; bench.children = [m]; renderer.autoClear = false; renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); try { renderer.render(bench, benchCam); } finally { bench.children = []; renderer.setScissorTest(false); renderer.autoClear = true; m.visible = v; m.frustumCulled = f; } }
 function forget(keep) { for (const [c, p] of places) if (!keep.includes(c)) { places.delete(c); p.gone = true; if (p.world && p.world !== world) { p.world.gone = true; p.world.drop(); } } }
@@ -41,25 +43,25 @@ function enter(c) {   // now
 if (typeof TEXT_ASSETS !== 'undefined' && TEXT_ASSETS) career.all = true;   // on the preview page every place is open; in the real game you row there first
 let gone = false; function lost() { if (gone) return; gone = true; pause(true); career.save(); players.flush(); sound.silence(.1); const again = () => { try { if (+(sessionStorage.getItem('ro.lost') || 0) > performance.timeOrigin - 20000) return ui.word(T.fail, 'off'); sessionStorage.setItem('ro.lost', Date.now()); } catch { /* go on */ } location.reload(); }; if (document.hidden) document.addEventListener('visibilitychange', () => { if (!document.hidden) again(); }); else setTimeout(again, 400); }
 async function boot() {
-  renderer = G.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: TEST }); renderer.setClearColor(0x0b1020); canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost(); }); renderer.info.autoReset = false; files.tell = (n) => ui.loading(1 - Math.exp(-n / 24)); scene = G.scene = new THREE.Scene(); cam = G.cam = new THREE.PerspectiveCamera(60, 1, .2, 2500); cam.layers.enable(1); G.at = new THREE.Vector3();
+  renderer = G.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: TEST }); renderer.setClearColor(0x0b1020); renderer.debug.checkShaderErrors = TEST; canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost(); }); renderer.info.autoReset = false; files.tell = (n) => ui.loading(1 - Math.exp(-n / 24)); scene = G.scene = new THREE.Scene(); cam = G.cam = new THREE.PerspectiveCamera(60, 1, .2, 2500); cam.layers.enable(1); G.at = new THREE.Vector3();
   const c = clamp(+(new URLSearchParams(location.search).get('chapter') || career.d.start || 0), 0, LAST_CHAPTER) | 0; from = c; G.crowd = Fans.load(G.base).then((q) => { G.fans = q; return q; }); const [env, f, pr] = await Promise.all([loadTexture(G.base + 'env.webp', false, { wrapS: THREE.RepeatWrapping }), G.crowd, Props.load(G.base), load(c), document.fonts ? document.fonts.ready : 0]); G.city = env; LIGHT.uEnv.value = env; G.fans = f; G.props = pr;
   setup(); size(); addEventListener('resize', () => { if (document.activeElement?.tagName === 'INPUT' && innerWidth === wide) return; size(); }); if (HOOK && !/[?&]gate/.test(location.search)) toMenu(); else toGate(); players.wake().then(() => { if (mode === 'menu') ui.m.fill(); }); ready = true; ui.loaded(); requestAnimationFrame(frame);
 }
-const pace = new Pace(+(store.getItem('everybodyrows.pace') || 0)), keepPace = () => { try { store.setItem('everybodyrows.pace', pace.fixed ? 0 : pace.level); } catch { /* only for this time */ } };   // what suited this phone last time
-let wide = 0; function size() { wide = innerWidth; ui.dial.size(); const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2); let r = dpr * pace.scale; const cap = 2.6e6; if (w * h * r * r > cap) r = Math.sqrt(cap / (w * h)); renderer.setPixelRatio(r); renderer.setSize(w, h, false); cam.aspect = w / h; G.tall = h > w; G.rs = G.tall ? [Math.min(320, Math.round(w * .7)), Math.min(640, Math.round(h * .7))] : [Math.min(640, Math.round(w * .5)), Math.min(360, Math.round(h * .5))]; }
+const pace = new Pace();
+let wide = 0; function size() { wide = innerWidth; ui.dial.size(); const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2); let r = dpr; const cap = 2.6e6; if (w * h * r * r > cap) r = Math.sqrt(cap / (w * h)); renderer.setPixelRatio(r); renderer.setSize(w, h, false); cam.aspect = w / h; G.tall = h > w; G.rs = G.tall ? [Math.min(320, Math.round(w * .7)), Math.min(640, Math.round(h * .7))] : [Math.min(640, Math.round(w * .5)), Math.min(360, Math.round(h * .5))]; }
 
 // ---------- modes
 function demo() { const r = new Row(7, { chapter: from }); r.auto = true; r.t = r.waves[0].t0 + r.waves[0].pre * r.waves[0].beat - .3; return r; }
 let gate = false, gateT = 0;
 function idle(soft) {   // soft: a picture of the place already covers the screen
-  setMode('menu'); wait = null; sound.silence(.6); calm(); setRun(demo()); G.vis = run.t; synced = false; const c = from, there = () => { enter(c); reveal = 3; }; if (places.get(c)?.world) { if (soft) there(); else { ui.cut(false); enter(c); } } else { if (!soft) ui.cut(true, c, true); load(c).then(() => { if (mode === 'menu' && from === c) there(); }).catch((e) => { console.error(e); ui.fail(e); }); } forget([c]); jump = true; tune();
+  setMode('menu'); wait = null; if (sound.ctx && !document.hidden) sound.wake(); sound.silence(.6); calm(); setRun(demo()); G.vis = run.t; synced = false; const c = from, there = () => { enter(c); reveal = 3; }; if (places.get(c)?.world) { if (soft) there(); else { ui.cut(false); enter(c); } } else { if (!soft) ui.cut(true, c, true); load(c).then(() => { if (mode === 'menu' && from === c) there(); }).catch((e) => { console.error(e); ui.fail(e); }); } forget([c]); jump = true; tune();
 }
 function toMenu() { gate = false; idle(); ui.menu(from); }
 function toGate() { gate = true; gateT = 0; idle(); ui.gate(); }
 function tune() { if (mode === 'menu' && sound.ctx) { sound.theme(run.waves[0], run.t); } }   // in the menu the crew rows to the music of the place
 function pick(c) { if (c === from || c > career.reached && !HOOK) return; from = c; career.d.start = c; career.save(); idle(true); }
 function start(c = from) {
-  gate = false; sound.unlock(); sound.silence(.1); from = typeof c === 'number' ? c : from; setMode('wait'); wait = null; const go = () => { calm(); setRun(new Row((Math.random() * 1e9) | 0, { chapter: from, bias: career.d.bias || 0 })); G.overT = 0; G.vis = 0; enter(from); jump = true; synced = false; setMode('run'); play(); sound.tone(110, 1.2, .16, 'sawtooth', 110.5); sound.tone(164.8, 1.1, .12, 'sawtooth', 165, .12); fingers.clear(); ui.play(run); reveal = 2; next(); };
+  gate = false; sound.wake(); sound.silence(.1); from = typeof c === 'number' ? c : from; setMode('wait'); wait = null; const go = () => { calm(); setRun(new Row((Math.random() * 1e9) | 0, { chapter: from, bias: career.d.bias || 0 })); G.overT = 0; G.vis = 0; enter(from); jump = true; synced = false; setMode('run'); play(); sound.tone(110, 1.2, .16, 'sawtooth', 110.5); sound.tone(164.8, 1.1, .12, 'sawtooth', 165, .12); fingers.clear(); ui.play(run); reveal = 2; next(); };
   if (places.get(from)?.world) go(); else { ui.cut(true, from, true); forget([from]); load(from).then(go).catch((e) => { console.error(e); ui.fail(e); }); }
 }
 const next = () => { const c = run.wave.ch; forget([c, c + 1]); if (c < LAST_CHAPTER) setTimeout(() => { if (mode === 'run' && run.wave.ch === c) load(c + 1); }, TEST ? 0 : 2500); };
@@ -67,21 +69,22 @@ function over() { setMode('over'); G.overT = 0; const r = career.finish(run); so
 function revive() { if (!run || career.d.coins < 100) return; career.d.coins -= 100; career.save(); run.revive(); setMode('run'); synced = false; play(); fingers.clear(); ui.play(run); }
 // lay the music under the game from this moment on; also used when a phone's sound wakes up late
 function play() { sound.silence(.04); sound.begin(run.t); for (const n of run.notes) if (n.t > run.t + .02) n.snd = null; for (const w of [run.waves[run.k], run.waves[run.k + 1]]) if (w && w.end > run.t) sound.wave(w); }
-function pause(on) { if (on && mode === 'run') { fingers.clear(); if (run.hold) { run.hold = null; } setMode('pause'); sound.ctx?.suspend(); ui.pause(true); } else if (!on && mode === 'pause') { setMode('run'); sound.ctx?.resume(); ui.pause(false); stamp = performance.now(); } }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); players.flush(); if (mode === 'menu' || mode === 'over') sound.ctx?.suspend(); } else if (mode === 'menu' || mode === 'over') sound.ctx?.resume(); });
+function pause(on) { if (on && mode === 'run') { fingers.clear(); if (run.hold) { run.hold = null; } setMode('pause'); sound.rest(true); ui.pause(true); } else if (!on && mode === 'pause') { setMode('run'); sound.rest(false); if (sound.mend()) play(); ui.pause(false); stamp = performance.now(); } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(true); players.flush(); if (mode !== 'pause') sound.rest(true); } else if (mode !== 'pause') sound.rest(false); });
 
 // ---------- the hand: a press anywhere, or on the left or right half of the screen, with as many fingers as you like
 const fingers = new Set(), seen = () => sound.running ? sound.latency : 0, when = (ts) => sound.running && sound.T0 === sound.T0 ? sound.now - clamp((performance.now() - ts) / 1000, 0, .2) - sound.latency : run.t + clamp((ts - stamp) / 1000, -.09, .06);   // judged on the sound card's clock, however slowly the picture is drawn
 function down(id, side, ts) { if (mode !== 'run' || held) return; fingers.add(id); ui.dial.tap(); const n = run.press(when(ts), side); if (n && n.type === 'hold') n.finger = id; drain(); }
 function up(id, ts) { fingers.delete(id); if (mode === 'run' && run.hold && run.hold.finger === id) { run.release(when(ts)); drain(); } }   // a long RO belongs to the finger that began it; others may come and go
-canvas.addEventListener('pointerdown', (e) => { sound.unlock(); down(e.pointerId, e.clientX < innerWidth / 2 ? 'L' : 'R', e.timeStamp); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (fingers.has(e.pointerId)) up(e.pointerId, e.timeStamp); });
+canvas.addEventListener('pointerdown', (e) => { down(e.pointerId, e.clientX < innerWidth / 2 ? 'L' : 'R', e.timeStamp); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (fingers.has(e.pointerId)) up(e.pointerId, e.timeStamp); });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 const KEYS = { ArrowLeft: 'L', a: 'L', ArrowRight: 'R', d: 'R', ' ': '', ArrowDown: '', Enter: '' };
 addEventListener('keydown', (e) => { if (e.repeat || /INPUT/.test(e.target.tagName) || ui.m.stack.length) return; if (mode === 'menu' && /Arrow/.test(e.key)) return; if (mode === 'run' && e.key in KEYS) { e.preventDefault(); down('key' + e.key, KEYS[e.key] || (run.todo()[0]?.type === 'R' ? 'R' : 'L'), e.timeStamp); } else if ((e.key === ' ' || e.key === 'Enter') && document.activeElement?.tagName !== 'BUTTON') { if (mode === 'menu') { if (gate) toMenu(); else document.getElementById('go').click(); } else if (mode === 'over' && G.overT > 1.2) start(); } else if (e.key === 'Escape') pause(mode === 'run'); });
 addEventListener('keyup', (e) => { if (fingers.has('key' + e.key)) up('key' + e.key, e.timeStamp); });
 ui.on({ start: () => start(), pick, menu: toMenu, enter: () => { if (gate) toMenu(); else ui.m.fill(); }, front: toGate, again: () => start(run ? run.wave.ch : from), first: () => start(0), revive, practice: () => { career.d.seen = {}; career.save(); start(0); }, pause: () => pause(mode === 'run'), sound: () => { career.d.sound = !career.d.sound; career.save(); sound.toggle(career.d.sound); return career.d.sound; },
   tick: (big) => { sound.hit('knock', big ? .5 : .28, 0, big ? 1.25 : 1.9); if (big) sound.drum(.35, 1.3); }, buzz: () => buzz(30), spoken: () => ui.soundIcon(), changed: () => { sound.on = career.d.sound; sound.toggle(sound.on); from = clamp(career.d.start || 0, 0, career.reached) | 0; } }); sound.on = career.d.sound;
-addEventListener('pointerup', () => { if (mode !== 'menu') return; const fresh = !sound.ctx; sound.unlock(); if (fresh) tune(); }, true);
+// every touch anywhere wakes the sound. Phones differ in which part of a touch they accept, so all of them are tried
+for (const k of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, () => { if (mode === 'load' || mode === 'pause' || held) return; const fresh = !sound.ctx, was = sound.mend(); sound.unlock(); if ((fresh || was) && mode === 'menu') tune(); else if (was && mode === 'run') play(); }, { capture: true, passive: true });
 const buzz = (ms) => { if (career.d.buzz !== false) try { navigator.vibrate?.(ms); } catch { /* not allowed */ } };
 
 // ---------- boom, boom, RO by the clock itself, exactly on the beat, before and whatever your hand does
@@ -121,7 +124,7 @@ function picture(dt) {
   G.dark += ((G.hush ? .85 : 0) - G.dark) * (1 - Math.exp(-dt * (G.hush ? 3.4 : 14))); G.flash *= Math.exp(-dt * 3.2); G.kick *= Math.exp(-dt * 6.5); G.shake *= Math.exp(-dt * 5); G.sway *= Math.exp(-dt * 2.6); G.roar = G.since > .5 && G.since < 2.6 && mode !== 'over' ? smooth((G.since - .5) / .3) * smooth((2.6 - G.since) / .4) : 0; LIGHT.uExpo.value = (1 - (world.dim ?? .62) * G.dark + G.flash * .6) * (world.expo ?? 1);
   if (mode === 'run' && w.last && B > w.big + 2.7 && !run.leaving) { run.leaving = true; ui.cut(true, w.ch + 1); } else if (B < w.big) run.leaving = false;
   if (mode !== 'over') sound.air(world.air || null); if (mode === 'run' && run.hush && !w.swelled) { w.swelled = true; sound.swell(w.t0 + w.big * w.beat); }
-  world.draw(dt); for (const p of G.pools) p.end(); G.decals.end(); const cut = jump || reveal > 0; camera(dt, w, B); G.fans.time.value = G.t; G.fans.wind.value = world.wind ?? .10 + clamp(run.v / 30) * .25; G.sparks.update(dt, run.v * dt * (world.pace ?? 1)); renderer.info.reset(); if (cut || (even = !even)) world.mirror?.(G.rs); renderer.render(scene, cam);
+  world.draw(dt); G.decals.end(); const cut = jump || reveal > 0; camera(dt, w, B); const view = sight.from(cam, look); for (const p of G.pools) p.end(view); G.fans.time.value = G.t; G.fans.wind.value = world.wind ?? .10 + clamp(run.v / 30) * .25; G.sparks.update(dt, run.v * dt * (world.pace ?? 1)); renderer.info.reset(); if (cut || (even = !even)) world.mirror?.(G.rs); renderer.render(scene, cam);
 }
 const FILM = [['run', 11, 1], ['menu', 9], ['run', 12], ['over', 9]];
 function film(dt) { gateT += dt; const all = FILM.reduce((a, f) => a + f[1], 0); let t = gateT % all, i = 0; while (t >= FILM[i][1]) t -= FILM[i++][1]; const [as, d, fly] = FILM[i], real = G.mode, hush = G.hush, since = G.since; G.mode = as; G.hush = 0; G.since = 99; if (fly) F.intro = clamp(t / (d - 1)); const v = world.view(F); G.mode = real; G.hush = hush; G.since = since; F.eye.x += Math.sin(gateT * .23) * .22; F.eye.y += Math.sin(gateT * .31) * .08; return { ...v, shot: 'film' + i }; }
@@ -132,9 +135,8 @@ function camera(dt, w, B) {
 let beatAt = 0;
 function frame(now) {
   if (!TEST) requestAnimationFrame(frame); const gap = now - beatAt; beatAt = now; if (!pace.beat(gap)) return; const real = now - last; last = now; tick(clamp(real / 1000, 0, .05));
-  if (mode !== 'pause' && mode !== 'load' && !document.hidden && wait === null && reveal === 0 && pace.feed(real, quiet())) { size(); keepPace(); }
 }
-let held = false; function hold(on) { if (on === held) return; held = on; if (on) sound.ctx?.suspend(); else { sound.ctx?.resume(); stamp = performance.now(); synced = false; } }
+let held = false; function hold(on) { if (on === held) return; held = on; sound.rest(on); if (!on) { stamp = performance.now(); synced = false; } }
 function tick(dt) {
   for (let k = mode !== 'run' || wait !== null ? 8 : quiet() ? 1 : 0; k > 0 && waiting.length; k--) waiting.shift()();
   stamp = performance.now(); if (mode === 'wait' || !world) return; if (mode !== 'pause') G.t += dt;

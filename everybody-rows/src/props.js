@@ -1,6 +1,6 @@
 // Vehicles, obstacles, street furniture, pickups and the longship.
 // No textures: colour, finish and contact shading are stored in every corner point.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { Flock, tight } from './sight.js';
 import { LIGHT, ENV_GLSL, DECK_GLSL, bin } from './light.js';
 
 const vert = /* glsl */`
@@ -29,7 +29,7 @@ void main() {
   float nv = max(dot(n, v), .03), nl = max(dot(n, uSunDir), 0.);
   vec3 amb = mix(uGround, uSky, n.y * .5 + .5) + uFill * pow(max(dot(n, normalize(vec3(.25, .45, 1.))), 0.), 1.2) * .8 + uFill * .45 * (max(n.x, 0.) * vec3(.7, .8, 1.3) + max(-n.x, 0.) * vec3(1.3, .75, .9));
   vec3 col = a * (1. - metal) * (uSun * nl * .75 + amb * ao) * .6;
-  vec3 r = reflect(-v, n), f0 = mix(vec3(.04), a, metal); float fr = pow(1. - nv, 5.);
+  vec3 r = reflect(-v, n), f0 = mix(vec3(.04), a, metal); float fr = p5(1. - nv);
   float ro = mix(1., ao, .7) * smoothstep(-.5, .15, r.y + .35);
   col += env(r, rough * 6.5) * (f0 + (max(vec3(1. - rough), f0) - f0) * fr) * ro * 1.25;
   if (coat > .5) col += env(r, .6) * (.04 + .75 * fr) * ro;
@@ -48,11 +48,11 @@ export class Props {
     p.mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag, uniforms: LIGHT, side: THREE.DoubleSide }); return p;
   }
   pool(name, max, lo) {
-    const G = this.geo[name], g = new THREE.InstancedBufferGeometry(), at = {}; for (const k of ['pos', 'nor', 'col', 'fin']) g.setAttribute(k, G[k]); g.setIndex(lo && G.lo || G.idx);
-    for (const k of ['iPos', 'iMod', 'iTint']) { at[k] = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); at[k].setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, at[k]); }
+    const G = this.geo[name], g = new THREE.InstancedBufferGeometry(); const own = { pos: G.pos, nor: G.nor, col: G.col, fin: G.fin }, shape = lo && G.lo ? G.short ??= tight(own, G.lo) : { at: own, idx: G.idx }; for (const k in shape.at) g.setAttribute(k, shape.at[k]); g.setIndex(shape.idx);
+    if (!G.R) { let r = 0; const a = G.pos.array; for (let i = 0; i < a.length; i += 3) r = Math.max(r, a[i] * a[i] + a[i + 1] * a[i + 1] + a[i + 2] * a[i + 2]); G.R = Math.sqrt(r) + .05; } const flock = new Flock(g, ['iPos', 'iMod', 'iTint'], max), { iPos: P, iMod: M, iTint: T } = flock.raw, b5 = [0, 0, 0, 0, 0], ball = (i) => { i *= 4; const ten = Math.floor(M[i + 2] * .1 + .001); b5[0] = P[i]; b5[1] = P[i + 1]; b5[2] = P[i + 2]; b5[3] = G.R * (M[i + 2] - ten * 10); b5[4] = ten; return b5; };
     const mesh = new THREE.Mesh(g, this.mat); mesh.frustumCulled = false; g.instanceCount = 0;
     return { mesh, name: name + (lo ? '-' : ''), n: 0, begin() { this.n = 0; },
-      put(x, y, z, yaw = 0, pitch = 0, roll = 0, scale = 1, glow = 0, r = 1, gr = 1, b = 1, tint = 0) { if (this.n >= max) { this.lost = (this.lost || 0) + 1; return; } const i = this.n++ * 4, P = at.iPos.array, M = at.iMod.array, T = at.iTint.array; P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = yaw; M[i] = pitch; M[i + 1] = roll; M[i + 2] = scale; M[i + 3] = glow; T[i] = r; T[i + 1] = gr; T[i + 2] = b; T[i + 3] = tint; },
-      end() { g.instanceCount = this.n; mesh.visible = this.n > 0; if (this.n) for (const k in at) { at[k].clearUpdateRanges(); at[k].addUpdateRange(0, this.n * 4); at[k].needsUpdate = true; } } };
+      put(x, y, z, yaw = 0, pitch = 0, roll = 0, scale = 1, glow = 0, r = 1, gr = 1, b = 1, tint = 0) { if (this.n >= max) { this.lost = (this.lost || 0) + 1; return; } const i = this.n++ * 4; P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = yaw; M[i] = pitch; M[i + 1] = roll; M[i + 2] = scale; M[i + 3] = glow; T[i] = r; T[i + 1] = gr; T[i + 2] = b; T[i + 3] = tint; },
+      end(view) { flock.hand(this.n, mesh, view, ball); } };
   }
 }

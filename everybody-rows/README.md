@@ -32,7 +32,9 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
     node test/tough.cjs              # a call, three fingers, a pause in a long RO, turning the screen, lost graphics
     node test/smooth.cjs 4           # a phone four times slower: how long does it ever stand still, and when?
     SHORT=1 node test/cost.cjs 0 6   # what one picture costs in each place (compare, do not trust the number)
-    node --test test/pace.test.mjs   # the quality control, on made-up phones
+    node test/same.cjs <old build> 0 1 2   # not one point of the picture may change when something is made faster
+    node test/mix.cjs storm          # can you hear the drum over the storm on a phone's loudspeaker?
+    node test/heard.cjs              # does sound come out, on phones that make it difficult?
     node test/devices.cjs            # nine kinds of phone: does Start really start, with any sound system or none?
     node test/soak.cjs 0 2 4 6       # the whole story in real pages: errors, anything not drawn, memory
     node --test test/account.test.mjs   # accounts: register, sign in, delete, two phones, no network
@@ -41,8 +43,16 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
 
 `src/journey.js` holds the chapters, tempos and all story texts; `src/row.js` the rules; `src/goals.js` missions and rewards; `src/worlds/` one file per place; `src/stage.js` what all places share. `src/main.js` turns what happens into picture and sound.
 
-## Smooth on phones
-`src/pace.js` watches how long pictures take. A phone that cannot keep up gets the same scene with slightly fewer pixels, never fewer things; it goes back up when there is room, and the game remembers what suited the phone. Screens of 120 Hz are drawn at an even 60. The next place is unpacked, sent to the graphics chip and drawn once on a single point while you play, one small piece per picture and only between two ROs (`door`, `breathe`, `warm`), so that arriving there does not stop anything. What the water mirrors and the northern lights are worked out over two pictures instead of one. If the graphics chip is taken away, the save is kept and the page comes back by itself.
+## Smooth on phones, at full quality
+The picture never gets coarser and nothing is ever left out of it; `test/same.cjs` draws the same moments with an old and a new build and compares every point. What makes it light instead:
+- **Only what you see** (`src/sight.js`): people and things outside the picture are left out before they reach the graphics chip, the rest is drawn from near to far.
+- **Well written models** (`tools/tighten.mjs`, run it after exporting new ones): the same triangles in an order that lets corners be shared; simpler versions get short lists of their own; a bone nobody hangs on is not looked up.
+- **The other cores do the heavy work** (`src/aside.js`): pictures and models are opened away from the core that draws and listens to your thumb. Phones that cannot do that use the old way, one small piece per picture and only between two ROs (`door`, `breathe`). The next place is then sent to the graphics chip and drawn once on a single point (`warm`), so that arriving there stops nothing.
+- What the water mirrors and the northern lights are worked out over two pictures instead of one. Screens of 120 Hz are drawn at an even 60 (`src/pace.js`).
+- If the graphics chip is taken away, the save is kept and the page comes back by itself.
+
+## Heard on phones
+You play by ear, so drum and RO always stand in front. A phone's loudspeaker plays next to nothing below 200 Hz: `tools/drum.py` gives the deep drum overtones, skin and beater that it can play. Music and wind step back for a moment at every beat (`group` in `src/sound.js`). `test/mix.cjs` measures it through a simulated phone speaker, `test/heard.cjs` whether anything comes out at all: with the silent switch on, after a call, with a sound card that died.
 
 ## Accounts
 `src/account.js` asks for a player name, a password and a country, and nothing else. It has two drivers with the same calls. `Device` keeps accounts in this browser (the password only as a salted PBKDF2 hash) and is used while `SERVER` in `src/server.js` is `null`, as on the preview page. `Server` keeps them in Firebase over plain HTTPS. To switch it on: fill in `src/server.js`, allow e-mail/password sign-in in the project, and add the block from `server/firestore.rules` to its rules. It has been tested against a stand-in for the two Google services, not yet against a real project.

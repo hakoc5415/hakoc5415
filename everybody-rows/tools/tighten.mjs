@@ -1,0 +1,26 @@
+// Puts the triangles and corner points of every model in the order a phone's graphics chip likes best. Not one triangle is added, moved or left out:
+// the same shapes, only written down in a better order, so that a corner shared by several triangles is worked out once instead of twice.
+// node tools/tighten.mjs <folder with meshoptimizer's node_modules>      (run once after new models were exported; running it again does no harm)
+import { readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs'; import { join, resolve, dirname } from 'node:path'; import { fileURLToPath } from 'node:url'; import { pathToFileURL } from 'node:url';
+const { MeshoptEncoder: M } = await import(pathToFileURL(resolve(process.argv[2], 'node_modules/meshoptimizer/index.js')).href); await M.ready;
+const root = join(dirname(fileURLToPath(import.meta.url)), '../assets'), cost = (I, c = 16) => { const at = new Map(); let m = 0; for (const v of I) { if (!(at.has(v) && m - at.get(v) < c)) { at.set(v, m); m++; } } return m / (I.length / 3); };
+let before = 0, after = 0; const note = (a, b) => { before += cost(a) * a.length / 3; after += cost(b) * b.length / 3; };
+// a better order for one list of triangles; remap: where each corner should go
+function order(I) { const a = Uint32Array.from(I), [remap] = M.reorderMesh(a, true, false), n = remap.length, back = new Uint32Array(n).fill(0xffffffff); for (let i = 0; i < n; i++) if (remap[i] !== 0xffffffff) back[remap[i]] = i; const out = Uint32Array.from(a, (v) => back[v]); if (cost(out) >= cost(I) * .995) return { I: Uint32Array.from(I), remap: null }; return { I: out, remap }; }
+const same = (A, B) => { const k = (I) => { const s = []; for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [I[i], I[i + 1], I[i + 2]], m = Math.min(a, b, c); s.push(m === a ? `${a},${b},${c}` : m === b ? `${b},${c},${a}` : `${c},${a},${b}`); } return s.sort().join(';'); }; return k(A) === k(B); };
+const U = (big) => big ? Uint32Array : Uint16Array, view = (b, T, at, n) => { const o = b.byteOffset + at; return o % T.BYTES_PER_ELEMENT ? new T(b.buffer.slice(o, o + n * T.BYTES_PER_ELEMENT)) : new T(b.buffer, o, n); };
+const put = (b, at, arr) => b.set(new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength), at);
+function lists(b, L) { for (const [T, at, n] of L) { const I = Uint32Array.from(view(b, T, at, n)), o = order(I); if (!same(I, o.I)) throw new Error('a triangle got lost'); note(I, o.I); put(b, at, T.from(o.I)); } }
+function whole(b, verts, idx, more, cols) {   // corners too: cols = [at, bytes for one corner]
+  const I = Uint32Array.from(view(b, ...idx)), o = order(I); if (!same(I, o.I)) throw new Error('a triangle got lost'); note(I, o.I); const to = new Uint32Array(verts).fill(0xffffffff); let n = 0; for (const v of o.I) if (to[v] === 0xffffffff) to[v] = n++; for (let i = 0; i < verts; i++) if (to[i] === 0xffffffff) to[i] = n++;
+  for (const [at, s] of cols) { const old = b.slice(at, at + verts * s); for (let i = 0; i < verts; i++) for (let k = 0; k < s; k++) b[at + to[i] * s + k] = old[i * s + k]; } put(b, idx[1], idx[0].from(o.I, (v) => to[v]));
+  for (const m of more) { const J = Uint32Array.from(view(b, ...m), (v) => to[v]), q = order(J); note(J, q.I); put(b, m[1], m[0].from(q.I)); } }
+const W = { pos: 2, nor: 1, uvm: 2, uvl: 2, tint: 1, grp: 1 };
+const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.bin') ? [p] : []; });
+for (const f of walk(root)) { const raw = readFileSync(f), b = new Uint8Array(raw.length); b.set(raw); const n = raw.readUInt32LE(0); if (n > 200000 || !(b[4] === 123 || b[4] === 91)) continue; const h = JSON.parse(raw.subarray(4, 4 + n).toString()), o = 4 + n; let what = '';
+  if (Array.isArray(h) || h.lods) { const L = h.lods || h, seen = new Map(); for (const l of L) seen.set(l.idx[0], [Uint16Array, o + l.idx[0], l.idx[1]]); lists(b, [...seen.values()]); what = 'person'; }
+  else if (h.pos && h.idx) { const T = U(h.big), ends = Object.keys(W).filter((k) => h[k]).map((k) => [k, h[k][0], h[k][0] + h[k][1] * W[k]]), far = h.far && [h.far[0], h.far[0] + h.far[1] * T.BYTES_PER_ELEMENT], clash = far && ends.some(([, a, z]) => a < far[1] && far[0] < z); if (clash) { lists(b, [[T, o + h.idx[0], h.idx[1]]]); what = 'list only'; } else { whole(b, h.verts, [T, o + h.idx[0], h.idx[1]], h.far ? [[T, o + h.far[0], h.far[1]]] : [], ends.map(([k, a, z]) => [o + a, (z - a) / h.verts])); what = 'whole'; } }
+  else if (h.W && h.idx) { const v = h.verts; whole(b, v, [Uint16Array, o + v * 20, h.idx], [], [[o, 12], [o + v * 12, 4], [o + v * 16, 4]]); what = 'house'; }
+  else if (Object.values(h)[0]?.at !== undefined) { for (const i of Object.values(h)) { const q = o + i.at, v = i.verts; whole(b, v, [Uint16Array, q + v * 24, i.idx], i.lo ? [[Uint16Array, o + i.lo[0], i.lo[1]]] : [], [[q, 12], [q + v * 12, 4], [q + v * 16, 4], [q + v * 20, 4]]); } what = 'things'; }
+  else continue; if (Buffer.compare(raw, Buffer.from(b))) writeFileSync(f, b); console.log(f.slice(root.length + 1).padEnd(24), what); }
+console.log('corner points worked out for all models together:', Math.round(before), '->', Math.round(after), '(' + Math.round(100 - 100 * after / before) + '% less)');
