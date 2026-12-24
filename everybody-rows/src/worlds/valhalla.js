@@ -5,8 +5,8 @@ import { Sets } from '../set.js';
 import { fires } from '../life.js';
 import { glows } from '../glass.js';
 import { make } from '../forge.js';
-import { G, add, remove, people, drummer, rings, confetti, person, seeded, phase, toShip, rnd, lerp, clamp, smooth, bump, setLight } from '../stage.js';
-const V1 = new THREE.Vector3(), L = 8, WOOL = [[1.05, .62, .20], [.95, .24, .16], [.36, .52, .92], [.52, .72, .34], [.72, .50, .36], [.42, .42, .46]];
+import { G, add, remove, people, drummer, rings, confetti, person, seeded, phase, toShip, rnd, lerp, clamp, smooth, bump, setLight, WOOL } from '../stage.js';
+const V1 = new THREE.Vector3(), L = 8;
 // every third wave another fire: wood, ice, gold, green
 const FIRE = [[1, 1, 1], [.50, .86, 1.75], [1.35, 1.12, .50], [.62, 1.35, .80]], mul = (a, b) => a.map((v, i) => v * b[i]), mixc = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
 export class Valhalla {

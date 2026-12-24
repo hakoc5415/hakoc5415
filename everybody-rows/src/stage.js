@@ -1,4 +1,5 @@
 // What every chapter shares: the people, how a whole crowd moves to boom, boom, RO, the drummer, water, light and confetti.
+import { CASTS, SHIRTS } from './goods.js';
 import * as THREE from 'three';
 import { LIGHT } from './light.js';
 import { Decals, Sparks } from './fx.js';
@@ -18,8 +19,15 @@ export function people(kind, sizes = [16, 34, 70, 170, 80], own = {}) {   // fou
   const F = G.fans, full = add(F.pool(kind, 1, sizes[0], own)), near = add(F.pool(kind, 2, sizes[1], own)), mid = add(F.pool(kind, 3, sizes[2], own)), low = add(F.pool(kind, 4, sizes[3], own)), mir = sizes[4] ? add(F.pool(kind, 3, sizes[4]), 2) : null, c = G.at = G.at || new THREE.Vector3();
   const put = (x, y, z, ...q) => { const dx = x - c.x, dy = y - c.y, dz = z - c.z, d = dx * dx + dy * dy + dz * dz; let L = d < 78 ? 0 : d < 230 ? 1 : d < 620 ? 2 : 3; const l = [full, near, mid, low]; while (L < 3 && l[L].n >= l[L].max) L++; l[L].put(x, y, z, ...q); if (G.mirror && mir && d < 620 && mir.n < mir.max) mir.put(x, y, z, ...q); }; put.pools = [full, near, mid, low, mir].filter(Boolean); [full, near, mid, low].forEach((p, i) => { p.mesh.renderOrder = -4 + i; }); return put;   // people first, near ones before far ones: what they hide need not be painted
 }
+function hero(k) { if (G.hero[k]) return; const a = add(G.fans.pool(k, 0, 2)), b = add(G.fans.pool(k, 1, 2), 2); G.hero[k] = (...q) => { a.put(...q); if (G.mirror) b.put(...q); }; }
+// the clothes of those who have a model of their own, and which of them they wear at the drum
+export const KIT = [[1.05, .035, .06], [.05, .45, .16], [1.1, .8, .05], [.95, .35, .04]], WOOL = [[1.05, .62, .20], [.95, .24, .16], [.36, .52, .92], [.52, .72, .34], [.72, .50, .36], [.42, .42, .46]];
+const DRESSED = { player: [1, KIT], viking: [2, WOOL] };
+const asked = {}; export const model = (fans, k) => asked[k] ??= (async () => { if (!CASTS.includes(k)) return; fans.kept.add(k); await fans.cast(G.base, k, DRESSED[k]?.[1]); })().catch((e) => { delete asked[k]; throw e; });
+// another drummer: the model is fetched first, until then the old one keeps drumming
+export async function drums(k) { await model(G.fans, k); hero(k); }
 export function setup() {
-  for (const k of KINDS) { const a = add(G.fans.pool(k, 0, 2)), b = add(G.fans.pool(k, 1, 2), 2); G.hero[k] = (...q) => { a.put(...q); if (G.mirror) b.put(...q); }; G.folk[k] = people(k); }
+  for (const k of KINDS) { hero(k); G.folk[k] = people(k); } if (G.fans.kinds[G.career.d.lead]) hero(G.career.d.lead);
   for (const [k, M] of [['oar', 52], ['drum', 3]]) { const p = add(G.props.pool(k, M), 0); G.P[k] = (...q) => p.put(...q); }
   G.decals = new Decals(260); G.sparks = new Sparks(420); for (const o of [G.decals, G.sparks]) { o.mesh.layers.set(1); G.scene.add(o.mesh); }
 }
@@ -33,10 +41,11 @@ export const beats = () => { const o = [], r = G.run; for (const w of [r.waves[r
 export function drumPhase() { const T = G.vis; let a = -9, b = 1e9; for (const n of beats()) if (n.type === 'drum') { if (n.t <= T) a = Math.max(a, n.t); else b = Math.min(b, n.t); } const since = T - a, till = b - T; return till < .16 ? lerp(.5, 1, smooth(1 - till / .16)) : Math.min(.5, since / .26 * .5); }
 // you, at the drum: sticks down on every boom, both arms up on the RO
 export function drummer(x, y, z, deck = 0, drum = true, yaw = 0, fall = 0) {
-  const lead = G.career.d.lead; let c = 'drum', kt = G.mode === 'over' ? .5 : drumPhase(), m = 0; if (G.hush && G.w && G.B < G.w.c + 1.6) m = smooth(G.dark * 1.3); { const u = G.vis - G.lastRo; if (u >= 0 && u < .55) m = Math.max(m, smooth(u / .11) * smooth((.55 - u) / .24)); } if (G.roar > 0) m = G.roar; G.hero[lead](x, y, z, yaw, c, kt, G.roar > 0 ? 'cheer' : 'ready', G.roar > 0 ? G.beat : G.t * .5, m, 0, 1 + deck * 10, G.career.d.away ? 1 : 0, 0, 0);
+  const lead = G.hero[G.career.d.lead] ? G.career.d.lead : 'lars'; let c = 'drum', kt = G.mode === 'over' ? .5 : drumPhase(), m = 0; if (G.hush && G.w && G.B < G.w.c + 1.6) m = smooth(G.dark * 1.3); { const u = G.vis - G.lastRo; if (u >= 0 && u < .55) m = Math.max(m, smooth(u / .11) * smooth((.55 - u) / .24)); } if (G.roar > 0) m = G.roar; G.hero[lead](x, y, z, yaw, c, kt, G.roar > 0 ? 'cheer' : 'ready', G.roar > 0 ? G.beat : G.t * .5, m, 0, 1 + deck * 10, CASTS.includes(lead) ? DRESSED[lead]?.[0] || 0 : SHIRTS[G.career.d.wear] || 0, 0, 0);
   if (drum) { const s = Math.sin(yaw), k = Math.cos(yaw); G.P.drum(x - s * .54, y + .62, z - k * .54, yaw, 0, 0, 1.12 + deck * 10); G.decals.put(0, x - s * .5, y, z - k * .5, 1.7, 1.5, .85 * (1 - fall), 0, 0, 0, 0, deck * 10); G.decals.put(0, x, y, z + .1, 1.2, 1.2, .8 * (1 - fall), 0, 0, 0, 0, deck * 10); }
 }
 export const rings = (x, y, z, deck = 0, far = 1) => { const R = G.rings; for (let i = R.length - 1; i >= 0; i--) { const r = R[i], u = (G.t - r.t) / (r.big ? 1.2 : .8); if (u > 1) { R.splice(i, 1); continue; } if (u < 0) continue; const d = (2 + u * (r.big ? 34 : 15)) * far; G.decals.put(1, x, y + .015, z, d, d, (1 - u) * .55 * r.a, 1.5, r.big ? .5 : .85, r.big ? .3 : .6, 0, deck * 10); } };
 export const spray = (n, x, z, width, len, k, c = [1, .92, .84], y = .1) => { for (let i = 0; i < n; i++) G.sparks.add({ x: x + Math.sign(x) * Math.random() * width, y, z: z - Math.random() * len, vx: Math.sign(x) * (.6 + Math.random() * 2), vy: 1.6 + Math.random() * 2.6 * Math.min(1.4, .5 + k * .6), vz: 1.5 + G.run.v * .3, g: 12, life: .55 + Math.random() * .3, size: .16 + Math.random() * .12, grow: 1.6, c, a: .62 }); };
-export const confetti = (n, x = 0, y = 5, z = -1, w = 14, h = 6, d = 22, C = [[.85, .03, .08], [.9, .9, .9], [.02, .06, .4], [1, .7, .15]], stay = false) => { for (let i = 0; i < n; i++) G.sparks.add({ x: x + (Math.random() - .5) * w, y: y + Math.random() * h, z: z - Math.random() * d, vx: (Math.random() - .5) * 1.4, vy: -.6, vz: 0, g: 1.1, drag: .6, life: 3 + Math.random() * 1.6, k: 1, size: .13 + Math.random() * .09, rot: Math.random() * 6, spin: 4 + Math.random() * 7, c: C[i % C.length], stay }); };
+export const CONFETTI = { flag: [[.85, .03, .08], [.9, .9, .9], [.02, .06, .4], [1, .7, .15]], snow: [[.95, .97, 1], [.80, .90, 1], [1, 1, 1]], party: [[.95, .10, .45], [.10, .70, .95], [1, .80, .05], [.25, .85, .25], [.60, .20, .95]], north: [[.10, .95, .55], [.05, .75, .85], [.55, .25, .95], [.75, 1, .80]], gold: [[1, .70, .10], [1, .85, .35], [.85, .50, .05]] };
+export const confetti = (n, x = 0, y = 5, z = -1, w = 14, h = 6, d = 22, C = CONFETTI[G.career.d.conf] || CONFETTI.flag, stay = false) => { for (let i = 0; i < n; i++) G.sparks.add({ x: x + (Math.random() - .5) * w, y: y + Math.random() * h, z: z - Math.random() * d, vx: (Math.random() - .5) * 1.4, vy: -.6, vz: 0, g: 1.1, drag: .6, life: 3 + Math.random() * 1.6, k: 1, size: .13 + Math.random() * .09, rot: Math.random() * 6, spin: 4 + Math.random() * 7, c: C[i % C.length], stay }); };
 export const setLight = (o) => { for (const k in o) { const v = o[k], u = LIGHT[k].value; if (Array.isArray(v)) { if (u.isColor) u.setRGB(v[0], v[1], v[2]); else u.set(v[0], v[1], v[2]); if (k === 'uSunDir') u.normalize(); } else LIGHT[k].value = v; } };

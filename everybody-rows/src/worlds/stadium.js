@@ -6,8 +6,7 @@ import { Flags, FLAG } from '../flags.js';
 import { glows, signs, label } from '../glass.js';
 import { Crowd } from '../crowd.js';
 import { make, forge, MADE } from '../forge.js';
-import { G, add, remove, people, drummer, rings, confetti, person, seeded, phase, rnd, lerp, clamp, smooth, bump, setLight } from '../stage.js';
-const KIT = [[1.05, .035, .06], [.05, .45, .16], [1.1, .8, .05], [.95, .35, .04]];
+import { G, add, remove, people, drummer, rings, confetti, person, seeded, phase, rnd, lerp, clamp, smooth, bump, setLight, KIT } from '../stage.js';
 const V1 = new THREE.Vector3(), N1 = 22, N2 = 24, Y1 = 3.9, Z1 = 1.25, D1 = .82, S1 = .40, Y2 = Y1 + N1 * D1 + 2.6, Z2 = 13.6, D2 = .80, S2 = .56, AISLE = [-21, -10.5, 0, 10.5, 21], NEAR = 5, SPOT = 20, LINE = 9, HOP = .92, HIT = .56;
 MADE.goal ??= () => forge((k) => { const w = [.9, .9, .9], f = [.3, 0, 0, 1]; k.tube([[-3.72, 0, 0], [-3.72, 2.50, 0]], .06, w, f, 10); k.tube([[3.72, 0, 0], [3.72, 2.50, 0]], .06, w, f, 10); k.tube([[-3.78, 2.50, 0], [3.78, 2.50, 0]], .06, w, f, 10); for (const s of [-1, 1]) { k.tube([[s * 3.72, 2.48, 0], [s * 3.72, 2.44, -.9], [s * 3.72, 0, -2.0]], .022, [.5, .5, .52], f, 6); k.tube([[s * 3.72, .02, 0], [s * 3.72, .02, -2]], .022, [.5, .5, .52], f, 6); } k.tube([[-3.72, .02, -2], [3.72, .02, -2]], .022, [.5, .5, .52], f, 6); });
 function net() {   // the net hangs in the goal and swallows the ball

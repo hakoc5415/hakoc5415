@@ -97,10 +97,11 @@ export class Fans {
   }
   // somebody else than a fan: a king, a member of parliament, a Viking. One picture, soft normals in the corners; pal: other colours for the clothes
   async cast(base, k, pal = []) {
-    if (this.kinds[k]) return k; const [m, a, color] = await Promise.all([bin(base + 'cast/' + k + '.bin'), bin(base + 'cast/anim_' + k + '.bin'), loadTexture(base + 'cast/' + k + '.webp', true, { premultiplyAlpha: false })]), n = new DataView(m).getUint32(0, true), info = JSON.parse(new TextDecoder().decode(new Uint8Array(m, 4, n))), o = 4 + n, rows = a.byteLength / 512; const bones = new THREE.DataTexture(new Uint16Array(a), 64, rows, THREE.RGBAFormat, THREE.HalfFloatType); bones.minFilter = bones.magFilter = THREE.LinearFilter; bones.needsUpdate = true;
+    if (this.kinds[k]) { pal.forEach((c, i) => this.kinds[k].pal[i + 1]?.set(...c)); return k; } const [m, a, color] = await Promise.all([bin(base + 'cast/' + k + '.bin'), bin(base + 'cast/anim_' + k + '.bin'), loadTexture(base + 'cast/' + k + '.webp', true, { premultiplyAlpha: false })]), n = new DataView(m).getUint32(0, true), info = JSON.parse(new TextDecoder().decode(new Uint8Array(m, 4, n))), o = 4 + n, rows = a.byteLength / 512; const bones = new THREE.DataTexture(new Uint16Array(a), 64, rows, THREE.RGBAFormat, THREE.HalfFloatType); bones.minFilter = bones.magFilter = THREE.LinearFilter; bones.needsUpdate = true;
     const T = { ...TYPE }, seen = {}, get = (T, s, nrm, [at, len]) => seen[at] ??= new THREE.BufferAttribute(new T(m.slice(o + at, o + at + len * T.BYTES_PER_ELEMENT)), s, nrm), lods = info.lods.map((l) => { const g = {}; for (const [q, [C, s, nrm]] of Object.entries(T)) g[q === 'uv' ? 'uv0' : q] = get(C, s, nrm, l[q]); g.idx = get(Uint16Array, 1, false, l.idx); return g; }).map(short); const P = Array.from({ length: 8 }, (_, i) => new THREE.Vector3(...(pal[i - 1] || [1, 1, 1]))); this.kinds[k] = { cast: true, bones, lods: [lods[0], ...lods], color, info: info.lods, rows, pal: P }; return k;
   }
-  forget(k) { const K = this.kinds[k]; if (!K?.cast) return; K.color.dispose(); K.bones.dispose(); delete this.kinds[k]; }
+  kept = new Set();   // the drummer stays, whatever the places do
+  forget(k) { const K = this.kinds[k]; if (!K?.cast || this.kept.has(k)) return; K.color.dispose(); K.bones.dispose(); delete this.kinds[k]; }
   // one drawable pool: every instance shares body type, detail level and textures
   pool(kind, lod, max, own = {}) {
     const K = this.kinds[kind], g = new THREE.InstancedBufferGeometry(), L = K.lods[lod];

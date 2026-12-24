@@ -7,9 +7,8 @@ import { Crowd } from '../crowd.js';
 import { Flags, FLAG } from '../flags.js';
 import { cards } from '../glass.js';
 import { make } from '../forge.js';
-import { G, add, remove, people, drummer, confetti, person, seeded, phase, toShip, rnd, lerp, clamp, smooth, bump, setLight } from '../stage.js';
+import { G, add, remove, people, drummer, confetti, person, seeded, phase, toShip, rnd, lerp, clamp, smooth, bump, setLight, KIT } from '../stage.js';
 const V1 = new THREE.Vector3(), BUS = 3.05, L = 16, TILE = 32, FRONT = 12.2, FAR = 172, NEAR = 50, WAY = 330, LEFT = ['k1', 'k3', 'k2', 'k1', 'uni', 'k3', 'k2'], RIGHT = ['k2', 'k1', 'k3', 'uni', 'k2', 'k3', 'k1'];
-const KIT = [[1.05, .035, .06], [.05, .45, .16], [1.1, .8, .05], [.95, .35, .04]];
 export class Parade {
   static async load() {
     const c = new Parade(), B = G.base; c.id = 'parade'; [c.sets, c.sky, c.tree] = await Promise.all([Sets.load(B, { k1: 'parade/k1', k2: 'parade/k2', k3: 'parade/k3', uni: 'parade/uni', bus: 'parade/bus', street: 'parade/street', palace: 'parade/palace_day' }), Sky.load(B, 'oslo'), loadTexture(B + 'parade/tree.webp', false, { premultiplyAlpha: false, anisotropy: 4 }), G.crowd.then((f) => Promise.all([f.cast(B, 'player', KIT), f.cast(B, 'king')]))]);
