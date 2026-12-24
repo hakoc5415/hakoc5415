@@ -20,7 +20,9 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
 - **One thing at a time:** a wave is laid out in bars of four beats and a bar asks for one colour only; between two colours there are always two beats or more, and only the rings of the next task are drawn. `test/row.test.mjs` checks it for sixty waves.
 - **Always faster:** every wave has a higher tempo than the one before, from 78 to 150 beats a minute, and on without end in Valhalla.
 - **On fire:** the flame left of the drum fills with every good press; full, the drum burns and every point counts double for ten seconds. What goes wrong cools it down. Right of the drum stands the combo.
-- **The way:** under the heart stands which wave of the chapter this is and which place comes next. Finish the waves and the next place opens; when the heart is empty the journey ends, and the last screen says why and how far it was.
+- **The top of the screen:** a heart that empties, the points, and one line for the way: a shield for every wave of the chapter, the flag of the next place at its end.
+- **The lettering:** big words are cut from the same block as the RO mark (white face, red side, a little tilted), in Protest Strike; `--block`, `--fire`, `--line` and `--thin` in `style.css`. Running text is Archivo.
+- **The way:** Finish the waves and the next place opens; when the heart is empty the journey ends, and the last screen says why and how far it was.
 - **Points and kroner:** at the end the points turn into kroner (`kroner` in `src/goals.js`), which buy drummers, a shirt and four drums (`SKINS` in `src/dial.js`), or let you go on where you fell. The next prize is always shown.
 - **Places change by themselves.** The next one is loaded while you row; if a slow phone is not ready, the song waits.
 - **Why again:** up to three horns per chapter, a record for every place you start from, missions, one challenge a day, drummers to unlock. You can start from any chapter you have reached.
@@ -71,7 +73,7 @@ You play by ear, so drum and RO always stand in front. A phone's loudspeaker pla
 ## Where things come from
 Everything is modelled and lit by the scripts in `tools/blender/` (Blender as a Python module; paths inside expect `~/work`): `lm.py` builds places from photographed surfaces and bakes their light, `cast*.py` makes people, `sculpt.py` single sculptures, `fjord_r.py`, `lofoten.py` and `manhattan.py` the far landscapes. After a bake run `lods.sh`. Music: `tools/song.js`, one piece per wave, rendered by `tools/render-audio.mjs`. Ambience: `tools/blender/ambience.py`. Menu pictures: `tools/thumbs.cjs`.
 
-Sources: MakeHuman community assets (CC0), CMU Graphics Lab Motion Capture Database, Poly Haven and ambientCG (CC0), field recordings from freesound.org (CC0), the crowd's "RO!" from the first game, Archivo (OFL), three.js (MIT), country-flag-icons (MIT). Trees: "Oak Trees" and "Pine Tree" by LOLIPOP (sketchfab.com/lolipop_1707), CC BY 4.0; they must stay credited in the game (Drummer, Credits).
+Sources: MakeHuman community assets (CC0), CMU Graphics Lab Motion Capture Database, Poly Haven and ambientCG (CC0), field recordings from freesound.org (CC0), the crowd's "RO!" from the first game, Protest Strike and Archivo (OFL), three.js (MIT), country-flag-icons (MIT). Trees: "Oak Trees" and "Pine Tree" by LOLIPOP (sketchfab.com/lolipop_1707), CC BY 4.0; they must stay credited in the game (Drummer, Credits).
 
 ## Not there yet
 Accounts on a real server, a test on real phones, a score table for everybody, purchases or ads, app icons and the iOS/Android shells.

@@ -1,3 +1,4 @@
+# Protest Strike (assets/strike-latin*.woff2) is taken as it is from the package @fontsource/protest-strike 5.3.1
 # Archivo with two sliders, weight and width, cut down to what the game uses
 from fontTools.ttLib import TTFont; from fontTools.varLib.instancer import instantiateVariableFont; from fontTools import subset; import glob, os
 D = glob.glob('/root/work/ext/ui/fontsource*/package/files/')[0]; O = '/home/user/hakoc5415/everybody-rows/assets/'
