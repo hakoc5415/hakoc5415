@@ -60,6 +60,9 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
     node test/over.cjs               # the last screen: everything can be read, on short, narrow and wide phones
     node test/flow.cjs               # around a journey: stopping, leaving, coming back, a net that breaks
     node test/maker.cjs              # making a drummer: after the account, as a guest, paying, leaving, every size of phone
+    node test/daily.cjs              # the journey of the day over forty nights, masters, prizes, rivals, by touching them
+    node test/net.cjs                # a line that drops out, and a score table with a cheat in it
+    node test/monkey.cjs 60 1 2      # a hand that presses everything it sees: seconds, seed, how many at once
     node test/card.cjs               # the picture to share: made, readable, handed over, on five kinds of phones
     node test/teach.cjs              # the lesson for each colour: once, in time, and the game goes on
     node test/tough.cjs              # a call, three fingers, a pause in a long RO, turning the screen, lost graphics
