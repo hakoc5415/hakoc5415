@@ -5,13 +5,13 @@ import { Sets } from '../set.js';
 import { fires } from '../life.js';
 import { glows } from '../glass.js';
 import { make } from '../forge.js';
-import { G, add, remove, people, drummer, rings, confetti, person, seeded, phase, toShip, rnd, lerp, clamp, smooth, bump, setLight, WOOL } from '../stage.js';
+import { G, add, remove, people, one, drummer, rings, confetti, person, seeded, phase, toShip, rnd, lerp, clamp, smooth, bump, setLight, WOOL } from '../stage.js';
 const V1 = new THREE.Vector3(), L = 8;
 // every third wave another fire: wood, ice, gold, green
 const FIRE = [[1, 1, 1], [.50, .86, 1.75], [1.35, 1.12, .50], [.62, 1.35, .80]], mul = (a, b) => a.map((v, i) => v * b[i]), mixc = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
 export class Valhalla {
   static async load() { const c = new Valhalla(), B = G.base; c.id = 'valhalla'; [c.sets, c.env] = await Promise.all([Sets.load(B, { hall: 'valhalla/hall', seat: 'valhalla/seat' }), loadTexture(B + 'valhalla/env.webp', false, { wrapS: THREE.RepeatWrapping }), G.crowd.then((f) => Promise.all([f.cast(B, 'viking', WOOL), f.cast(B, 'odin')]))]); c.fire = fires(190); c.glow = glows(90); return c; }
-  enter() { make(G.props, 'bench', 'spear'); this.own = [this.hall = add(this.sets.pool('hall', 8)), this.hall2 = add(this.sets.pool('hall', 14, {}, true)), this.seat = add(this.sets.pool('seat', 1)), add(this.fire), add(this.glow), this.bench = add(G.props.pool('bench', 26)), this.spear = add(G.props.pool('spear', 1))]; this.men = people('viking', [12, 26, 60, 120, 0]); this.god = people('odin', [1, 1, 1, 1, 0]); this.D = 84; this.hot = 0; this.tone = [1, 1, 1]; this.S0 = G.S; this.bolt = 0; }
+  enter() { make(G.props, 'bench', 'spear'); this.own = [this.hall = add(this.sets.pool('hall', 8)), this.hall2 = add(this.sets.pool('hall', 14, {}, true)), this.seat = add(this.sets.pool('seat', 1)), add(this.fire), add(this.glow), this.bench = add(G.props.pool('bench', 26)), this.spear = add(G.props.pool('spear', 1))]; this.men = people('viking', [12, 26, 60, 120, 0]); this.god = one('odin'); this.D = 84; this.hot = 0; this.tone = [1, 1, 1]; this.S0 = G.S; this.bolt = 0; }
   leave() { for (const p of [...this.own, ...this.men.pools, ...this.god.pools]) remove(p); }
   drop() { this.sets.drop(); this.env.dispose(); G.fans.forget('viking'); G.fans.forget('odin'); }
   wet = false; pace = .4; wind = .05; dim = .5; air = 'fire'; people() { return 900; } drum() { this.hot = Math.max(this.hot, .25); }

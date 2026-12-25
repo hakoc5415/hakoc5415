@@ -23,14 +23,17 @@ def faces(p):   # -> triangles as (vertex, uv) index pairs
     return np.array(a), np.array(b)
 class Person:
     """gathers parts; each part keeps its own piece of the one picture"""
-    def __init__(s, name, spec, height, size=1024): s.name, s.b, s.parts, s.size, s.spec, s.h = name, Body(spec, height), [], size, spec, height; s.pic = np.zeros((size, size, 4), np.float32); s.pic[..., 3] = 1
-    def add(s, P, F, U, W, zone, tris, cell, picture, flutter=None, tone=(1, 1, 1), rough=.7, sharp=1.): s.parts.append(dict(P=np.asarray(P, float), F=np.asarray(F), U=np.asarray(U, float), W=W, zone=zone, tris=tris, cell=cell, pic=picture, fl=flutter if flutter is not None else np.zeros(len(P)), tone=np.array(tone), rough=rough, sharp=sharp)); return s.parts[-1]
-    def cloth(s, f, picture, zone, tris, cell, tone=(1, 1, 1), rough=.75, keep=None, grow=0.):
+    def __init__(s, name, spec, height, size=1024): s.name, s.b, s.parts, s.size, s.spec, s.h, s.fixed = name, Body(spec, height), [], size, spec, height, False; s.pic = np.zeros((size, size, 4), np.float32); s.pic[..., 3] = 1
+    def add(s, P, F, U, W, zone, tris, cell, picture, flutter=None, tone=(1, 1, 1), rough=.7, sharp=1., low=None, nor=None): cell = s.at(cell); s.parts.append(dict(P=np.asarray(P, float), F=np.asarray(F), U=np.asarray(U, float), W=W, zone=zone, tris=tris, cell=cell, pic=picture, fl=flutter if flutter is not None else np.zeros(len(P)), tone=np.array(tone), rough=rough, sharp=sharp, low=tris if low is None else low, nor=nor)); return s.parts[-1]
+    def at(s, c):   # a large picture of 1536: the head has a thousand points each way, everything else keeps its size and moves aside
+        if s.size == 1024 or s.fixed: return c
+        x, y, w, h = c; return (x + 512, y, w, h) if x >= 512 else (x, y + 512, w, h)
+    def cloth(s, f, picture, zone, tris, cell, tone=(1, 1, 1), rough=.75, keep=None, grow=0., low=None):
         p = pack(f); P, W = s.b.fit(p); F, Fu = faces(p); uv = p['uvs'].reshape(-1, 2); uv = np.stack([uv[:, 0], 1 - uv[:, 1]], 1)
-        if grow: P = P + normals(P, F) * grow
+        if grow: P = P + normals(P, F) * (grow(P)[:, None] if callable(grow) else grow)
         if keep is not None: k = keep(P[F].mean(1)); F, Fu = F[k], Fu[k]
-        return s.add(P, F, uv[Fu], W, zone, tris, cell, img(picture) if isinstance(picture, str) else picture, tone=tone, rough=rough)
-    def skin(s, picture, head, hands, more=None, tone=(1, 1, 1), tris=(2300, 700)):
+        return s.add(P, F, uv[Fu], W, zone, tris, cell, img(picture) if isinstance(picture, str) else picture, tone=tone, rough=rough, low=low)
+    def skin(s, picture, head, hands, more=None, tone=(1, 1, 1), tris=(2300, 700), low=(None, None)):
         """head and hands from the photographed skin, each with its own cell"""
         F, U = [], []
         for (v, t), g in zip(mh.BASE_F, mh.BASE_G):
@@ -38,11 +41,11 @@ class Person:
                 for k in range(1, len(v) - 1): F.append((v[0], v[k], v[k + 1])); U.append((t[0], t[k], t[k + 1]))
         F, U = np.array(F), np.array(U); T = np.stack([mh.BASE_T[:, 0], 1 - mh.BASE_T[:, 1]], 1); P = s.b.V; c = P[F].mean(1); a = img(picture); neck = s.b.J[ix['neck']]; hand = [s.b.J[ix['hand' + q]] for q in 'LR']
         m = T[U].mean(1); kh = (m[:, 0] > .60) & (m[:, 1] > .12) & (m[:, 1] < .87) & (c[:, 1] > neck[1] - .12); kn = (m[:, 1] > .84) & (m[:, 0] > .34) & (m[:, 0] < .68) & (np.abs(c[:, 0]) > abs(hand[0][0]) - .16)
-        for k, cell, n, sh in ((kh, head, tris[0], 1.), (kn, hands, tris[1], .5)):
+        for k, cell, n, sh, lo_ in ((kh, head, tris[0], 1., low[0]), (kn, hands, tris[1], .5, low[1])):
             if cell is None: continue
             f, u = F[k], T[U[k]]
-            lo, hi = np.percentile(u.reshape(-1, 2), 0, axis=0), np.percentile(u.reshape(-1, 2), 100, axis=0); h, w = a.shape[:2]; x0, y0, x1, y1 = int(lo[0] * w), int(lo[1] * h), int(np.ceil(hi[0] * w)), int(np.ceil(hi[1] * h)); crop = a[y0:y1, x0:x1]; s.add(P, f, (u * [w, h] - [x0, y0]) / [x1 - x0, y1 - y0], s.b.W, 2, n, cell, crop, tone=tone, rough=.5, sharp=sh)
-    def eyes(s, picture, cell):
+            lo, hi = np.percentile(u.reshape(-1, 2), 0, axis=0), np.percentile(u.reshape(-1, 2), 100, axis=0); h, w = a.shape[:2]; x0, y0, x1, y1 = int(lo[0] * w), int(lo[1] * h), int(np.ceil(hi[0] * w)), int(np.ceil(hi[1] * h)); crop = a[y0:y1, x0:x1]; s.add(P, f, (u * [w, h] - [x0, y0]) / [x1 - x0, y1 - y0], s.b.W, 2, n, cell, crop, tone=tone, rough=.5, sharp=sh, low=lo_)
+    def eyes(s, picture, cell, tris=160, low=None):
         F, U = [], []
         for (v, t), g in zip(mh.BASE_F, mh.BASE_G):
             if g in ('helper-l-eye', 'helper-r-eye'):
@@ -51,12 +54,14 @@ class Person:
         # look straight ahead: put the iris from the picture on by angle
         U2 = np.zeros((len(F), 3, 2))
         for sd in (1, -1): k = P[F].mean(1)[:, 0] * sd > 0; q = P[F[k]]; c = (q.reshape(-1, 3).min(0) + q.reshape(-1, 3).max(0)) / 2; d = q - c; d /= np.linalg.norm(d, axis=2, keepdims=True); U2[k] = .5 + d[..., :2] * [1, -1] * .30 * (d[..., 2:] > 0) + d[..., :2] * [1, -1] * .45 * (d[..., 2:] <= 0)
-        s.add(P, F, U2, W, 0, 160, cell, iris(a), rough=.08)
+        s.add(P, F, U2, W, 0, tris, cell, iris(a, 256 if cell[2] > 128 else 128), rough=.08, low=low)
     def bone(s, P, b): W = np.zeros((len(P), nb)); W[:, ix[b]] = 1; return W
     def near(s, P, skip=()):   # weights from the closest body surface
         from scipy.spatial import cKDTree; t = cKDTree(s.b.V[:13380]); d, i = t.query(P, 8); w = 1 / (d * d + 1e-5); W = (s.b.W[i] * w[..., None]).sum(1); return W / W.sum(1, keepdims=True)
-def iris(a):   # the photographed iris in the middle of a white eye
-    h, w = a.shape[:2]; o = np.ones((128, 128, 4), np.float32) * [.86, .84, .82, 1]; y, x = np.mgrid[0:128, 0:128]; r = np.hypot(x - 63.5, y - 63.5) / 64; g = a[..., :3].mean(2); c = np.unravel_index(cv2.GaussianBlur(g, (0, 0), w / 60).argmin(), g.shape); R = w * .115; m = cv2.remap(a[..., :3], (c[1] + (x - 63.5) / 27 * R).astype(np.float32), (c[0] + (y - 63.5) / 27 * R).astype(np.float32), cv2.INTER_LINEAR); k = np.clip((27 / 64 * .98 - r) / .03, 0, 1)[..., None]; o[..., :3] = o[..., :3] * (1 - k) + m * k; return o
+def iris(a, n=128):   # the photographed iris in the middle of a white eye, a dark rim around it and a little blood in the corners
+    h, w = a.shape[:2]; q = n / 2; o = np.ones((n, n, 4), np.float32) * [.84, .82, .79, 1]; y, x = np.mgrid[0:n, 0:n]; r = np.hypot(x - q + .5, y - q + .5) / q; g = a[..., :3].mean(2); c = np.unravel_index(cv2.GaussianBlur(g, (0, 0), w / 60).argmin(), g.shape); R = w * .115; e = n * 27 / 128; m = cv2.remap(a[..., :3], (c[1] + (x - q + .5) / e * R).astype(np.float32), (c[0] + (y - q + .5) / e * R).astype(np.float32), cv2.INTER_LINEAR); k = np.clip((27 / 64 * .98 - r) / .03, 0, 1)[..., None]; o[..., :3] = o[..., :3] * (1 - k) + m * k
+    if n > 128: rim = np.exp(-((r - .415) / .035) ** 2)[..., None]; o[..., :3] = o[..., :3] * (1 - .62 * rim); red = np.clip((r - .55) / .45, 0, 1)[..., None]; o[..., :3] *= 1 - red * [.05, .22, .24]
+    return o
 def normals(P, F): n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); N = np.zeros_like(P); [np.add.at(N, F[:, i], n) for i in range(3)]; return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
 def solid(rgb, n=32, noise=.06, seed=1): r = np.random.default_rng(seed); a = np.ones((n, n, 4), np.float32); a[..., :3] = np.clip(np.array(rgb) ** (1 / 2.2) * (1 + noise * cv2.GaussianBlur(r.normal(size=(n, n)), (0, 0), 1.)[..., None] * 2), 0, 1); return a
 def strands(rgb, n=256, seed=2, wave=4., dark=.45):
@@ -70,21 +75,25 @@ def around(P, F, c, h0, h1, turns=2.):
 def simplify(P, F, U, n):
     """fewer triangles, keeping the edges of the picture pieces"""
     import subprocess, tempfile; key = np.concatenate([F.reshape(-1, 1), np.round(U.reshape(-1, 2) * 4096)], 1).astype(np.int64); u, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); return first, inv.reshape(-1, 3)
+def weld(P, F): u, i = np.unique(np.round(P * 1e5).astype(np.int64), axis=0, return_inverse=True); i = i.ravel(); Q = np.zeros((len(u), 3)); Q[i] = P; return normals(Q, i[F])[i]   # no seam in the light where a surface closes on itself
 def build(p, lods=(6500, 2600, 900, 260)):
+    # a person with a large picture has one level more: the first is only for the one drummer in front
     import subprocess
     s = p.size; V, N, UV, W, EX, I = [], [], [], [], [], []; o = 0; parts = []
     for q in p.parts:
         x, y, w, h = q['cell']; pic = cv2.resize(q['pic'], (w, h), interpolation=cv2.INTER_AREA if q['pic'].shape[1] >= w else cv2.INTER_CUBIC); lin = pic[..., :3] ** 2.2 * q['tone']; p.pic[y:y + h, x:x + w, :3] = np.clip(lin, 0, 1) ** (1 / 2.2); p.pic[y:y + h, x:x + w, 3] = pic[..., 3]
-        P, F, U = q['P'], q['F'], q['U'].clip(0, 1); n = normals(P, F); U = (U * [w - 3, h - 3] + [x + 1.5, y + 1.5]) / s; key = np.concatenate([F.reshape(-1, 1), np.round(U.reshape(-1, 2) * 16384)], 1).astype(np.int64); u, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); a = F.reshape(-1)[first]; V.append(P[a]); N.append(n[a]); UV.append(U.reshape(-1, 2)[first]); W.append(q['W'][a]); EX.append(np.stack([q['fl'][a], np.full(len(a), q['zone']), np.ones(len(a)), np.full(len(a), q['rough'])], 1)); I.append(inv.reshape(-1, 3) + o); parts.append((o, len(a), q['tris'], q['sharp'])); o += len(a)
-    V, N, UV, W, EX, F = (np.concatenate(q) for q in (V, N, UV, W, EX, I)); EX[:, 2] = occlusion(V, F, N); np.savez(f'/tmp/cast_{p.name}.npz', V=V.astype(np.float32), F=F.astype(np.uint32), U=UV.astype(np.float32)); total = sum(q[2] for q in parts)
+        P, F, U = q['P'], q['F'], q['U'].clip(0, 1); n = weld(P, F) if q['nor'] is None else q['nor']; U = (U * [w - 3, h - 3] + [x + 1.5, y + 1.5]) / s; key = np.concatenate([F.reshape(-1, 1), np.round(U.reshape(-1, 2) * 16384)], 1).astype(np.int64); u, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); a = F.reshape(-1)[first]; V.append(P[a]); N.append(n[a]); UV.append(U.reshape(-1, 2)[first]); W.append(q['W'][a]); EX.append(np.stack([q['fl'][a], np.full(len(a), q['zone']), np.ones(len(a)), np.full(len(a), q['rough'])], 1)); I.append(inv.reshape(-1, 3) + o); parts.append((o, len(a), q['tris'], q['sharp'], q['low'])); o += len(a)
+    V, N, UV, W, EX, F = (np.concatenate(q) for q in (V, N, UV, W, EX, I)); own = np.concatenate([np.full(q[1], q[2] > 0) for q in parts]); sets = [np.concatenate([i for i, q in zip(I, parts) if q[k] > 0]) for k in (2, 4)]; EX[:, 2] = occlusion(V, sets[0], N) if own.all() else np.where(own, occlusion(V, sets[0], N), occlusion(V, sets[1], N)); np.savez(f'/tmp/cast_{p.name}.npz', V=V.astype(np.float32), F=F.astype(np.uint32), U=UV.astype(np.float32)); total = sum(q[4] for q in parts); close = p.size > 1024
     # one index list per level of detail over the same corners
-    raw = f'/tmp/cast_{p.name}'; V.astype(np.float32).tofile(raw + '.v'); UV.astype(np.float32).tofile(raw + '.u'); N.astype(np.float32).tofile(raw + '.n'); [f.astype(np.uint32).tofile(f'{raw}.{i}.f') for i, f in enumerate(I)]; json.dump(dict(parts=[[int(q[2]), q[3]] for q in parts], lods=[l / total for l in lods]), open(raw + '.json', 'w')); r = subprocess.run(['node', '/root/work/gen/cast_lods.mjs', raw], capture_output=True, text=True); print(r.stdout.strip(), r.stderr[-600:])
+    raw = f'/tmp/cast_{p.name}'; V.astype(np.float32).tofile(raw + '.v'); UV.astype(np.float32).tofile(raw + '.u'); N.astype(np.float32).tofile(raw + '.n'); EX[:, 2].astype(np.float32).tofile(raw + '.a'); [f.astype(np.uint32).tofile(f'{raw}.{i}.f') for i, f in enumerate(I)]; [(f[EX[f, 2].max(1) > .30] if close and q['zone'] == 2 else f).astype(np.uint32).tofile(f'{raw}.{i}.g') for i, (f, q) in enumerate(zip(I, p.parts))];   # .g: for the crowd, without the inside of mouth and nose
+    json.dump(dict(parts=[[int(q[2]), q[3], int(q[4])] for q in parts], close=close, lods=[1.] * close + [l / total for l in lods]), open(raw + '.json', 'w')); r = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(mh.__file__)), 'cast_lods.mjs'), raw], capture_output=True, text=True); print(r.stdout.strip(), r.stderr[-600:])
     top = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, top, 1); w /= np.maximum(w.sum(1, keepdims=True), 1e-6); w = np.round(w * 255).astype(int); w[:, 0] += 255 - w.sum(1); blob = b''; info = dict(cast=1, lods=[]); lo, hi = V.min(0), V.max(0)
     def put(a): nonlocal blob; blob += b'\0' * (-len(blob) % 4); r = [len(blob), int(a.size)]; blob += a.tobytes(); return r
+    L = [np.fromfile(f'{raw}.lod{i}', np.uint32) for i in range(len(lods) + close)]; use = np.unique(np.concatenate(L)); to = np.zeros(len(V), np.int64); to[use] = np.arange(len(use)); V, N, UV, EX, top, w = (q[use] for q in (V, N, UV, EX, top, w))   # only the corners somebody uses
     big = len(V) > 65535; assert not big, len(V); com = dict(pos=put(V.astype(np.float32)), nor=put(np.round(np.concatenate([N, 0 * N[:, :1]], 1) * 127).astype(np.int8)), uv=put(np.round(UV * 65535).astype(np.uint16)), si=put(top.astype(np.uint8)), sw=put(w.astype(np.uint8)), ex=put(np.stack([np.round(EX[:, 0] * 255), EX[:, 1], np.round(EX[:, 2] * 255), np.round(EX[:, 3] * 255)], 1).astype(np.uint8)))
-    for i in range(len(lods)): f = np.fromfile(f'{raw}.lod{i}', np.uint32); info['lods'].append(dict(com, idx=put(f.astype(np.uint16)), tris=len(f) // 3))
+    for f in L: f = to[f]; info['lods'].append(dict(com, idx=put(f.astype(np.uint16)), tris=len(f) // 3))
     h = json.dumps(info).encode(); h += b' ' * (-len(h) % 4); open(OUT + p.name + '.bin', 'wb').write(struct.pack('<I', len(h)) + h + blob); cv2.imwrite(OUT + p.name + '.webp', (np.clip(p.pic[..., [2, 1, 0, 3]], 0, 1) * 255).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88]); print(p.name, len(V), 'verts', len(blob) // 1024, 'KB', os.path.getsize(OUT + p.name + '.webp') // 1024, 'KB', [l['tris'] for l in info['lods']])
-def occlusion(V, F, N, rays=48, far=.45):
+def occlusion(V, F, N, rays=int(os.environ.get('RAYS', 48)), far=.45):
     import mathutils; from mathutils.bvhtree import BVHTree; t = BVHTree.FromPolygons(V.tolist(), F.tolist()); r = np.random.default_rng(3); D = r.normal(size=(rays, 3)); D /= np.linalg.norm(D, axis=1, keepdims=True); u, first, inv = np.unique(np.round(np.concatenate([V * 500, N * 6], 1)).astype(np.int64), axis=0, return_index=True, return_inverse=True); o = np.zeros(len(u)); 
     for k, i in enumerate(first):
         n = N[i]; p = V[i] + n * .004; d = D * np.sign(D @ n)[:, None]; c = d @ n; s_ = 0.

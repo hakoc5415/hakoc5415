@@ -1,2 +1,3 @@
 dist/
 test/world.bundle.js
+__pycache__/

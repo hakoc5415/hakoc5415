@@ -5,7 +5,7 @@ import { Sets } from '../set.js';
 import { Sky } from './sea.js';
 import { Flags, FLAG } from '../flags.js';
 import { glows } from '../glass.js';
-import { G, add, remove, people, drummer, rings, confetti, seeded, phase, rnd, lerp, clamp, smooth, bump, setLight } from '../stage.js';
+import { G, add, remove, one, drummer, rings, confetti, seeded, phase, rnd, lerp, clamp, smooth, bump, setLight } from '../stage.js';
 const V1 = new THREE.Vector3(), PZ = -49, DOOR = 48, C = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
 export class King {
   static async load() {
@@ -13,7 +13,7 @@ export class King {
     // the windows wake from the outer ends towards the middle, ground floor first; the balcony door is the last of all
     const at = (i) => { const w = i - 2, b = Math.floor(w / 3), f = w % 3, x = b < 6 ? b - 9 : b < 12 ? b - 2 : b - 15; return [x, f]; }; c.order = Array.from({ length: 57 }, (_, i) => i + 2).filter((g) => g !== DOOR).sort((p, q) => { const [a, f] = at(p), [b, h] = at(q); return (9 - Math.abs(a)) + f * 1.4 + rnd(p) * 3.5 - ((9 - Math.abs(b)) + h * 1.4 + rnd(q) * 3.5); }); return c;
   }
-  enter() { G.scene.add(this.sky.mesh); this.own = [add(this.sets.pool('palace', 1)), add(this.flags), add(this.glow)]; this.spot = { uFill: { value: new THREE.Color(1.7, 1.4, 1.1) }, uSun: { value: new THREE.Color(1.2, .8, .5) } }; this.king = people('king', [1, 1, 1, 1, 0], this.spot); this.sky.u.uStars.value = 1; this.sky.u.uTone.value.setRGB(.030, .046, .098); this.lit = new Float32Array(64); this.pulse = 0; this.out = 0; this.wake = 0; for (let i = 0; i < 64; i++) this.sets.light(i + 1, 0); }
+  enter() { G.scene.add(this.sky.mesh); this.own = [add(this.sets.pool('palace', 1)), add(this.flags), add(this.glow)]; this.spot = { uFill: { value: new THREE.Color(1.7, 1.4, 1.1) }, uSun: { value: new THREE.Color(1.2, .8, .5) } }; this.king = one('king', this.spot); this.sky.u.uStars.value = 1; this.sky.u.uTone.value.setRGB(.030, .046, .098); this.lit = new Float32Array(64); this.pulse = 0; this.out = 0; this.wake = 0; for (let i = 0; i < 64; i++) this.sets.light(i + 1, 0); }
   leave() { G.scene.remove(this.sky.mesh); for (const p of [...this.own, ...this.king.pools]) remove(p); }
   drop() { this.sets.drop(); this.sky.drop(); G.fans.forget('king'); }
   wet = false; pace = 0; wind = .05; dim = .45; air = 'night'; expo = 1.15;

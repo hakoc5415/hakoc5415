@@ -7,7 +7,7 @@ import { Crowd } from '../crowd.js';
 import { Flags, FLAG } from '../flags.js';
 import { cards } from '../glass.js';
 import { make } from '../forge.js';
-import { G, add, remove, people, drummer, confetti, person, seeded, phase, toShip, rnd, lerp, clamp, smooth, bump, setLight, KIT } from '../stage.js';
+import { G, add, remove, people, one, drummer, confetti, person, seeded, phase, toShip, rnd, lerp, clamp, smooth, bump, setLight, KIT } from '../stage.js';
 const V1 = new THREE.Vector3(), BUS = 3.05, L = 16, TILE = 32, FRONT = 12.2, FAR = 172, NEAR = 50, WAY = 330, LEFT = ['k1', 'k3', 'k2', 'k1', 'uni', 'k3', 'k2'], RIGHT = ['k2', 'k1', 'k3', 'uni', 'k2', 'k3', 'k1'];
 export class Parade {
   static async load() {
@@ -16,7 +16,7 @@ export class Parade {
   }
   enter() {
     make(G.props, 'cup', 'jet'); const sun = [-.50, .66, .56]; setLight({ uSunDir: sun, uSun: [4.9, 4.4, 3.6], uSky: [.66, .84, 1.16], uGround: [.36, .31, .27], uFill: [.46, .46, .48], uFogC: [.62, .76, .96], uFogK: .0026, uFogE: 1.5, uFogSky: 0, uEnv: this.sky.env, uEnvMax: this.sky.info.envMax }); this.crowd.paint(.20, .62); G.scene.add(this.sky.mesh, this.crowd.mesh); this.own = []; this.P = {}; for (const [k, n] of [['k1', 5], ['k2', 5], ['k3', 5], ['uni', 5], ['bus', 1], ['street', 7], ['palace', 1]]) { const p = add(this.sets.pool(k, n)); this.own.push(p); this.P[k] = p; if (k[0] === 'k') { const f = add(this.sets.pool(k, 7, {}, true)); this.own.push(f); this.P[k + '-'] = f; } }
-    for (const p of [this.flags, this.bunting, this.trees]) this.own.push(add(p)); for (const [k, n] of [['cup', 1], ['jet', 5]]) { const p = add(G.props.pool(k, n)); this.own.push(p); this.P[k] = p; } this.team = people('player', [8, 24, 24, 24, 0]); this.king = people('king', [1, 1, 1, 1, 0]); this.S0 = G.S; this.go = 0; this.jets = -99;
+    for (const p of [this.flags, this.bunting, this.trees]) this.own.push(add(p)); for (const [k, n] of [['cup', 1], ['jet', 5]]) { const p = add(G.props.pool(k, n)); this.own.push(p); this.P[k] = p; } this.team = people('player', [8, 24, 24, 24, 0]); this.king = one('king'); this.S0 = G.S; this.go = 0; this.jets = -99;
   }
   leave() { G.scene.remove(this.sky.mesh, this.crowd.mesh); for (const p of [...this.own, ...this.team.pools, ...this.king.pools]) remove(p); }
   drop() { this.sets.drop(); this.sky.drop(); this.crowd.drop(); this.tree.dispose(); G.fans.forget('player'); G.fans.forget('king'); }

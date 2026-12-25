@@ -19,6 +19,8 @@ export function people(kind, sizes = [16, 34, 70, 170, 80], own = {}) {   // fou
   const F = G.fans, full = add(F.pool(kind, 1, sizes[0], own)), near = add(F.pool(kind, 2, sizes[1], own)), mid = add(F.pool(kind, 3, sizes[2], own)), low = add(F.pool(kind, 4, sizes[3], own)), mir = sizes[4] ? add(F.pool(kind, 3, sizes[4]), 2) : null, c = G.at = G.at || new THREE.Vector3();
   const put = (x, y, z, ...q) => { const dx = x - c.x, dy = y - c.y, dz = z - c.z, d = dx * dx + dy * dy + dz * dz; let L = d < 78 ? 0 : d < 230 ? 1 : d < 620 ? 2 : 3; const l = [full, near, mid, low]; while (L < 3 && l[L].n >= l[L].max) L++; l[L].put(x, y, z, ...q); if (G.mirror && mir && d < 620 && mir.n < mir.max) mir.put(x, y, z, ...q); }; put.pools = [full, near, mid, low, mir].filter(Boolean); [full, near, mid, low].forEach((p, i) => { p.mesh.renderOrder = -4 + i; }); return put;   // people first, near ones before far ones: what they hide need not be painted
 }
+// somebody there is only one of, a king or a god: always the finest model, from however far the camera looks at him
+export function one(kind, own = {}) { const p = add(G.fans.pool(kind, 0, 1, own)), put = (...q) => p.put(...q); p.mesh.renderOrder = -4; put.pools = [p]; return put; }
 function hero(k) { if (G.hero[k]) return; const a = add(G.fans.pool(k, 0, 2)), b = add(G.fans.pool(k, 1, 2), 2); G.hero[k] = (...q) => { a.put(...q); if (G.mirror) b.put(...q); }; }
 // the clothes of those who have a model of their own, and which of them they wear at the drum
 export const KIT = [[1.05, .035, .06], [.05, .45, .16], [1.1, .8, .05], [.95, .35, .04]], WOOL = [[1.05, .62, .20], [.95, .24, .16], [.36, .52, .92], [.52, .72, .34], [.72, .50, .36], [.42, .42, .46]];
