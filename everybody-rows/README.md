@@ -27,7 +27,7 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
 - **Music and waves:** `tune` in `src/journey.js` says which piece belongs to which wave, so a wave can be added in the middle without changing the others; then `node tools/render-audio.mjs w23 w24`.
 - **The top of the screen:** a heart that empties, the points, and one line for the way: a shield for every wave of the chapter, the flag of the next place at its end.
 - **The lettering:** big words are cut from the same block as the RO mark (white face, red side, a little tilted), in Protest Strike; `--block`, `--fire`, `--line` and `--thin` in `style.css`. Running text is Archivo.
-- **The way:** Finish the waves and the next place opens; when the heart is empty the journey ends, and the last screen says why and how far it was.
+- **The way:** The player never reads the word "wave": how far it is to the next place is shown with dots only (`dots` in `src/ui.js`), in the story, at the top, in the pause and on the last screen; Valhalla has the sign for without end. When all dots are full the next place opens; when the heart is empty the journey ends, and the last screen says why and how far it was.
 - **Points and kroner:** at the end the points turn into kroner (`kroner` in `src/goals.js`). The shop (`src/goods.js` the goods and their prices, `src/shop.js` the screen) sells powers in levels (longer fire, stronger heart, shield, warm start, quick hands, fuller purse) and looks: eight drummers, seven shirts, seven drums, five drum sounds, five fires, five kinds of confetti. The next prize is always shown.
 - **Places change by themselves.** The next one is loaded while you row; if a slow phone is not ready, the song waits.
 - **Why again:** up to three horns per chapter, a record for every place you start from, missions, one challenge a day, drummers to unlock. You can start from any chapter you have reached.
@@ -44,6 +44,7 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
     node test/balance.mjs            # how far four kinds of player get
     node test/live.cjs 240 320 '&fast&chapter=3'   # real clock, real touches: is on the beat judged on the beat? (needs Playwright)
     node test/learn.cjs 6            # somebody who has never seen the game, with real touches, in one place
+    node test/over.cjs               # the last screen: everything can be read, on short, narrow and wide phones
     node test/teach.cjs              # the lesson for each colour: once, in time, and the game goes on
     node test/tough.cjs              # a call, three fingers, a pause in a long RO, turning the screen, lost graphics
     node test/smooth.cjs 4           # a phone four times slower: how long does it ever stand still, and when?
