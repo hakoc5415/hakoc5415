@@ -36,14 +36,14 @@ const PLACES = {
     ro: (k, t, r, d, h) => { k.choir(t, [hz(r, .25), hz(r, .5), hz(r + 7, .5), hz(r)], d * 1.2, .20 + .03 * h); k.horn(t, hz(r, .25), d, .22); k.horn(t, hz(r + 7, .5), d, .14); k.taiko(t, .28, .55); },
     beat: (k, t, q, b, h, r) => { if (q % 4 === 0) k.throat(t, hz(r, .25), b * 3.9, .10); if (q % 2 === 1 || q % 2 === 1.5) k.taiko(t, .09, 1.5); if (q % 1 === .5) k.pluck(t, hz(r + 7, .5), b * .4, .06, .5); }, lead: (k, t, f, d) => { k.horn(t, f, d, .10); k.fiddle(t, f, d, .03); }, open: (k, t, f, d) => { k.horn(t, f / 2, d, .20); k.throat(t, hz(0, .25), d, .12); } },
 };
-function wave(i) {
-  const w = makeWave(i), b = 60 / w.bpm, P = PLACES[w.C.id], n = w.C.bpm.length, heat = n > 1 ? w.j / (n - 1) : 1, minor = P.tune === MINOR ? 3 : 4;
+function wave(i, hard) {
+  const w = makeWave(i, hard), b = 60 / w.bpm, P = PLACES[w.C.id], n = w.C.bpm.length, heat = n > 1 ? w.j / (n - 1) : 1, minor = P.tune === MINOR ? 3 : 4;
   return { id: 'w' + w.tune, end: w.beats * b, room: P.room, wet: P.wet, play: (k) => {
     const root = (q) => P.roots[((Math.floor((q - w.pre) / 4) % 4) + 4) % 4];
     if (w.pre) { for (const [q, s, l] of P.tune) P.open(k, q * b, hz(s), l * b); k.roll?.((w.pre - 1) * b, b, .03); }
     for (const x of w.notes) { const t = x.b * b, r = root(x.b), sp = x.b < w.a || x.b >= w.c ? 1 : .5; if (x.type === 'big' || x.type === 'still') continue; if (x.type === 'drum') { if (x.b < w.c) k.bass(t, hz(r, .5), sp * b * .55, .22); continue; } if (x.type === 'rush') { P.ro(k, t, r, 1.6 * b, heat); k.roll?.(t, x.len * b, .045); for (let q = 0; q < x.len; q += .5) { k.bass(t + q * b, hz(r + [0, 0, 3, 3, 5, 5, 7, 7, 10, 10, 12][Math.round(q * 2)], .5), b * .3, .20 + .02 * q); if (q % 1 === 0) k.taiko(t + q * b, .12 + .03 * q, 1.3); } P.ro(k, t + x.len * b, r + 12, .5 * b, heat); continue; } const d = (x.len || sp * 1.1) * b; P.ro(k, t, r, d, heat); k.bass(t, hz(r, .25), d * .9, .28); }
     const g0 = w.k < 2 ? w.a : w.pre; for (let q = g0; q < w.c; q += .5) P.beat(k, q * b, q - w.pre, b, heat, root(q));
-    if (i > 0) for (let q = w.a, j = 0; q < w.c; q += 8, j++) for (const [at, s, d] of j % 2 ? P.answer : P.tune) if (q + at < w.c) P.lead(k, (q + at) * b, hz(s), d * b * .96, heat);
+    if (i > 0 || hard) for (let q = w.a, j = 0; q < w.c; q += 8, j++) for (const [at, s, d] of j % 2 ? P.answer : P.tune) if (q + at < w.c) P.lead(k, (q + at) * b, hz(s), d * b * .96, heat);
     // the held breath, the big one, and home again
     const h = w.c * b, t = w.big * b; k.throat(h, hz(0, .25), 1.7 * b, .05); k.taiko(t, .7, .75); k.crash(t, .10, 2); k.choir(t, [hz(0, .5), hz(7, .5), hz(0), hz(minor), hz(7)], 3.2 * b, .16); for (const s of [0, 7, 12]) k.horn(t, hz(s, .5), 2.4 * b, .16); P.ro(k, t, 0, 2.4 * b, 1); [0, minor, 7, 12, 12 + minor, 19].forEach((s, j) => P.lead(k, t + (1 + j / 4) * b, hz(s), b * .3, 1));
     // while everybody looks: the tune as a march, horns in front, bells on top
@@ -51,4 +51,4 @@ function wave(i) {
     else if (w.tail) { const z = w.big + 4, T = (q) => (z + q) * b; k.roll?.((z - 1) * b, b, .05); for (const [q, s, l] of P.tune) { k.horn(T(q), hz(s), l * b * .95, .15); k.horn(T(q), hz(s, .5), l * b * .95, .10); k.bell(T(q), hz(s, 4), 1.6, .035); } [0, 5, 7, 0].forEach((r, j) => { k.choir(T(j * 2), [hz(r, .5), hz(r + 4), hz(r + 7)], 2 * b, .12); k.bass(T(j * 2), hz(r, .25), 1.7 * b, .26); k.taiko(T(j * 2), .34, .9); for (const q of [.5, 1, 1.5, 1.75]) k.snare(T(j * 2 + q), .035); }); k.taiko(T(8), .6, .75); k.crash(T(8), .09, 2.4); k.choir(T(8), [hz(0, .5), hz(7, .5), hz(0), hz(4), hz(7), hz(12)], 2 * b, .16); for (const s of [0, 4, 7, 12]) k.horn(T(8), hz(s), 1.9 * b, .11); k.bass(T(8), hz(0, .25), 1.9 * b, .28); }
   } };
 }
-export const SONGS = Object.fromEntries(Array.from({ length: TUNES }, (_, i) => wave(i)).map((w) => [w.id, w])); void CHAPTERS; void FIRST;
+export const SONGS = Object.fromEntries(Array.from({ length: TUNES * 2 }, (_, i) => wave(i % TUNES, i >= TUNES)).map((w) => [w.id, w])); void CHAPTERS; void FIRST;

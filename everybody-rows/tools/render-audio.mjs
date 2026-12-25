@@ -11,7 +11,7 @@ const js = (await build({ entryPoints: [here + 'synth.js'], bundle: true, format
 
 // MP3 decoders pad the start differently on every phone. A click at 0.1 s lets
 // the game find the true start; the song itself begins at 0.5 s.
-const jobs = Array.from({ length: 25 }, (_, i) => ['song/w' + i, `renderSong(Synth.SONGS.w${i})`, 2, 0.5]);
+const jobs = [...Array(25).keys(), ...Array.from({ length: 25 }, (_, i) => i + 40)].map((i) => ['song/w' + i, `renderSong(Synth.SONGS.w${i})`, 2, 0.5]);
 const only = process.argv.slice(2).map((q) => 'song/' + q);
 const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM || undefined }); // set CHROMIUM to use an installed browser
 const todo = jobs.filter(([n]) => !only.length || only.includes(n)); const work = async () => { for (let j; (j = todo.shift());) await one(j); };

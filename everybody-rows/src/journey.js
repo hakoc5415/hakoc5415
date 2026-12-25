@@ -12,11 +12,26 @@ export const CHAPTERS = [
   { id: 'parade', bpm: [138, 141], tune: [18, 19], tail: 5, meter: [0, 1300, 'metres'], kinds: [['ro', 'twice', 'rush', 'still'], ['ro', 'twice', 'hold', 'rush', 'still']] },
   { id: 'valhalla', bpm: [144, 147, 150], tune: [20, 21, 22], meter: [1, 99, 'saga'], kinds: [['side', 'twice', 'still', 'rush'], ['ro', 'twice', 'hold', 'rush', 'still'], ['ro', 'side', 'hold', 'rush', 'still', 'twice']], endless: true },
 ];
+// The same nine places for those who have rowed there already: faster, with more colours, and with music of its own (piece number + MASTER)
+export const HARD = [
+  { bpm: [104, 109, 114, 119], kinds: [['ro', 'side', 'twice'], ['ro', 'side', 'still', 'rush'], ['ro', 'hold', 'twice', 'still'], ['ro', 'side', 'rush', 'twice', 'still']] },
+  { bpm: [124, 128], kinds: [['ro', 'rush', 'twice', 'still'], ['ro', 'side', 'twice', 'rush', 'hold']] },
+  { bpm: [130, 133], kinds: [['ro', 'side', 'still', 'hold', 'twice'], ['ro', 'still', 'rush', 'twice']] },
+  { bpm: [135, 138], kinds: [['ro', 'side', 'twice', 'still', 'rush'], ['side', 'twice', 'hold', 'rush']] },
+  { bpm: [140, 142, 144, 146, 148], kinds: [['ro', 'twice', 'still', 'rush'], ['side', 'hold', 'rush', 'twice'], ['ro', 'side', 'twice', 'still', 'hold'], ['side', 'rush', 'twice', 'still'], ['ro', 'side', 'twice', 'rush', 'still', 'hold']] },
+  { bpm: [149, 151, 153], kinds: [['side', 'rush', 'twice', 'still'], ['ro', 'side', 'hold', 'rush', 'twice'], ['side', 'twice', 'still', 'rush', 'hold']] },
+  { bpm: [154, 156], kinds: [['side', 'hold', 'still', 'twice'], ['side', 'hold', 'rush', 'still', 'twice']] },
+  { bpm: [158, 160], kinds: [['ro', 'side', 'twice', 'rush', 'still'], ['side', 'twice', 'hold', 'rush', 'still']] },
+  { bpm: [162, 165, 168], kinds: [['side', 'twice', 'still', 'rush'], ['side', 'twice', 'hold', 'rush', 'still'], ['side', 'hold', 'rush', 'still', 'twice']] },
+];
+export const MASTER = 40;
 export const UP = 3;   // in Valhalla, where it never ends, every wave is this much faster than the last
 export const PRE = 8;   // beats of story before the first drum of a chapter
 export const FIRST = CHAPTERS.map((_, i) => CHAPTERS.slice(0, i).reduce((a, c) => a + c.bpm.length, 0));
 export const LAST_CHAPTER = CHAPTERS.length - 1;
-export function where(k) { let c = 0; while (c < LAST_CHAPTER && k >= FIRST[c + 1]) c++; const C = CHAPTERS[c], j = k - FIRST[c], n = C.bpm.length; return { ch: c, j, C, tune: C.tune[j % n], level: C.tune[0] + (c === LAST_CHAPTER ? j : j * (c === 4 ? .5 : 1)), bpm: j < n ? C.bpm[j] : C.bpm[j % n] + Math.floor(j / n) * UP * n, kinds: C.kinds[j % n], first: j === 0, last: !C.endless && j === n - 1, round: Math.floor(j / n) }; }
+export function where(k, hard = false) { let c = 0; while (c < LAST_CHAPTER && k >= FIRST[c + 1]) c++; const C = CHAPTERS[c], j = k - FIRST[c], n = C.bpm.length; const L = hard ? HARD[c] : C, t = C.tune[j % n], base = L.bpm[j % n];
+  return { ch: c, j, C, hard, tune: t + (hard ? MASTER : 0), base, level: hard ? 21 + C.tune[0] * .2 + j * (c === LAST_CHAPTER ? 1.2 : .1) : C.tune[0] + (c === LAST_CHAPTER ? j : j * (c === 4 ? .5 : 1)), bpm: base + Math.floor(j / n) * UP * n, kinds: L.kinds[j % n], first: j === 0, last: !C.endless && j === n - 1, round: Math.floor(j / n) };   // base: the tempo its music was played in
+}
 export const TUNES = FIRST[LAST_CHAPTER] + CHAPTERS[LAST_CHAPTER].bpm.length;   // as many pieces as waves
 
 // ---------- words, in the player's own language where I know it

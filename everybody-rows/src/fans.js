@@ -54,7 +54,7 @@ precision highp float; precision highp sampler2D;
 in vec2 vUv; in vec3 vW, vR0, vR1, vR2, vLook; in float vZone, vFl; out vec4 outColor;
 uniform sampler2D uColor, uNormal, uOrm, uFace; uniform vec3 cameraPosition; in vec3 vN; in vec2 vAR;
 #ifdef CAST
-uniform vec3 uPal[8];
+uniform vec3 uPal[8]; uniform float uTime;
 #endif
 #ifdef BODY
 in vec3 vRest; uniform vec3 uSkin; uniform sampler2D uBack; uniform vec4 uBox;
@@ -109,6 +109,9 @@ void main() {
   col += env(r, rough * 6.5) * F * ao * 1.5;
   vec3 h = normalize(v + uSunDir); float al = rough * rough, nh = max(dot(n, h), 0.), d = nh * nh * (al * al - 1.) + 1.;
   col += uSun * max(nl, 0.) * (f0 + (1. - f0) * p5(1. - max(dot(v, h), 0.))) * min(al * al / (12.57 * d * d * max(nv, .2)), 6.) * ao;
+#ifdef CAST
+  if (z == 8.) col = col * .22 + a * (.80 + .25 * sin(uTime * 2.1 + vW.y * 26. + vW.x * 9.));   // what shines by itself: lamps, ice under the northern lights
+#endif
   col = haze(col, vW);
   outColor = vec4(film(col), 1.);
 }`;
