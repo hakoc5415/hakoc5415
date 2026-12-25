@@ -1,6 +1,7 @@
 // Why you run again: three missions that keep getting harder, one shared challenge a day, and a record to chase.
 import { CHAPTERS } from './journey.js';
 import { perks, renew } from './goods.js';
+import { tidyMe } from './look.js';
 import { missions, dailies, weeklies, dayKey, weekKey, known, rise, DAY, WEEK, MEDALS, STEPS, medal } from './quests.js';
 export { missions, text, dayKey, weekKey } from './quests.js';
 const SUMS = ['perfect', 'big', 'sets', 'blazes', 'pressed', 'stills', 'holds', 'clean', 'coins', 'waves', 'twice'];
@@ -11,13 +12,13 @@ const kindOf = (v) => Array.isArray(v) ? 'list' : v === null ? 'none' : typeof v
 export function tidy(d) {
   if (kindOf(d) !== 'object') return null; const F = { ...fresh(), up: {}, seen: {} }, o = {}; for (const k in d) if (!(k in F) || kindOf(d[k]) === kindOf(F[k])) o[k] = d[k]; else if (kindOf(F[k]) === 'number' && kindOf(d[k]) === 'string') o[k] = +d[k];
   for (const k of ['coins', 'runs', 'best', 'rush', 'streak', 'lastDay', 'reached', 'level']) if (k in o) o[k] = whole(o[k]); if ('level' in o) o.level = Math.max(1, o.level); if ('reached' in o) o.reached = Math.min(o.reached, CHAPTERS.length - 1); if ('bias' in o) o.bias = Number.isFinite(o.bias) ? Math.max(-.06, Math.min(.12, o.bias)) : 0;
-  if (o.horns) o.horns = o.horns.slice(0, CHAPTERS.length).map((n) => Math.min(3, whole(n))); if (o.bests) o.bests = o.bests.slice(0, CHAPTERS.length).map(whole); if (o.own) o.own = o.own.filter((k) => typeof k === 'string'); for (const k of ['sum', 'top', 'med', 'up']) if (o[k]) o[k] = Object.fromEntries(Object.entries(o[k]).map(([a, v]) => [a, whole(v)])); for (const k of ['m', 'days', 'weeks']) if (o[k]) o[k] = o[k].filter((m) => kindOf(m) === 'object'); return o;
+  if (o.horns) o.horns = o.horns.slice(0, CHAPTERS.length).map((n) => Math.min(3, whole(n))); if (o.bests) o.bests = o.bests.slice(0, CHAPTERS.length).map(whole); if (o.own) o.own = o.own.filter((k) => typeof k === 'string'); for (const k of ['sum', 'top', 'med', 'up']) if (o[k]) o[k] = Object.fromEntries(Object.entries(o[k]).map(([a, v]) => [a, whole(v)])); for (const k of ['m', 'days', 'weeks']) if (o[k]) o[k] = o[k].filter((m) => kindOf(m) === 'object'); if ('me' in o) { o.me = tidyMe(o.me); if (!o.me) delete o.me; } return o;
 }
 /** Two saves of one player become one: what was won stays won, the rest comes from the save with more journeys. */
 export function blend(a, b, purse = false) {
   if (!b) return a; if (!a) return { ...fresh(), ...b }; const [n, o] = (b.runs || 0) > (a.runs || 0) ? [b, a] : [a, b], H = []; for (let i = 0; i < Math.max(n.horns?.length || 0, o.horns?.length || 0); i++) H[i] = Math.max(n.horns?.[i] || 0, o.horns?.[i] || 0);
   const lv = (o.level || 1) > (n.level || 1) ? o : n, sum = {}; for (const k of SUMS) sum[k] = purse ? (n.sum?.[k] || 0) + (o.sum?.[k] || 0) : Math.max(n.sum?.[k] || 0, o.sum?.[k] || 0); const both = (f) => Object.fromEntries([...new Set([...Object.keys(n[f] || {}), ...Object.keys(o[f] || {})])].map((k) => [k, Math.max(n[f]?.[k] || 0, o[f]?.[k] || 0)])); const day = (o.lastDay || 0) > (n.lastDay || 0) ? o : n;
-  return { ...fresh(), ...n, level: lv.level || 1, m: lv.m || missions(lv.level || 1), best: Math.max(n.best || 0, o.best || 0), rush: Math.max(n.rush || 0, o.rush || 0), bests: CHAPTERS.map((_, i) => Math.max(n.bests?.[i] || 0, o.bests?.[i] || 0)), reached: Math.max(n.reached || 0, o.reached || 0), horns: H, own: [...new Set([...(n.own || ['lars']), ...(o.own || [])])], up: both('up'), med: both('med'), top: both('top'), met: both('met'), shirt: !!(n.shirt || o.shirt), coins: purse ? (n.coins || 0) + (o.coins || 0) : n.coins || 0, runs: purse ? (n.runs || 0) + (o.runs || 0) : n.runs || 0, streak: day.streak || 0, lastDay: day.lastDay || 0, sum };
+  return { ...fresh(), ...n, level: lv.level || 1, m: lv.m || missions(lv.level || 1), best: Math.max(n.best || 0, o.best || 0), rush: Math.max(n.rush || 0, o.rush || 0), bests: CHAPTERS.map((_, i) => Math.max(n.bests?.[i] || 0, o.bests?.[i] || 0)), reached: Math.max(n.reached || 0, o.reached || 0), horns: H, own: [...new Set([...(n.own || ['lars']), ...(o.own || [])])], up: both('up'), med: both('med'), top: both('top'), met: both('met'), ...(n.me || o.me ? { me: n.me || o.me } : {}), shirt: !!(n.shirt || o.shirt), coins: purse ? (n.coins || 0) + (o.coins || 0) : n.coins || 0, runs: purse ? (n.runs || 0) + (o.runs || 0) : n.runs || 0, streak: day.streak || 0, lastDay: day.lastDay || 0, sum };
 }
 export class Career {
   constructor(store) { this.store = store; this.open(); }

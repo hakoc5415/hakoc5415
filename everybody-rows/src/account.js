@@ -1,13 +1,11 @@
 // Who is playing. A guest, or a player with a name and a password. No e-mail address, no real name, nothing else is asked for.
 // Two drivers with the same five calls: Device keeps accounts in this browser, Server keeps them online (Firebase over plain HTTPS).
 export const NAME = [3, 16], PASS = 8;
-const SAME = { ı: 'i', ø: 'o', æ: 'ae', å: 'a', ß: 'ss', đ: 'd', ð: 'd', þ: 'th', ł: 'l' };
-/** Two names that look alike are one name: "Håkon", "HAKON" and "hakon" all become "hakon". */
-export const fold = (s) => String(s || '').trim().replace(/İ/g, 'i').toLowerCase().replace(/[ıøæåßđðþł]/g, (c) => SAME[c]).normalize('NFD').replace(/[^a-z0-9]/g, '');
+import { fold, rude } from './words.js'; export { fold };
 export const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 export class Refusal extends Error { constructor(code) { super(code); this.code = code; } }
 /** What is wrong with a new name or password, as a code for the words on screen; '' when it is fine. */
-export const badName = (s) => { const n = clean(s); return n.length < NAME[0] ? 'short' : n.length > NAME[1] ? 'long' : /[^\p{L}\p{N} ._-]/u.test(n) || fold(n).length < NAME[0] ? 'signs' : ''; };
+export const badName = (s) => { const n = clean(s); return n.length < NAME[0] ? 'short' : n.length > NAME[1] ? 'long' : /[^\p{L}\p{N} ._-]/u.test(n) || fold(n).length < NAME[0] ? 'signs' : rude(n) ? 'rude' : ''; };
 export const badPass = (s, name = '') => String(s || '').length < PASS ? 'pshort' : /^(.)\1*$/.test(s) || fold(s) === fold(name) || ['12345678', '123456789', 'password', 'qwertyui', 'sifre123'].includes(String(s).toLowerCase()) ? 'peasy' : '';
 /** 0 to 4: how hard the password is to guess. */
 export const strength = (s) => { s = String(s || ''); if (!s) return 0; const kinds = [/\p{Ll}/u, /\p{Lu}/u, /\d/, /[^\p{L}\d]/u].filter((r) => r.test(s)).length, n = new Set(s).size; return badPass(s) ? 1 : Math.min(4, 1 + (s.length >= 10) + (s.length >= 14 || n >= 10) + (kinds >= 3 || s.length >= 18)); };

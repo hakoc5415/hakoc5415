@@ -45,6 +45,7 @@ def fan(k):
     for q in np.unique(lt[fz == 0]):   # the old eyes and teeth
         m = (lt == q) & (fz == 0); Q = P[F[m]].reshape(-1, 3); e = np.ptp(Q, axis=0).max(); o = Q.mean(0)
         if e < .085 and abs(o[1] - (H['eye'][1] + H['lip'][1]) / 2) < .075 and abs(o[0]) < .06 and o[2] > H['c'][2]: head |= m; print('  gone', m.sum(), o.round(2), e.round(3))
+    if k == 'ingrid': head |= (fz == 0) & (np.abs(c[:, 0]) < .03) & (c[:, 1] > 1.15) & (c[:, 1] < 1.20) & (c[:, 2] < -.09)   # the ribbon of the plait she no longer has
     for q, (tr, lo) in {0: (99999, 900), 1: (99999, 780), 2: (99999, 0), 3: (99999, 300), 5: (99999, 330)}.items():
         m = (fz == q) & ~head
         if m.any(): p.parts.append(dict(P=P, F=F[m], U=O['U'][F[m]], W=O['W'], zone=q, tris=int(m.sum()), cell=None, pic=None, fl=O['ex'][:, 0] / 255., tone=1, rough=0, sharp=1., low=lo, nor=O['N']))

@@ -30,12 +30,12 @@ def split(P, F, W):   # every triangle becomes four
 def relax(P, F, n, keep=.5):
     for _ in range(n): S = np.zeros_like(P); k = np.zeros(len(P)); [(np.add.at(S, F[:, i], P[F[:, (i + 1) % 3]]), np.add.at(k, F[:, i], 1), np.add.at(S, F[:, (i + 1) % 3], P[F[:, i]]), np.add.at(k, F[:, (i + 1) % 3], 1)) for i in range(3)]; P = P * keep + S / k[:, None] * (1 - keep)
     return P
-def grown(p, H, tone, cell, length=.06, tris=3600, full=1., narrow=.42, tash=1.):
+def grown(p, H, tone, cell, length=.06, tris=3600, full=1., narrow=.42, tash=1., under=.046, rise=0.):
     """a beard grown from the face itself: the skin below the line of the beard, lifted, combed downwards and drawn out at the chin"""
     e, l, c = H['eye'], H['lip'], H['chin']; nose = l[1] + .020; F = np.array([(v[0], v[j], v[j + 1]) for (v, t), g in zip(mh.BASE_F, mh.BASE_G) if g == 'body' for j in range(1, len(v) - 1)]); P, W = p.b.V.copy(), p.b.W.copy()
     def f(P, ragged=1.):
         x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]; top = np.interp(x, [0, .010, .028, .042, .056, .066, .074], [nose - .0030, nose - .0030, nose - .0085, l[1] + .003, l[1] + .016, l[1] + .040, e[1] - .006]); hole = (np.sqrt((x / .0265) ** 2 + ((y - l[1] + .0030) / .0072) ** 2) - 1) * .012
-        d = np.minimum.reduce([top - y, hole, y - (c[1] - .046), z - (c[2] - .108 + .024 * np.clip((y - l[1] - .004) / .024, 0, 1))]); d = d + ragged * (.0010 * np.sin(P[:, 0] * 900 + y * 210) + .0006 * np.sin(P[:, 0] * 2100 - y * 400)); inside = (z < l[2] - .012 - .25 * x) & (x < .032) & (np.abs(y - l[1]) < .0125); return np.where(inside, -1, d)
+        d = np.minimum.reduce([top - y, hole, y - (c[1] - under + rise * np.clip((c[2] - .022 - z) / .070, 0, 1)), z - (c[2] - .108 + .024 * np.clip((y - l[1] - .004) / .024, 0, 1))]); d = d + ragged * (.0010 * np.sin(P[:, 0] * 900 + y * 210) + .0006 * np.sin(P[:, 0] * 2100 - y * 400)); inside = (z < l[2] - .012 - .25 * x) & (x < .032) & (np.abs(y - l[1]) < .0125); return np.where(inside, -1, d)
     C = P[F].mean(1); F = F[(np.abs(C[:, 0]) < .11) & (C[:, 1] > c[1] - .09) & (C[:, 1] < e[1] + .02) & (C[:, 2] > c[2] - .14)]; F = F[f(P[F].reshape(-1, 3), 0).reshape(-1, 3).max(1) > -.004]; u, i = np.unique(F, return_inverse=True); P, W, F = P[u], W[u], i.reshape(-1, 3)
     for _ in range(3): P, F, W = split(P, F, W); F = F[f(P[F].reshape(-1, 3)).reshape(-1, 3).max(1) > 0]
     u, i = np.unique(F, return_inverse=True); P, W, F = P[u], W[u], i.reshape(-1, 3); P = relax(P, F, 3); N = relax(normals(P, F), F, 8); N /= np.linalg.norm(N, axis=1, keepdims=True); d = f(P); x, y, z = P.T; a = np.clip(d / .013, 0, 1) ** .6; low = np.clip((l[1] - .010 - y) / .042, 0, 1); lip = np.clip((y - l[1] - .001) / .006, 0, 1) * np.clip((.040 - np.abs(x)) / .008, 0, 1); front = np.clip((z - (c[2] - .072)) / .060, 0, 1) ** .8
@@ -81,13 +81,7 @@ def ring(p, prof, c, r, m, cell, tris, zone=0, seg=40, front=1., rough=.3, tilt=
         for j in range(seg): b = i * n + j; F += [(b, b + 1, b + n + 1), (b, b + n + 1, b + n)]
     F = np.array(F); u = np.array([[(j / seg * 3) % 1.0001, i / (len(q) - 1)] for i in range(len(q)) for j in range(n)])[F]; u = np.array([[(x - x[:, 0].min() * 0) for x in [t]][0] for t in u]); fix = np.ptp(u[..., 0], axis=1) > .5; u[fix, :, 0] = np.where(u[fix, :, 0] < .5, u[fix, :, 0] + 1, u[fix, :, 0]).clip(0, 1); return P, F, u
 def gold(n=96): r = np.random.default_rng(4); a = np.ones((n, n, 4), np.float32); g = cv2.GaussianBlur(r.normal(size=(n, n)).astype(np.float32), (0, 0), 3); a[..., :3] = np.clip(np.array([.95, .66, .22]) * (1 + .9 * g[..., None]), 0, 1) ** (1 / 2.2); return a
-def king():
-    p = Person('king', KING, 1.80, 1536); H = headbox(p); face(p, 'skin_old_caucasian_male.jpg', 'eyes_lightblue.png', (.60, .585, .55), True); neck = p.b.J[ix['neck']]
-    a = img('outfit_mindfront_kimono.jpg'); g = a[..., 1:2]; w = np.clip((g - .63) / .06, 0, 1); a[..., :3] = (np.array([.44, .012, .028]) * (1 - w) + np.array([.90, .86, .78]) * w) ** (1 / 2.2) * np.clip(g / (.55 * (1 - w) + .74 * w), .8, 1.15); p.cloth('outfit_mindfront_kimono', a, 1, 5200, (0, 512, 512, 512), rough=.9, low=2900)
-    region(p, lambda c: (np.abs(c[:, 0]) < .112) & (c[:, 2] > neck[2] - .02) & (c[:, 1] > neck[1] - .42) & (c[:, 1] < neck[1] - .012), (704, 0, 192, 192), photo('linen'), 0, 420, grow=lambda P: .004 - .020 * np.clip((np.abs(P[:, 0]) - .072) / .025, 0, 1), mode='wrap', scale=4.); p.parts[-1]['pic'] = solid((.82, .82, .80), 64, .03)
-    region(p, lambda c: (np.abs(c[:, 0]) < .10) & (c[:, 1] > neck[1] - .03) & (c[:, 1] < neck[1] + .07), (896, 64, 128, 128), 'skin_old_caucasian_male.jpg', 2, 160)
-    region(p, lambda c: c[:, 1] < .13, (704, 192, 96, 96), solid((.30, .02, .03), 32), 0, 260, grow=.012, mode='wrap', rough=.9)
-    p.cloth('hair_short02', 'hair_short02_dye.png', 4, 2600, (512, 512, 512, 512), tone=(.62, .61, .58), low=650); grown(p, H, (.80, .79, .76), BEARD, length=.050); beard(p, H, 1, (.80, .79, .76), PLAIN, length=.060, wide=1.0)
+def crown(p, H):
     # the crown: a band of gold and ermine, eight leaves, red velvet, arches and an orb
     c = np.array([0, H['eye'][1] + .070, H['c'][2]]); r = (H['w'] + .010, (H['front'] - H['back']) / 2 + .006); g = (800, 192, 96, 96); bw = lambda P: p.bone(P, 'head')
     P, F, u = ring(p, [(.002, -.012), (.012, -.014), (.019, -.009), (.022, .002), (.019, .013), (.012, .018), (.002, .017)], c, r, 0, g, 0, seg=72); p.add(P, F, u, bw(P), 0, 1000, (896, 192, 128, 64), fur((.92, .90, .86), 96), rough=.9, low=260)
@@ -104,7 +98,14 @@ def king():
         P, F = join([(P, outward(P, F, P.mean(0))) for P, F in G]); p.add(P, F, planar(P, F), bw(P), 5, len(F) * fine, g, gold(), rough=.22, low=len(F) * (not fine))
         if fine: P, F = join([(P, outward(P, F, P.mean(0))) for P, F in J_]); p.add(P, F, planar(P, F), bw(P), 0, len(F), (704, 448, 64, 64), solid((.02, .05, .42), 32, .1), rough=.08, low=0)
     v = Vol((-.12, c[2] - .13, c[1] + .02), (.12, c[2] + .13, c[1] + .17), .006); v.add(v.ell((0, c[2], c[1] + .055), (r[0] - .002, r[1] - .002, .088)), .01); v.D = np.maximum(v.D, c[1] + .045 - v.Z) + .004 * np.sin(np.arctan2(v.X, v.Y - c[2]) * 8).astype(np.float32); P, F = out(v, 2400); p.add(P, F, planar(P, F), bw(P), 0, 1200, (704, 384, 64, 64), solid((.42, .008, .03), 48, .1), rough=.95, low=220)
-    return p
+def king():
+    p = Person('king', KING, 1.80, 1536); H = headbox(p); face(p, 'skin_old_caucasian_male.jpg', 'eyes_lightblue.png', (.60, .585, .55), True); neck = p.b.J[ix['neck']]
+    a = img('outfit_mindfront_kimono.jpg'); g = a[..., 1:2]; w = np.clip((g - .63) / .06, 0, 1); a[..., :3] = (np.array([.44, .012, .028]) * (1 - w) + np.array([.90, .86, .78]) * w) ** (1 / 2.2) * np.clip(g / (.55 * (1 - w) + .74 * w), .8, 1.15); p.cloth('outfit_mindfront_kimono', a, 1, 5200, (0, 512, 512, 512), rough=.9, low=2900)
+    region(p, lambda c: (np.abs(c[:, 0]) < .112) & (c[:, 2] > neck[2] - .02) & (c[:, 1] > neck[1] - .42) & (c[:, 1] < neck[1] - .012), (704, 0, 192, 192), photo('linen'), 0, 420, grow=lambda P: .004 - .020 * np.clip((np.abs(P[:, 0]) - .072) / .025, 0, 1), mode='wrap', scale=4.); p.parts[-1]['pic'] = solid((.82, .82, .80), 64, .03)
+    region(p, lambda c: (np.abs(c[:, 0]) < .10) & (c[:, 1] > neck[1] - .03) & (c[:, 1] < neck[1] + .07), (896, 64, 128, 128), 'skin_old_caucasian_male.jpg', 2, 160)
+    region(p, lambda c: c[:, 1] < .13, (704, 192, 96, 96), solid((.30, .02, .03), 32), 0, 260, grow=.012, mode='wrap', rough=.9)
+    p.cloth('hair_short02', 'hair_short02_dye.png', 4, 2600, (512, 512, 512, 512), tone=(.62, .61, .58), low=650); grown(p, H, (.80, .79, .76), BEARD, length=.050); beard(p, H, 1, (.80, .79, .76), PLAIN, length=.060, wide=1.0)
+    crown(p, H); return p
 def cloak(p, c, cell, tris, length=1.05, wide=.40, fur=None):
     """a heavy cloak hanging from the shoulders down the back"""
     J = p.b.J; sh = (J[ix['armL']] + J[ix['armR']]) / 2; n, m = 26, 18; P, U = [], []

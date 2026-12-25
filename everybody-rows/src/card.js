@@ -1,23 +1,11 @@
 // A picture to show to friends: the place you reached, your drummer in your own shirt, the score, and the question whether they can do better.
 // It is drawn on the phone itself, nothing is sent anywhere. Then the phone's own menu takes over; where a page may not open it, one can save, copy, or hold the picture.
-import * as THREE from 'three'; import { G, dressed, setLight } from './stage.js'; import { LIGHT } from './light.js'; import { blob } from './aside.js';
+import { G, dressed } from './stage.js'; import { portrait } from './studio.js'; import { blob } from './aside.js';
 import { $, again } from './menu.js'; import { T, W, num, fill } from './text.js'; import { CHAPTERS } from './journey.js'; import { FIRES } from './dial.js'; import { worn } from './goods.js'; import { LAND } from './lands.js'; import { HOME } from './server.js';
-const WI = 1080, HE = 1350, FACE = 'Strike, Archivo, system-ui, sans-serif', NAVY = '#101a3a', SNOW = '#fbfaf7', GOLD = '#ffd23f', TALL = { lars: 1.86, ingrid: 1.70, bjorn: 1.92, player: 1.84, mpw: 1.68, viking: 1.90, king: 1.90, odin: 1.98 };
+const WI = 1080, HE = 1350, FACE = 'Strike, Archivo, system-ui, sans-serif', NAVY = '#101a3a', SNOW = '#fbfaf7', GOLD = '#ffd23f';
 const HORN = 'M3 4.200L9.600 2.500c.6 6.700 4.600 11.300 12.400 14.200C13.600 21 3.200 17.200 3 4.200z';
 // a file of ours as something that can be painted, whatever the browser thinks of where it comes from
 async function image(url) { const u = URL.createObjectURL(await blob(url)); try { const i = new Image(); i.src = u; await i.decode(); return i; } finally { setTimeout(() => URL.revokeObjectURL(u), 9000); } }
-const pools = {};
-/** The drummer with both arms up, taken by the game's own camera in the light of a studio, on nothing. */
-export function portrait(size = 1000) {
-  const r = G.renderer, [k, dress] = dressed(), q = pools[k] ??= G.fans.pool(k, 0, 1), S = new THREE.Scene(), C = new THREE.PerspectiveCamera(22, 1, .05, 50), h = (TALL[k] || 1.84) / 1.84, was = Object.fromEntries(Object.entries(LIGHT).map(([n, u]) => [n, u.value?.clone ? u.value.clone() : u.value])), bg = r.getClearColor(new THREE.Color()), al = r.getClearAlpha(), to = r.getRenderTarget(), R = new THREE.WebGLRenderTarget(size, size, { samples: 4 }), px = new Uint8Array(size * size * 4);
-  try {
-    q.begin(); q.put(0, 0, 0, Math.PI - .10, 'cheer', .04, 'cheer', .04, 0, 0, 1, dress, 0, .3); q.end(); q.mesh.layers.set(0); S.add(q.mesh); C.position.set(-.28, 1.60 * h, 3.95 * h); C.lookAt(0, 1.63 * h, 0); C.updateMatrixWorld();
-    setLight({ uSunDir: [-.42, .52, .74], uSun: [3.0, 2.7, 2.25], uSky: [.50, .56, .72], uGround: [.30, .23, .22], uFill: [.42, .39, .38], uFogK: 0, uFogSky: 0, uEnv: G.city, uEnvMax: 16 }); LIGHT.uExpo.value = 1; LIGHT.uVeil.value = 0;
-    r.setRenderTarget(R); r.setClearColor(0, 0); r.clear(); r.render(S, C); r.readRenderTargetPixels(R, 0, 0, size, size, px);
-  } finally { r.setRenderTarget(to); r.setClearColor(bg, al); R.dispose(); S.remove(q.mesh); for (const n in was) { const v = LIGHT[n].value; if (v?.copy && was[n]?.clone) v.copy(was[n]); else LIGHT[n].value = was[n]; } }
-  const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), D = g.createImageData(size, size), o = D.data; let seen = 0;
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const i = ((size - 1 - y) * size + x) * 4, j = (y * size + x) * 4, a = px[i + 3]; if (!a) continue; seen++; const m = 255 / a; o[j] = px[i] * m; o[j + 1] = px[i + 1] * m; o[j + 2] = px[i + 2] * m; o[j + 3] = a; } if (seen < size * size * .04) throw new Error('empty portrait'); g.putImageData(D, 0, 0); return c;
-}
 // letters as in the game: an edge, and the block behind them. They become smaller until they fit
 function words(g, s, x, y, size, { max = WI - 90, fill: c = SNOW, edge = '#e0183c', side = '#b30f30', deep = '#7d0820', block = 1, align = 'center', turn = 0 } = {}) {
   g.font = `${size}px ${FACE}`; const w0 = g.measureText(s).width; if (w0 > max) { size *= max / w0; g.font = `${size}px ${FACE}`; } g.save(); g.translate(x, y); g.rotate(turn); g.textAlign = align; g.lineJoin = 'round'; g.lineWidth = size * (block ? .09 : .16);
@@ -26,7 +14,7 @@ function words(g, s, x, y, size, { max = WI - 90, fill: c = SNOW, edge = '#e0183
 /** card: { ch, score, horns, combo, beat, record, name, land } -> a canvas of 1080 x 1350 */
 export async function draw(d) {
   const [back, logo, flags] = await Promise.all([image(`assets/ch/${CHAPTERS[d.ch].id}_t.webp`), image('assets/ui/ro.webp'), d.land ? image('assets/ui/flags.webp') : null, document.fonts?.load(`90px Strike`, 'AİğşŞıçøå0' + (d.name || '')).catch(() => 0), document.fonts?.load('700 30px Archivo', 'Aİğşøå').catch(() => 0)]);
-  let who; try { who = portrait(); } catch (e) { console.warn('portrait', e.message); who = await image(`assets/ui/bust_${dressed()[0]}.webp`); }
+  let who; try { who = portrait('arms', 1000); } catch (e) { console.warn('portrait', e.message); who = await image(`assets/ui/bust_${dressed()[0] === 'me' ? 'lars' : dressed()[0]}.webp`); }
   const c = document.createElement('canvas'); c.width = WI; c.height = HE; const g = c.getContext('2d'), fire = FIRES[worn(G.career.d, 'flame')].w; g.imageSmoothingQuality = 'high';
   g.drawImage(back, 0, 300, 1080, 1350, 0, 0, WI, HE); let s = g.createLinearGradient(0, 0, 0, HE); for (const [a, q] of [[0, '#0a122ab0'], [.22, '#0a122a30'], [.42, '#0a122a10'], [.62, '#0a122ad8'], [.74, '#0a122af5'], [1, '#0a122a']]) s.addColorStop(a, q); g.fillStyle = s; g.fillRect(0, 0, WI, HE);
   s = g.createRadialGradient(WI / 2, 560, 60, WI / 2, 560, 560); s.addColorStop(0, d.record ? '#ffb84070' : '#ffffff2e'); s.addColorStop(1, '#ffffff00'); g.fillStyle = s; g.fillRect(0, 0, WI, 1150);

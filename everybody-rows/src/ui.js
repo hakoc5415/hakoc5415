@@ -5,7 +5,7 @@ import { Shop, pic, nameOf } from './shop.js';
 import { CHAPTERS, shows } from './journey.js';
 import { LANG, T, W, num, fill } from './text.js';
 import { G } from './stage.js';
-import { Menu, $, again, three, horn, COIN, esc } from './menu.js';
+import { Menu, $, again, three, horn, COIN, esc, flag } from './menu.js';
 import { Board } from './board.js';
 import { Scores } from './scores.js';
 import { Dial, FIRES } from './dial.js';
@@ -35,6 +35,8 @@ export class UI {
   off() { clearTimeout(this.counting); this.counting = 0; $('ready').className = ''; }
   pause(on) { this.screen(on ? 'pause' : 'run'); if (on) $('pmissions').innerHTML = this.c.d.m.map((m) => this.goalRow(m)).join(''); }
   // ---------- the story between two places
+  // who drums, close, before the first beat: the name on the shirt and the number, or the name everybody knows
+  meet() { const d = this.c.d, k = worn(d, 'lead'), m = k === 'me' && d.me; this.screen('meet'); document.body.classList.remove('low', 'hush', 'blaze', 'look'); $('meetn').textContent = m ? m.name || this.m.p.me?.name || T.goods.lead.me : T.goods.lead[k]; $('meets').innerHTML = m ? `${m.paint ? flag(this.m.landOf) : ''}${m.no !== '' ? `<i>${esc(m.no)}</i>` : ''}` : ''; again($('meetn'), 'in'); }
   cut(on, c, text, why = '') { const e = $('cut'); e.className = on ? text ? 'on told' : 'on' : ''; $('cw').textContent = why; if (on && text && CHAPTERS[c]) { $('cn').textContent = fill(T.chapter, { n: c + 1 }); $('ct').textContent = W[CHAPTERS[c].id][0]; } }
   story(c) { this.aside(); const w = W[CHAPTERS[c].id], s = $('story'); $('sg').innerHTML = CHAPTERS[c].endless ? T.endless : `<span class="nb">${fill(T.goal, { next: W[CHAPTERS[c + 1].id][0] })}</span> ${dots(CHAPTERS[c].bpm.length, 0)}`; $('sg').className = CHAPTERS[c].endless ? '' : 'to'; $('sn').textContent = fill(T.chapter, { n: c + 1 }); $('st').textContent = w[0]; $('sl').textContent = w[1]; again(s, 'show'); this.told = c; this.last.unit = null; }
   horns(c, n, sec = 2.4) { this.aside(); $('hornbox').style.animationDuration = sec.toFixed(2) + 's'; $('h1').textContent = W.ends[CHAPTERS[c].id]; $('h2').innerHTML = three(n); again($('hornbox'), 'show'); }

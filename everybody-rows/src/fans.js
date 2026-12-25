@@ -11,6 +11,9 @@ const vert = /* glsl */`
 precision highp float; precision highp sampler2D;
 in vec3 pos; in vec4 si, sw, ex; in vec2 uv0;
 in vec4 nor; out vec3 vN; out vec2 vAR;
+#ifdef BODY
+out vec3 vRest;
+#endif
 in vec4 iPos;    // x y z yaw
 in vec4 iAnim;   // row A, row B, blend, lean
 in vec4 iLook;   // scale, jersey tint, skin tint, flutter phase
@@ -26,6 +29,9 @@ mat4 bone(float b, float row) {
 // most corners hang on one or two bones only: do not look up the others
 mat4 skin(float row) { mat4 m = bone(si.x, row) * sw.x; if (sw.y > 0.) m += bone(si.y, row) * sw.y; if (sw.z > 0.) m += bone(si.z, row) * sw.z; if (sw.w > 0.) m += bone(si.w, row) * sw.w; return m; }
 void main() {
+#ifdef BODY
+  vRest = pos;
+#endif
   mat4 m = skin(iAnim.x);
   if (iAnim.z > .004) { mat4 n = skin(iAnim.y); m = m * (1. - iAnim.z) + n * iAnim.z; }
   vec3 p = (m * vec4(pos, 1.)).xyz * sizeOf(iLook.x); mat4 D = deckOf(iLook.x);
@@ -50,15 +56,34 @@ uniform sampler2D uColor, uNormal, uOrm, uFace; uniform vec3 cameraPosition; in 
 #ifdef CAST
 uniform vec3 uPal[8];
 #endif
+#ifdef BODY
+in vec3 vRest; uniform vec3 uSkin; uniform sampler2D uBack; uniform vec4 uBox;
+#endif
+#ifdef HEAD
+uniform vec3 uHair; uniform float uEye;
+#endif
 ${ENV_GLSL}
 void main() {
 #ifdef CAST
   vec4 c = texture(uColor, vUv); float z = floor(vZone + .5); if (z == 4. && c.a < .42) discard; vec3 a = c.rgb, orm = vec3(vAR.y, z == 5. ? .55 : 0., 0.); float ao = z == 4. ? mix(vAR.x, 1., .55) : z == 5. ? mix(vAR.x, 1., .5) : vAR.x; int j = int(vLook.y + .5); if (z == 1. && j > 0) a = clamp(a * uPal[j], 0., 1.); if (z == 2.) a *= mix(vec3(1.), vec3(.50, .40, .34), vLook.z); if (z == 4.) a *= mix(1., .35, fract(vLook.z * 5.7)); vec3 n = normalize(vN);
+#elif defined(HEAD)
+  // a head of its own (src/me.js): 6 the painted skin, 7 hair in its colour, 8 eyes, 9 lashes
+  float z = floor(vZone + .5), ao = vAR.x; vec3 n = normalize(vN), orm = vec3(vAR.y, 0., 0.); vec2 fx = dFdx(vUv), fy = dFdy(vUv); vec3 a; float dull = z == 7. ? .3 : 1.;
+  if (z == 6.) { a = textureGrad(uFace, vUv, fx, fy).rgb; z = 2.; } else { vec4 q = textureGrad(uColor, z == 8. ? vUv + vec2(uEye, 0.) : vUv, fx, fy); if (z != 8. && q.a < .42) discard; a = q.rgb; if (z == 7.) { a = min(a * uHair, vec3(1.)); ao = mix(ao, 1., .5); } if (z == 8.) ao = mix(ao, 1., .45); }
 #else
   vec4 c = texture(uColor, vUv); vec3 orm = texture(uOrm, vUv).rgb; float ao = c.a;
   vec3 a = c.rgb; float z = floor(vZone + .5);
+#ifdef BODY
+  // the clean back of the shirt, before it gets its colour
+  vec2 pb = vec2(1. - (vRest.x - uBox.x) / uBox.z, 1. - (vRest.y - uBox.y) / uBox.w); vec3 ink = vec3(0.); if (z == 1. && abs(pb.x - .5) < .66 && pb.y > 0. && pb.y < 1.) { ink = texture(uBack, clamp(pb, .002, .998)).rgb; a = mix(a, vec3(.492, .006, .0179) * ink.r * ink.r * 1.9, max(smoothstep(.014, .045, a.g), smoothstep(.33, .24, a.r)) * smoothstep(0., .02, pb.y) * smoothstep(1., .98, pb.y)); if (vRest.z > .03) ink = vec3(0.); }
+#endif
   if (z == 1. && vLook.y > .5) { float j = floor(vLook.y + .5); vec3 g = vec3(dot(a, vec3(.4, .5, .1))) * vec3(2., 2., 2.05); a = j < 1.5 ? g : g * (j < 2.5 ? vec3(.05, .13, .52) : j < 3.5 ? vec3(1.05, .72, .06) : j < 4.5 ? vec3(.04, .34, .14) : j < 5.5 ? vec3(.10, .10, .12) : vec3(.95, .34, .05)); }   // the white shirt; and the rest of the city joining in its own colours
+#ifdef BODY
+  if (z == 1.) { bool pale = abs(vLook.y - 1.) < .5 || abs(vLook.y - 3.) < .5; a = mix(a, pale ? vec3(.95) : vec3(.010, .016, .060), ink.b); a = mix(a, pale ? vec3(.010, .016, .060) : vec3(.93), ink.g); }
+  if (z == 2.) a *= uSkin;
+#else
   if (z == 2.) a *= mix(vec3(1.), vec3(.42, .33, .28), vLook.z);
+#endif
   if (z == 4.) a *= mix(vec3(1.), vec3(.28, .20, .18), step(.35, fract(vLook.z * 7.3 + .1)));
   vec3 n0 = texture(uNormal, vUv).xyz * 2. - 1.; vec3 n = normalize(vR0 * n0.x + vR1 * n0.y + vR2 * n0.z);
   // the head has a picture of its own: 6 skin, 7 hair (the darker the skin, the darker), 8 eyes
@@ -74,7 +99,14 @@ void main() {
   vec3 col = dif * (sun * mix(ao, 1., .35) + amb * ao) * .3183 * 1.9;
   // reflections: sky and street on metal, a soft sheen on cloth and skin
   vec3 f0 = mix(vec3(.035), a, metal), r = reflect(-v, n); float fr = p5(1. - nv);
-  vec3 F = f0 + (max(vec3(1. - rough), f0) - f0) * fr * mix(.45, 1., metal); col += env(r, rough * 6.5) * F * ao * 1.5;
+  vec3 F = f0 + (max(vec3(1. - rough), f0) - f0) * fr * mix(.45, 1., metal);
+#ifdef HEAD
+  F *= dull;
+#endif
+#if defined(HEAD) || defined(BODY)
+  if (skin > .5) F *= mix(.16, 1., clamp(dot(a, vec3(.8)), 0., 1.));   // dark skin and shaved hair do not turn grey against the sky
+#endif
+  col += env(r, rough * 6.5) * F * ao * 1.5;
   vec3 h = normalize(v + uSunDir); float al = rough * rough, nh = max(dot(n, h), 0.), d = nh * nh * (al * al - 1.) + 1.;
   col += uSun * max(nl, 0.) * (f0 + (1. - f0) * p5(1. - max(dot(v, h), 0.))) * min(al * al / (12.57 * d * d * max(nv, .2)), 6.) * ao;
   col = haze(col, vW);
@@ -102,14 +134,15 @@ export class Fans {
   kept = new Set();   // the drummer stays, whatever the places do
   forget(k) { const K = this.kinds[k]; if (!K?.cast || this.kept.has(k)) return; K.color.dispose(); K.bones.dispose(); delete this.kinds[k]; }
   // one drawable pool: every instance shares body type, detail level and textures
-  pool(kind, lod, max, own = {}) {
-    const K = this.kinds[kind], g = new THREE.InstancedBufferGeometry(), L = K.lods[lod];
+  pool(kind, lod, max, own = {}) { const K = this.kinds[kind]; return K.pool ? K.pool(lod, max, own) : this.draw({ ...K, geo: K.lods[lod] }, max, kind + lod, own); }
+  draw(K, max, name, own = {}) {
+    const g = new THREE.InstancedBufferGeometry(), L = K.geo;
     for (const q in L) if (q !== 'idx') g.setAttribute(q, L[q]);
     g.setIndex(L.idx); const flock = new Flock(g, ['iPos', 'iAnim', 'iLook'], max), { iPos: P, iAnim: A, iLook: L_ } = flock.raw, b5 = [0, 0, 0, 0, 0], ball = (i) => { i *= 4; const ten = Math.floor(L_[i] * .1 + .001), k = L_[i] - ten * 10; b5[0] = P[i]; b5[1] = P[i + 1] + .9 * k; b5[2] = P[i + 2]; b5[3] = 1.7 * k; b5[4] = ten; return b5; };
-    const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag, side: THREE.DoubleSide, defines: K.cast ? { CAST: 1 } : {}, uniforms: { ...LIGHT, uBones: { value: K.bones }, uRows: { value: K.rows }, uColor: { value: K.color }, ...(K.cast ? { uPal: { value: K.pal } } : { uNormal: { value: K.normal }, uOrm: { value: K.orm }, uFace: { value: K.face } }), uTime: this.time ??= { value: 0 }, uWind: this.wind ??= { value: 1 }, ...own } });
+    const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag, side: THREE.DoubleSide, defines: K.cast ? { CAST: 1 } : K.part ? { [K.part]: 1 } : {}, uniforms: { ...LIGHT, uBones: { value: K.bones }, uRows: { value: K.rows }, uColor: { value: K.color }, ...(K.cast ? { uPal: { value: K.pal } } : { uNormal: { value: K.normal }, uOrm: { value: K.orm }, uFace: { value: K.face } }), uTime: this.time ??= { value: 0 }, uWind: this.wind ??= { value: 1 }, ...own } });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; g.instanceCount = 0;
     const fans = this;
-    return { mesh, max, name: kind + lod, n: 0, begin() { this.n = 0; },
+    return { mesh, max, name, n: 0, begin() { this.n = 0; },
       // clip a at time ta (0..1), cross-faded towards clip b
       put(x, y, z, yaw, a, ta, b, tb, mix, lean, scale, jersey, skin, seed) {
         if (this.n >= max) { this.lost = (this.lost || 0) + 1; return; } const i = this.n++ * 4;

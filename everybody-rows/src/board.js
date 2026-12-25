@@ -2,6 +2,7 @@
 import { $, esc, flag, landName, again } from './menu.js';
 import { T, num, fill } from './text.js';
 import { top, would } from './scores.js';
+import { faces, tag } from './faces.js';
 const medal = (n) => `<b class="rk ${n < 4 ? 'm' + n : ''}">${n}</b>`;
 export class Board {
   constructor(menu, scores) {
@@ -14,7 +15,7 @@ export class Board {
   }
   draw() {
     const P = this.tab === 'people'; for (const k of ['people', 'lands']) $('b' + k).setAttribute('aria-selected', this.tab === k); const t = this.t; if (!t) return; const L = P ? t.people : t.lands;
-    $('blist').innerHTML = L.slice(0, 200).map((r) => P ? `<li class="${r.me ? 'me' : ''}">${medal(r.n)}${flag(r.land)}<span>${esc(r.name)}</span><strong>${num(r.best)}</strong></li>` : `<li class="${r.me ? 'me' : ''}">${medal(r.n)}${flag(r.land)}<span>${esc(landName(r.land))}<small>${fill(r.count === 1 ? T.player1 : T.playern, { n: r.count })}</small></span><strong>${num(r.best)}</strong></li>`).join('') || `<li class="none">${esc(T.firstone)}</li>`; $('blist').scrollTop = 0;
+    $('blist').innerHTML = L.slice(0, 200).map((r) => P ? `<li class="${r.me ? 'me' : ''}">${medal(r.n)}<span class="fw">${tag(r.who, r.land)}${flag(r.land)}</span><span>${esc(r.name)}</span><strong>${num(r.best)}</strong></li>` : `<li class="${r.me ? 'me' : ''}">${medal(r.n)}${flag(r.land)}<span>${esc(landName(r.land))}<small>${fill(r.count === 1 ? T.player1 : T.playern, { n: r.count })}</small></span><strong>${num(r.best)}</strong></li>`).join('') || `<li class="none">${esc(T.firstone)}</li>`; $('blist').scrollTop = 0; faces($('blist'));
     $('bnote').textContent = (P ? '' : T.landsum + ' ') + (t.refused ? T.boardno : t.shared ? T.boardall : T.boardhere); this.mine(t, P);
   }
   // your own line: place, country, score. A guest sees where the score would stand

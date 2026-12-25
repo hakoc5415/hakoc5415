@@ -9,6 +9,7 @@ import { G, add, remove, drummer, rings, confetti, person, seeded, phase, toShip
 const V1 = new THREE.Vector3(), RUN = .40, RISE = .2309, K = RISE / RUN, LANE = 1.92, L = 9, H = 6, EDGE = 4.4, END = 60, TOP = 76, BASE = -.75, FLOORS = 7;
 const NAMES = ['BIG APPLE\nBOOKS', 'SNEAKER\nHARBOR', 'TOYS & CO', 'FIFTH AVE\nCOATS', 'BAGELS', 'LIBERTY\nOPTICS', 'BROOKLYN\nDENIM', 'HOT PRETZEL', 'YELLOW CAB\nTOYS', 'HUDSON\nCOFFEE', 'SPORTS HALL', 'CENTRAL\nPARKA'], KIND = { a: [3, 6, 11, 5], b: [2, 8], c: [0, 9, 4, 7], d: [1, 10] };
 export class Mall {
+  meet = { turn: [.30, -.14], far: [1.62, 1.30], up: .30, fov: 47 };   // between the handrails
   static async load() {
     const c = new Mall(), B = G.base; c.id = 'mall'; [c.sets, c.sky, c.env, c.nyc] = await Promise.all([Sets.load(B, { a: 'mall/mall_a', b: 'mall/mall_b', c: 'mall/mall_c', d: 'mall/mall_d', steps: 'mall/steps', rails: 'mall/rails', landing: 'mall/landing', roof: 'mall/roof' }), Sky.load(B, 'ocean'), loadTexture(B + 'mall/env.webp', false, { wrapS: THREE.RepeatWrapping }), Matte.load(B, 'sea/nyc')]);
     c.glass = glass(260); const cross = (x, w, h) => { const s = w / 8; x.fillStyle = '#fbfaf7'; x.fillRect(w * .30, 0, s * 1.5, h); x.fillRect(0, h * .42, w, s * 1.5); x.fillStyle = '#00205b'; x.fillRect(w * .30 + s * .38, 0, s * .75, h); x.fillRect(0, h * .42 + s * .38, w, s * .75); };

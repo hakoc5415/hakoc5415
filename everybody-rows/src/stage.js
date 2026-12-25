@@ -3,6 +3,7 @@ import { CASTS, SHIRTS } from './goods.js';
 import * as THREE from 'three';
 import { LIGHT } from './light.js';
 import { Decals, Sparks } from './fx.js';
+import { Me } from './me.js'; import { lookOf } from './look.js';
 export const KINDS = ['lars', 'ingrid', 'bjorn'], rnd = (a) => { const x = Math.sin(a * 91.7 + 47.3) * 43758.5453; return x - Math.floor(x); }, lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); }, bump = (x, a, b, c, d) => smooth((x - a) / (b - a)) * smooth((d - x) / (d - c));
 const still = { from: 1, to: 1, t0: -9, dur: .1, miss: false }, at = (g, T) => lerp(g.from, g.to, smooth((T - g.t0) / g.dur));
 // t: seconds, vis: the moment of the song you see now, S: metres rowed, k*: how much of something there is just now
@@ -25,7 +26,9 @@ function hero(k) { if (G.hero[k]) return; const a = add(G.fans.pool(k, 0, 2)), b
 // the clothes of those who have a model of their own, and which of them they wear at the drum
 export const KIT = [[1.05, .035, .06], [.05, .45, .16], [1.1, .8, .05], [.95, .35, .04]], WOOL = [[1.05, .62, .20], [.95, .24, .16], [.36, .52, .92], [.52, .72, .34], [.72, .50, .36], [.42, .42, .46]];
 const DRESSED = { player: [1, KIT], viking: [2, WOOL] };
-const asked = {}; export const model = (fans, k) => asked[k] ??= (async () => { if (!CASTS.includes(k)) return; fans.kept.add(k); await fans.cast(G.base, k, DRESSED[k]?.[1]); })().catch((e) => { delete asked[k]; throw e; });
+// your own drummer is put together anew whenever something about it has changed
+async function mine(fans) { const l = lookOf(G.career.d, G.land?.()); if (!l) throw new Error('nobody yet'); const me = fans.me ??= new Me(fans, G.base); await me.wear(l); fans.kinds.me = me; }
+const asked = {}; export const model = (fans, k) => k === 'me' ? mine(fans) : asked[k] ??= (async () => { if (!CASTS.includes(k)) return; fans.kept.add(k); await fans.cast(G.base, k, DRESSED[k]?.[1]); })().catch((e) => { delete asked[k]; throw e; });
 // another drummer: the model is fetched first, until then the old one keeps drumming
 export async function drums(k) { await model(G.fans, k); hero(k); }
 export function setup() {
@@ -45,7 +48,7 @@ export function drumPhase() { const T = G.vis; let a = -9, b = 1e9; for (const n
 export const dressed = () => { const k = G.hero[G.career.d.lead] ? G.career.d.lead : 'lars'; return [k, CASTS.includes(k) ? DRESSED[k]?.[0] || 0 : SHIRTS[G.career.d.wear] || 0]; };
 // you, at the drum: sticks down on every boom, both arms up on the RO
 export function drummer(x, y, z, deck = 0, drum = true, yaw = 0, fall = 0) {
-  const [lead, dress] = dressed(); let c = 'drum', kt = G.mode === 'over' ? .5 : drumPhase(), m = 0; if (G.hush && G.w && G.B < G.w.c + 1.6) m = smooth(G.dark * 1.3); { const u = G.vis - G.lastRo; if (u >= 0 && u < .55) m = Math.max(m, smooth(u / .11) * smooth((.55 - u) / .24)); } if (G.roar > 0) m = G.roar; G.hero[lead](x, y, z, yaw, c, kt, G.roar > 0 ? 'cheer' : 'ready', G.roar > 0 ? G.beat : G.t * .5, m, 0, 1 + deck * 10, dress, 0, 0);
+  const [lead, dress] = dressed(); G.spot = [x, y, z, yaw, deck]; let c = 'drum', kt = G.mode === 'over' ? .5 : drumPhase(), m = 0; if (G.hush && G.w && G.B < G.w.c + 1.6) m = smooth(G.dark * 1.3); { const u = G.vis - G.lastRo; if (u >= 0 && u < .55) m = Math.max(m, smooth(u / .11) * smooth((.55 - u) / .24)); } if (G.roar > 0) m = G.roar; if (G.mode === 'meet') { c = 'wave'; kt = G.meet * .42; m = 0; } G.hero[lead](x, y, z, yaw, c, kt, G.roar > 0 ? 'cheer' : 'ready', G.roar > 0 ? G.beat : G.t * .5, m, 0, 1 + deck * 10, dress, 0, 0);
   if (drum) { const s = Math.sin(yaw), k = Math.cos(yaw); G.P.drum(x - s * .54, y + .62, z - k * .54, yaw, 0, 0, 1.12 + deck * 10); G.decals.put(0, x - s * .5, y, z - k * .5, 1.7, 1.5, .85 * (1 - fall), 0, 0, 0, 0, deck * 10); G.decals.put(0, x, y, z + .1, 1.2, 1.2, .8 * (1 - fall), 0, 0, 0, 0, deck * 10); }
 }
 export const rings = (x, y, z, deck = 0, far = 1) => { const R = G.rings; for (let i = R.length - 1; i >= 0; i--) { const r = R[i], u = (G.t - r.t) / (r.big ? 1.2 : .8); if (u > 1) { R.splice(i, 1); continue; } if (u < 0) continue; const d = (2 + u * (r.big ? 34 : 15)) * far; G.decals.put(1, x, y + .015, z, d, d, (1 - u) * .55 * r.a, 1.5, r.big ? .5 : .85, r.big ? .3 : .6, 0, deck * 10); } };
