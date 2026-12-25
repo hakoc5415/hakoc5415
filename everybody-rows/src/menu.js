@@ -1,5 +1,6 @@
 // Everything around the game: the title screen, accounts, the home screen with its four pages, settings.
 import { text } from './goals.js';
+import { MEDALS, medal, DAY, WEEK, rise } from './quests.js';
 import { wanted } from './goods.js';
 import { CHAPTERS } from './journey.js';
 import { LANG, LANGS, LOCALE, T, W, num, fill, speak } from './text.js';
@@ -17,6 +18,7 @@ const wide = () => innerWidth > innerHeight; export const poster = (i, w = wide(
 const line = (d, c = '') => `<svg viewBox="0 0 24 24" class="${c}"><path d="${d}"/></svg>`, RULE = [line('M5 21V4M5 5h13l-3 4 3 4H5'), line('M12 21S3 15.600 3 9.200A4.900 4.900 0 0112 6.600a4.900 4.900 0 019 2.600C21 15.600 12 21 12 21z', 'heart'), line('M12 3l2.700 5.900 6.300.8-4.700 4.300 1.300 6.300L12 17.200 6.400 20.300l1.300-6.300L3 9.700l6.300-.8z'), line('M12 3a9 9 0 100 18 9 9 0 000-18zM9.500 8v8M9.500 12.500l5-4.500M11 11.500l3.500 4.500')];
 // write only what has changed: a sheet that opens finds everything in its place
 const put = (id, html) => { const e = $(id); if (e.put_ !== html) { e.put_ = html; e.innerHTML = html; } };
+const GIFT = line('M4 11h16v9H4zM3 7.500h18V11H3zM12 7.500V20M12 7.500C10 3 5.500 4 7.500 7.500M12 7.500c2-4.500 6.500-3.500 4.500 0'), FIRE = line('M12 3c1 3.500 5 4.500 5 9.500a5 5 0 01-10 0c0-2 1-3.500 2-4.500.5 1.500 1 2 2 2 1-.500 0-3.500 1-7z'), DISC = '<svg viewBox="0 0 24 24"><path class="rb" d="M7.500 1.500l3 7.500h3l3-7.500z"/><circle cx="12" cy="15" r="7.500"/><path class="st" d="M12 10.500l1.400 2.900 3.100.4-2.300 2.100.6 3.100-2.800-1.500-2.800 1.500.6-3.100-2.300-2.100 3.100-.4z"/></svg>';
 export class Menu {
   constructor(career, players) { this.c = career; this.p = players; this.from = 0; this.shown = 0; this.kind = 'new'; this.land = home(); this.stack = []; this.leaves = new Leaves($('poster'), CHAPTERS.length, (i, sharp) => sharp ? poster(i) : small(i), $('view'), (i) => i > this.c.reached, () => this.down ? 0 : this.since); this.words(); }
   words() { document.documentElement.lang = LANG; for (const e of document.querySelectorAll('[data-t]')) e.textContent = T[e.dataset.t]; for (const e of document.querySelectorAll('[data-w]')) e.textContent = W[e.dataset.w]; for (const e of document.querySelectorAll('[data-l]')) e.setAttribute('aria-label', T[e.dataset.l]); }
@@ -26,7 +28,7 @@ export class Menu {
     for (const m of document.querySelectorAll('.modal[id]')) m.addEventListener('pointerdown', (e) => { if (e.target === m && !m.classList.contains('screen') && !this.busy) this.close(); });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.stack.length && !this.busy) { e.stopImmediatePropagation(); this.close(); } }, true);
     tap('g1', () => this.door(1)); tap('g2', () => this.door(2)); tap('g3', () => this.door(3)); tap('go', () => { if (this.from > this.c.reached) return this.say(T.locked); h.start(); }); tap('prev', () => this.turn(-1)); tap('next', () => this.turn(1)); this.swiping(); this.pulling();
-    tap('sound', () => { h.sound(); this.switches(); }); tap('buzz', () => { this.c.d.buzz = this.c.d.buzz === false; this.c.save(); this.switches(); h.buzz(); }); tap('practice', () => { this.shut(); h.practice(); }); tap('tofront', () => { this.shut(); h.front(); });
+    $('qtabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-q]'); if (!b) return; this.qtab = b.dataset.q; this.goals(); $('qlist').scrollTop = 0; }); tap('sound', () => { h.sound(); this.switches(); }); tap('buzz', () => { this.c.d.buzz = this.c.d.buzz === false; this.c.save(); this.switches(); h.buzz(); }); tap('practice', () => { this.shut(); h.practice(); }); tap('tofront', () => { this.shut(); h.front(); });
     tap('logout', () => { this.p.logout(); h.changed(); this.shut(); h.front(); this.say(T.bye); });
     tap('aeye', () => { const i = $('apass'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; $('aeye').classList.toggle('on', on); $('aeye').setAttribute('aria-label', on ? T.hide : T.show); }); tap('aother', () => this.form(this.kind === 'new' ? 'in' : 'new', true)); tap('alandb', () => this.lands((c) => { this.land = c; this.drawLand(); })); tap('pland', () => { if (this.p.me) this.lands((c) => this.p.land(c).then(() => { this.board.s.push(); this.fill(); }, (e) => this.say(T.err[e.code] || T.err.server))); });
     $('auth').querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); this.send(); }); $('leave').querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); this.erase(); });
@@ -47,9 +49,11 @@ export class Menu {
   shut() { while (this.stack.length) this.close(); }
   switches() { /* global VERSION */ $('version').textContent = fill(T.version, { n: typeof VERSION === 'undefined' ? '–' : VERSION }); const d = this.c.d; for (const [id, on] of [['sound', d.sound], ['buzz', d.buzz !== false]]) { $(id).setAttribute('aria-checked', !!on); $(id).setAttribute('aria-label', T[id] + ': ' + (on ? T.on : T.off2)); } $('buzzrow').hidden = !navigator.vibrate; $('slang').textContent = LANGS[LANG]; }
   // ---------- the title screen: three doors, and which is the widest depends on who comes
-  gate() { document.body.dataset.screen = 'gate'; this.shut(); this.door(0); }
+  gate() { document.body.dataset.screen = 'gate'; this.shut(); this.door(0); for (const id of ['cover', 'mark']) $(id).className = ''; }
+  // from the cover into the game: the crew comes towards you
+  leave() { for (const id of ['cover', 'mark']) if (!$(id).className) { $(id).className = 'in'; setTimeout(() => { if ($(id).className === 'in') $(id).className = 'off'; }, 680); } }
   door(n) {
-    const me = this.p.me, known = this.c.d.runs > 0, D = me ? ['goonp', '', 'other'] : [known ? 'goonp' : 'playnow', 'signin', 'create']; if (!n) { $('hello').hidden = !me; if (me) $('hello').innerHTML = `<span class="ava"><img src="assets/ui/ava_${this.c.d.lead}.webp" alt=""></span><span>${esc(T.hello)}<b>${esc(me.name)} ${flag(me.land)}</b></span>`; D.forEach((k, i) => { const b = $('g' + (i + 1)); b.hidden = !k; b.textContent = k ? T[k] : ''; }); $('glang').textContent = LANGS[LANG]; return; }
+    const me = this.p.me, known = this.c.d.runs > 0, D = me ? ['goonp', '', 'other'] : [known ? 'goonp' : 'playnow', 'signin', 'create']; if (!n) { $('hello').hidden = !me; if (me) $('hello').innerHTML = `<span class="ava"><img src="assets/ui/ava_${this.c.d.lead}.webp" alt=""></span><span>${esc(T.hello)}<b>${esc(me.name)} ${flag(me.land)}</b></span>`; D.forEach((k, i) => { const b = $('g' + (i + 1)); b.hidden = !k; if (i) b.textContent = k ? T[k] : ''; else b.setAttribute('aria-label', T.tapstart); }); $('tapto').textContent = T.tapstart; $('gver').textContent = fill(T.version, { n: typeof VERSION === 'undefined' ? '–' : VERSION }); $('glang').textContent = LANGS[LANG]; return; }
     const k = D[n - 1]; if (k === 'create') this.form('new'); else if (k === 'signin') this.form('in'); else if (k === 'other') { this.p.logout(); this.h.changed(); this.door(0); this.form('in'); } else this.h.enter();
   }
   // ---------- new account and signing in: one form
@@ -84,13 +88,18 @@ export class Menu {
   }
   // a sheet can be pushed away with the thumb
   pulling() { let g = null; for (const m of document.querySelectorAll('.modal:not(.screen)')) { const s = m.querySelector('.sheet'), h = m.querySelector('.mh'); h.addEventListener('pointerdown', (e) => { if (!e.target.closest('button') && !this.busy && innerHeight > 620) g = { s, y: e.clientY, id: e.pointerId, dy: 0 }; }); } addEventListener('pointermove', (e) => { if (!g || e.pointerId !== g.id) return; g.dy = Math.max(0, e.clientY - g.y); g.s.style.transform = `translateY(${g.dy}px)`; }); const end = (e) => { if (!g || e.pointerId !== g.id) return; const { s, dy } = g; g = null; if (dy > 90) this.close(); else { s.style.transition = 'transform .2s'; s.style.transform = ''; setTimeout(() => { s.style.transition = ''; }, 220); } }; addEventListener('pointerup', end); addEventListener('pointercancel', end); }
-  goalRow(m) { const now = Math.min(m.n, Math.floor(m.done ? m.n : m.now ?? m.have ?? 0)), p = now / m.n; return `<li class="${m.done ? 'done' : ''}"><i>${m.done ? CHECK : ''}</i><span>${esc(text(m, LANG))}</span><b>${m.done || m.one ? '' : `${num(now)}/${num(m.n)}`}</b><u style="transform:scaleX(${m.done ? 1 : m.one ? 0 : p})"></u></li>`; }
+  goalRow(m) { const now = Math.min(m.n, Math.floor(m.done ? m.n : m.now ?? m.have ?? 0)), p = now / m.n; return `<li class="${m.done ? 'done' : ''}"><i>${m.done ? CHECK : ''}</i><span>${esc(text(m, LANG))}${m.done || m.one && !now ? '' : `<small>${num(now)}/${num(m.n)}</small>`}</span>${m.prize ? `<b>${COIN}${m.prize}</b>` : ''}<u style="transform:scaleX(${m.done ? 1 : p})"></u></li>`; }
+  giftRow(L, n) { const k = L.filter((m) => m.done).length; return `<li class="gift ${k === 3 ? 'done' : ''}"><i>${k === 3 ? CHECK : GIFT}</i><span>${esc(T.qall)}<small>${k}/3</small></span><b>${COIN}${n}</b><u style="transform:scaleX(${k / 3})"></u></li>`; }
+  medalRow(k) { const q = medal(this.c.d, k), [name, what] = T.medals[k], n = Math.min(q.now, q.n); return `<li class="medal s${q.step}"><i>${DISC}</i><span><strong>${esc(name)}</strong>${esc(q.all ? T.medaltop : fill(what, { n: num(q.n) }))}${q.all ? '' : `<small>${num(n)}/${num(q.n)}</small>`}</span>${q.all ? '' : `<b>${COIN}${q.prize}</b>`}<u style="transform:scaleX(${q.all ? 1 : n / q.n})"></u></li>`; }
   // live: the place itself is there; otherwise its picture stands in for it
   show(from, live) { document.body.dataset.screen = 'menu'; document.body.classList.remove('turning'); this.shut(); this.leaves.set(live ? -1 : from); if (!live) this.leaves.need(from, 2); this.fill(from); setTimeout(() => { if (document.body.dataset.screen === 'menu') this.leaves.ready(this.from); }, live ? 700 : 60); }
   get locked() { return this.from > this.c.reached; }
+  // missions of the level, of today, of the week, and the medals: one list at a time
   goals() {
-    const d = this.c.d; this.c.today();
-    $('mlead').textContent = fill(T.mlead, { n: d.level + 1 }); $('missions').innerHTML = d.m.map((m) => this.goalRow(m)).join(''); $('daily').innerHTML = this.goalRow({ ...this.c.goal, done: d.dayDone, now: d.dayHave || 0, one: 1 }); $('prize').innerHTML = d.dayDone ? esc(d.streak > 1 ? fill(T.days, { n: d.streak }) : T.tomorrow) : `${COIN}${this.c.goal.prize}${d.streak > 0 ? ' · ' + esc(fill(T.streak, { n: d.streak })) : ''}`; $('tabgoals').classList.toggle('dot', !d.dayDone);
+    this.c.today(); const d = this.c.d, q = this.qtab ||= 'level', now = new Date(), open = { level: d.m.filter((m) => !m.done).length, day: d.days.filter((m) => !m.done).length, week: d.weeks.filter((m) => !m.done).length, medals: 0 }, hours = 24 - now.getHours(), left = 7 - (now.getDay() + 6) % 7;
+    put('qtabs', Object.entries(T.qtab).map(([k, n]) => `<button type="button" role="tab" data-q="${k}" aria-selected="${k === q}">${esc(n)}${open[k] ? `<i>${open[k]}</i>` : ''}</button>`).join(''));
+    put('qlead', esc(q === 'level' ? fill(T.mlead, { n: d.level + 1 }) : q === 'day' ? T.qday : q === 'week' ? T.qweek : '') + (q === 'day' ? ` <b>${esc(fill(T.hoursleft, { n: hours }))}</b>` : q === 'week' ? ` <b>${esc(left === 1 ? T.onedayleft : fill(T.daysleft, { n: left }))}</b>` : '')); $('qlead').hidden = q === 'medals';
+    put('qlist', q === 'level' ? d.m.map((m) => this.goalRow(m)).join('') + this.giftRow(d.m, rise(d.level)) : q === 'day' ? d.days.map((m) => this.goalRow(m)).join('') + this.giftRow(d.days, DAY.bonus) + (d.streak > 1 ? `<li class="row"><i>${FIRE}</i><span>${esc(fill(T.dayrowq, { n: d.streak }))}</span></li>` : '') : q === 'week' ? d.weeks.map((m) => this.goalRow(m)).join('') + this.giftRow(d.weeks, WEEK.bonus) : Object.keys(MEDALS).sort((a, b) => { const A = medal(d, a), B = medal(d, b); return A.all - B.all || B.now / B.n - A.now / A.n; }).map((k) => this.medalRow(k)).join(''));
   }
   profile() {
     const d = this.c.d, me = this.p.me, H = d.horns.reduce((a, b) => a + (b || 0), 0), all = (CHAPTERS.length - 1) * 3;
@@ -108,6 +117,6 @@ export class Menu {
   fill(from = this.from) {
     const d = this.c.d, me = this.p.me; this.from = from; this.c.today();
     $('mname').textContent = me ? me.name : T.nobody; $('mlevel').innerHTML = (me ? flag(me.land) : '') + esc(fill(T.level, { n: d.level })); $('mxp').style.strokeDasharray = `${100 * d.m.reduce((a, m) => a + (m.done ? 1 : m.one ? 0 : Math.min(1, (m.have || 0) / m.n)), 0) / d.m.length} 100`; for (const id of ['mface', 'pface']) $(id).src = `assets/ui/ava_${d.lead}.webp`; $('purse').innerHTML = COIN + num(d.coins);
-    this.place(from); for (const id of this.stack) this.part(id); this.ahead(); $('tabcrew').classList.toggle('dot', wanted(d).some((g) => g.price <= d.coins && g.price > (d.looked || 0)));
+    this.place(from); for (const id of this.stack) this.part(id); this.ahead(); $('tabgoals').classList.toggle('dot', d.days.some((m) => !m.done)); $('tabcrew').classList.toggle('dot', wanted(d).some((g) => g.price <= d.coins && g.price > (d.looked || 0)));
   }
 }

@@ -1,37 +1,22 @@
 // Why you run again: three missions that keep getting harder, one shared challenge a day, and a record to chase.
-import { rng } from './row.js';
-import { CHAPTERS, WORDS } from './journey.js';
+import { CHAPTERS } from './journey.js';
 import { perks, renew } from './goods.js';
-const en = WORDS.en;
-const T = {   // first target, growth per level, single run?
-  sets: [15, 9, 0], perfect: [15, 9, 0], streak: [8, 4, 1], big: [2, 1.2, 0], clean: [1, .6, 0], sides: [6, 5, 0], holds: [3, 2, 0], chapter: [2, .5, 1], stars: [4, 1.6, 0], score: [15000, 9000, 1],
-};
-const SAY = {
-  en: { sets: 'Do the RO {n} times', perfect: 'Press {n} times right on the beat', streak: '{n} ROs in a row without a miss', big: 'Land the big RO {n} times', clean: 'Finish {n} waves without a miss', clean1: 'Finish a wave without a miss', sides: 'Press {n} times on the right side', holds: 'Hold {n} long ROs', chapter: 'Reach chapter {n}: {name}', stars: 'Win {n} horns', score: 'Score {n} in one journey' },
-  tr: { sets: '{n} kez RO yap', perfect: 'Tam vuruşta {n} kez bas', streak: 'Üst üste {n} RO, hiç kaçırmadan', big: 'Büyük RO\'yu {n} kez tuttur', clean: '{n} dalgayı hatasız bitir', clean1: 'Bir dalgayı hatasız bitir', sides: 'Doğru tarafa {n} kez bas', holds: '{n} uzun RO\'yu sonuna kadar tut', chapter: '{n}. bölüme ulaş: {name}', stars: '{n} boynuz kazan', score: 'Tek yolculukta {n} puan yap' },
-  no: { sets: 'Gjør ROen {n} ganger', perfect: 'Trykk {n} ganger midt på slaget', streak: '{n} ROer på rad uten feil', big: 'Treff den store ROen {n} ganger', clean: 'Fullfør {n} bølger uten feil', clean1: 'Fullfør en bølge uten feil', sides: 'Trykk {n} ganger på riktig side', holds: 'Hold {n} lange ROer', chapter: 'Nå kapittel {n}: {name}', stars: 'Vinn {n} horn', score: 'Få {n} poeng på én reise' },
-};
-export const text = (m, lang = 'en') => { const L = WORDS[lang] || en, S = SAY[lang === 'nb' || lang === 'nn' ? 'no' : lang] || SAY.en; return (m.n === 1 && S[m.k + 1] || S[m.k]).replace('{n}', m.n.toLocaleString(lang)).replace('{name}', L[CHAPTERS[Math.min(m.n, CHAPTERS.length) - 1]?.id]?.[0] || ''); };
-const make = (k, level, seed) => { const [a, b, one] = T[k], j = rng(seed)(); let n = a + b * (level - 1) * (.85 + .3 * j); n = k === 'score' ? Math.round(n / 1000) * 1000 : k === 'chapter' ? Math.min(CHAPTERS.length, Math.round(n)) : Math.round(n); return { k, n, one, have: 0, done: false }; };
-export function missions(level) {
-  const first = [['sets', 'streak', 'big'], ['chapter', 'perfect', 'sides'], ['stars', 'holds', 'score']][level - 1]; let ks = first; if (!ks) { const r = rng(level * 977), all = Object.keys(T); ks = []; while (ks.length < 3) { const k = all[Math.floor(r() * all.length)]; if (!ks.includes(k)) ks.push(k); } } return ks.map((k, i) => make(k, level, level * 31 + i));
-}
-const valueOf = (k, stat) => stat[k];
-export const dayKey = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-export function daily(key) { const r = rng(key), ks = ['score', 'streak', 'chapter', 'score', 'perfect']; const k = ks[Math.floor(r() * ks.length)]; const m = make(k, 2 + Math.floor(r() * 4), key); return { ...m, key, prize: 150 + Math.floor(r() * 4) * 50 }; }
+import { missions, dailies, weeklies, dayKey, weekKey, known, rise, DAY, WEEK, MEDALS, STEPS, medal } from './quests.js';
+export { missions, text, dayKey, weekKey } from './quests.js';
+const SUMS = ['perfect', 'big', 'sets', 'blazes', 'pressed', 'stills', 'holds', 'clean', 'coins', 'waves', 'twice'];
 
-const GUEST = 'everybodyrows2', fresh = () => ({ level: 1, m: missions(1), best: 0, bests: [], reached: 0, horns: [], coins: 0, runs: 0, day: 0, dayDone: false, streak: 0, lastDay: 0, rush: 0, own: ['lars'], lead: 'lars', drum: 'plain', sound: true, buzz: true, bias: 0, sum: { perfect: 0, big: 0, sets: 0 } });
+const GUEST = 'everybodyrows2', fresh = () => ({ level: 1, m: missions(1), best: 0, bests: [], reached: 0, horns: [], coins: 0, runs: 0, day: 0, days: [], week: 0, weeks: [], med: {}, top: {}, streak: 0, lastDay: 0, rush: 0, own: ['lars'], lead: 'lars', drum: 'plain', sound: true, buzz: true, bias: 0, sum: { perfect: 0, big: 0, sets: 0 } });
 /** Two saves of one player become one: what was won stays won, the rest comes from the save with more journeys. */
 export function blend(a, b, purse = false) {
   if (!b) return a; if (!a) return { ...fresh(), ...b }; const [n, o] = (b.runs || 0) > (a.runs || 0) ? [b, a] : [a, b], H = []; for (let i = 0; i < Math.max(n.horns?.length || 0, o.horns?.length || 0); i++) H[i] = Math.max(n.horns?.[i] || 0, o.horns?.[i] || 0);
-  const lv = (o.level || 1) > (n.level || 1) ? o : n, sum = {}; for (const k of ['perfect', 'big', 'sets']) sum[k] = purse ? (n.sum?.[k] || 0) + (o.sum?.[k] || 0) : Math.max(n.sum?.[k] || 0, o.sum?.[k] || 0); const day = (o.lastDay || 0) > (n.lastDay || 0) ? o : n;
-  return { ...fresh(), ...n, level: lv.level || 1, m: lv.m || missions(lv.level || 1), best: Math.max(n.best || 0, o.best || 0), rush: Math.max(n.rush || 0, o.rush || 0), bests: CHAPTERS.map((_, i) => Math.max(n.bests?.[i] || 0, o.bests?.[i] || 0)), reached: Math.max(n.reached || 0, o.reached || 0), horns: H, own: [...new Set([...(n.own || ['lars']), ...(o.own || [])])], up: Object.fromEntries([...new Set([...Object.keys(n.up || {}), ...Object.keys(o.up || {})])].map((k) => [k, Math.max(n.up?.[k] || 0, o.up?.[k] || 0)])), shirt: !!(n.shirt || o.shirt), coins: purse ? (n.coins || 0) + (o.coins || 0) : n.coins || 0, runs: purse ? (n.runs || 0) + (o.runs || 0) : n.runs || 0, streak: day.streak || 0, lastDay: day.lastDay || 0, sum };
+  const lv = (o.level || 1) > (n.level || 1) ? o : n, sum = {}; for (const k of SUMS) sum[k] = purse ? (n.sum?.[k] || 0) + (o.sum?.[k] || 0) : Math.max(n.sum?.[k] || 0, o.sum?.[k] || 0); const both = (f) => Object.fromEntries([...new Set([...Object.keys(n[f] || {}), ...Object.keys(o[f] || {})])].map((k) => [k, Math.max(n[f]?.[k] || 0, o[f]?.[k] || 0)])); const day = (o.lastDay || 0) > (n.lastDay || 0) ? o : n;
+  return { ...fresh(), ...n, level: lv.level || 1, m: lv.m || missions(lv.level || 1), best: Math.max(n.best || 0, o.best || 0), rush: Math.max(n.rush || 0, o.rush || 0), bests: CHAPTERS.map((_, i) => Math.max(n.bests?.[i] || 0, o.bests?.[i] || 0)), reached: Math.max(n.reached || 0, o.reached || 0), horns: H, own: [...new Set([...(n.own || ['lars']), ...(o.own || [])])], up: both('up'), med: both('med'), top: both('top'), shirt: !!(n.shirt || o.shirt), coins: purse ? (n.coins || 0) + (o.coins || 0) : n.coins || 0, runs: purse ? (n.runs || 0) + (o.runs || 0) : n.runs || 0, streak: day.streak || 0, lastDay: day.lastDay || 0, sum };
 }
 export class Career {
   constructor(store) { this.store = store; this.open(); }
   key(id) { return id ? GUEST + ':' + id : GUEST; }
   read(id) { try { const d = JSON.parse(this.store.getItem(this.key(id)) || 'null'); return d && typeof d === 'object' ? d : null; } catch { return null; } }
-  open(id = '') { this.id = id; const keep = this.d && { sound: this.d.sound, buzz: this.d.buzz, bias: this.d.bias }; this.d = renew({ ...fresh(), ...keep, ...this.read(id) }); if (!this.d.m.every((m) => m && T[m.k])) this.d.m = missions(this.d.level); this.today(); }
+  open(id = '') { this.id = id; const keep = this.d && { sound: this.d.sound, buzz: this.d.buzz, bias: this.d.bias }; this.d = renew({ ...fresh(), ...keep, ...this.read(id) }); if (!this.d.m.every((m) => known(m) && m.prize)) this.d.m = missions(this.d.level); this.today(); }
   save() { try { this.store.setItem(this.key(this.id), JSON.stringify(this.d)); } catch { /* private mode: play on without saving */ } this.saved?.(); }
   wipe(id) { try { this.store.removeItem(this.key(id)); } catch { /* nothing there */ } }
   move(id) { const d = this.d, old = this.id; this.id = id; this.d = d; this.save(); if (!old) this.wipe(''); }   // a guest becomes a player
@@ -39,17 +24,30 @@ export class Career {
   blend(far) { this.d = renew(blend(this.d, far)); this.today(); this.save(); }
   record(c = 0) { return c ? this.d.bests?.[c] || 0 : this.d.best; }   // the best journey that began in this place
   get reached() { return this.all ? CHAPTERS.length - 1 : this.d.reached; }
-  today(key = dayKey()) { if (this.d.day !== key) { this.d.day = key; this.d.dayDone = false; this.d.dayHave = 0; } return this.goal = daily(key); }
-  // live progress during a run: returns goals finished this very moment
+  // the tasks of the day and of the week change by themselves
+  today(now = new Date()) { const d = this.d, day = dayKey(now), week = weekKey(now), fit = (L, all) => L?.length === 3 && L.every((m, i) => known(m) && m.k === all[i].k); if (d.day !== day || !fit(d.days, dailies(day))) { d.day = day; d.days = dailies(day); } if (d.week !== week || !fit(d.weeks, weeklies(week))) { d.week = week; d.weeks = weeklies(week); } }
+  // what this journey has brought since it was last counted
+  value(run, k) { return (k === 'total' ? run.stat.score : run.stat[k] || 0) - (run.counted?.[k] || 0); }
+  earn(n) { this.d.coins += n; (this.d.sum ||= {}).coins = (this.d.sum.coins || 0) + n; }
+  // live progress during a journey: returns what was finished this very moment, and pays for it
   check(run) {
-    const out = [], v = (m) => valueOf(m.k, run.stat); for (const m of this.d.m) { if (m.done) continue; const now = m.one ? v(m) : m.have + v(m); m.now = now; if (now >= m.n) { m.done = true; out.push({ type: 'mission', m }); } }
-    if (!this.d.dayDone) { const now = v(this.goal); this.d.dayHave = Math.max(this.d.dayHave || 0, now); if (now >= this.goal.n) { this.d.dayDone = true; const y = new Date(Math.floor(this.goal.key / 1e4), Math.floor(this.goal.key / 100) % 100 - 1, this.goal.key % 100 - 1); this.d.streak = this.d.lastDay === dayKey(y) ? this.d.streak + 1 : 1; this.d.lastDay = this.goal.key; this.d.coins += this.goal.prize; out.push({ type: 'daily', m: this.goal, prize: this.goal.prize, streak: this.d.streak }); } } return out;
+    const d = this.d, out = []; for (const [type, L, X] of [['mission', d.m], ['day', d.days, DAY], ['week', d.weeks, WEEK]]) for (const m of L) {
+      if (m.done) continue; const v = m.one ? run.stat[m.k] || 0 : m.have + this.value(run, m.k); m.now = m.one ? Math.max(m.have || 0, v) : v; if (v < m.n) continue; m.done = true; m.have = m.n; this.earn(m.prize); out.push({ type, m, prize: m.prize });
+      if (type === 'day' && d.lastDay !== d.day) { const y = d.day, was = dayKey(new Date(Math.floor(y / 1e4), Math.floor(y / 100) % 100 - 1, y % 100 - 1)); d.streak = d.lastDay === was ? d.streak + 1 : 1; d.lastDay = d.day; (d.top ||= {}).days = Math.max(d.top.days || 0, d.streak); }
+      if (X && L.every((q) => q.done)) { this.earn(X.bonus); out.push({ type: type + 'all', prize: X.bonus }); } }
+    if (out.length) (run.won ||= []).push(...out); return out;
   }
+  // medals are given when a journey is over, or something was bought
+  medals() { const d = this.d, out = []; d.med ||= {}; for (const k in MEDALS) { const q = medal(d, k); while ((d.med[k] || 0) < q.step) { const prize = STEPS[d.med[k] || 0]; d.med[k] = (d.med[k] || 0) + 1; this.earn(prize); out.push({ type: 'medal', k, step: d.med[k], prize }); } } return out; }
+  // the journey is over, or over for now: after picking up the beat it is counted on from here
   finish(run) {
-    const score = run.score, whole = run.opt.chapter === 0, from = run.opt.chapter, was = this.record(from), record = score > was, earned = Math.round(kroner(score) * (1 + .1 * perks(this.d).purse)); for (const m of this.d.m) { if (!m.done && !m.one) m.have = Math.min(m.n, m.have + valueOf(m.k, run.stat)); m.now = m.done ? m.n : m.one ? 0 : m.have; }
-    const old = this.d.horns.reduce((a, b) => a + (b || 0), 0); for (const [c, n] of run.stars) this.d.horns[c] = Math.max(this.d.horns[c] || 0, n); for (let i = 0; i < this.d.horns.length; i++) this.d.horns[i] ||= 0; const horns = this.d.horns.reduce((a, b) => a + b, 0) - old, at = run.wave.ch; this.d.reached = Math.max(this.d.reached, at);
-    this.d.runs++; const sum = this.d.sum ||= { perfect: 0, big: 0, sets: 0 }; for (const k of ['perfect', 'big', 'sets']) sum[k] = (sum[k] || 0) + (run.stat[k] || 0); this.d.coins += earned; if (whole) this.d.best = Math.max(score, was); else (this.d.bests ||= [])[from] = Math.max(score, was); for (let i = 0; i < (this.d.bests?.length || 0); i++) this.d.bests[i] ||= 0; this.d.bias = run.opt.bias;
-    let up = false; if (this.d.m.every((m) => m.done)) { this.d.level++; this.d.m = missions(this.d.level); up = true; } this.save(); return { score, record, was, up, earned, horns, at, whole, level: this.d.level };
+    const d = this.d, score = run.score, whole = run.opt.chapter === 0, from = run.opt.chapter, was = this.record(from), record = score > was, first = !run.counted; run.stat.runs = 1; this.check(run);
+    for (const m of [...d.m, ...d.days, ...d.weeks]) if (!m.done) { m.have = m.one ? Math.max(m.have || 0, run.stat[m.k] || 0) : m.have + this.value(run, m.k); m.now = m.have; }
+    const old = d.horns.reduce((a, b) => a + (b || 0), 0); for (const [c, n] of run.stars) d.horns[c] = Math.max(d.horns[c] || 0, n); for (let i = 0; i < d.horns.length; i++) d.horns[i] ||= 0; const horns = d.horns.reduce((a, b) => a + b, 0) - old, at = run.wave.ch; d.reached = Math.max(d.reached, at);
+    if (first) d.runs++; const sum = d.sum ||= {}; for (const k of SUMS) if (k !== 'coins') sum[k] = (sum[k] || 0) + this.value(run, k); const top = d.top ||= {}; for (const k of ['combo', 'streak']) top[k] = Math.max(top[k] || 0, run.stat[k] || 0);
+    const paid = run.paid || 0, all = Math.round(kroner(score) * (1 + .1 * perks(d).purse)), earned = Math.max(0, all - paid); run.paid = Math.max(paid, all); this.earn(earned); run.counted = { ...run.stat, total: run.stat.score };
+    if (whole) d.best = Math.max(score, was); else (d.bests ||= [])[from] = Math.max(score, was); for (let i = 0; i < (d.bests?.length || 0); i++) d.bests[i] ||= 0; d.bias = run.opt.bias;
+    let up = 0; if (d.m.every((m) => m.done)) { up = rise(d.level); this.earn(up); d.level++; d.m = missions(d.level); } const medals = this.medals(), won = [...(run.won || []), ...(up ? [{ type: 'level', prize: up }] : []), ...medals]; run.won = []; this.save(); return { score, record, was, up, earned, horns, at, whole, level: d.level, won, extra: won.reduce((a, w) => a + w.prize, 0), medals };
   }
 }
 // what the points are for: at the end of a journey they turn into kroner, more points into more

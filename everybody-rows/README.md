@@ -27,6 +27,8 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
 - **Points and kroner:** at the end the points turn into kroner (`kroner` in `src/goals.js`). The shop (`src/goods.js` the goods and their prices, `src/shop.js` the screen) sells powers in levels (longer fire, stronger heart, shield, warm start, quick hands, fuller purse) and looks: eight drummers, seven shirts, seven drums, five drum sounds, five fires, five kinds of confetti. The next prize is always shown.
 - **Places change by themselves.** The next one is loaded while you row; if a slow phone is not ready, the song waits.
 - **Why again:** up to three horns per chapter, a record for every place you start from, missions, one challenge a day, drummers to unlock. You can start from any chapter you have reached.
+- **The cover:** from the first moment the crew stands before the fjord (`tools/title.cjs` takes the picture with the game's own models, in two layers), below it the loading bar with a word of advice, then "tap to start". No scene is drawn behind it.
+- **Things to do:** three missions of your level, three tasks a day, three a week, and eighteen medals with three steps each (`src/quests.js`); all of them pay kroner, all three together bring a gift. `src/goals.js` counts, and counts a journey only once, also when it goes on after a fall.
 - **A title screen, accounts and a home screen:** play at once, sign in or create an account. A guest who makes an account keeps the journey. At home the place fills the screen; leaf through the places with your thumb and start with the same red drum you play on.
 - English, Turkish and Norwegian, changed in the settings. On the preview page (`build.sh text`) every chapter is open from the start.
 

@@ -30,6 +30,6 @@ export class Shop {
   }
   buy(kind, k) {
     const d = this.m.c.d, c = cost(d, kind, k), r = take(d, kind, k), at = () => document.querySelector(`#shelf [data-kind="${kind}"][data-k="${k}"]`); if (r === 'poor') { again(at(), 'no'); this.m.say(fill(T.short, { n: num(c - d.coins) })); return; } if (!r) return;
-    this.m.c.save(); this.m.h.worn(kind, k, r === 'bought'); this.m.fill(); this.draw(); again(at(), 'got'); if (r === 'bought') { again($('spurse'), 'pay'); this.m.say(fill(T.gotit, { what: nameOf(kind, k) })); }
+    const M = r === 'bought' ? this.m.c.medals() : []; this.m.c.save(); this.m.h.worn(kind, k, r === 'bought'); this.m.fill(); this.draw(); again(at(), 'got'); if (r === 'bought') { again($('spurse'), 'pay'); this.m.say(M.length ? `${T.wonq.medal}: ${T.medals[M[0].k][0]}` : fill(T.gotit, { what: nameOf(kind, k) })); }
   }
 }

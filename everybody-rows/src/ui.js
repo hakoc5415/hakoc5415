@@ -5,7 +5,7 @@ import { Shop, pic, nameOf } from './shop.js';
 import { CHAPTERS, shows } from './journey.js';
 import { LANG, T, W, num, fill } from './text.js';
 import { G } from './stage.js';
-import { Menu, $, again, three, horn, COIN } from './menu.js';
+import { Menu, $, again, three, horn, COIN, esc } from './menu.js';
 import { Board } from './board.js';
 import { Scores } from './scores.js';
 import { Dial, FIRES } from './dial.js';
@@ -19,10 +19,11 @@ export class UI {
   }
   soundIcon() { $('sound2').classList.toggle('off', !this.c.d.sound); $('sound2').setAttribute('aria-label', this.c.d.sound ? T.soundOff : T.soundOn); }
   screen(name) { document.body.dataset.screen = name; this.dial.size(); }
-  loading(k) { if ($('bar')) $('bar').style.transform = `scaleX(${k})`; } loaded() { $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 500); }
-  fail(e) { const l = $('load'); if (!l) { this.cut(false); return; } $('loadtext').textContent = T.fail; $('bar').parentElement.hidden = true; $('loadtext').title = String(e?.message || e); }
+  loading(k) { if (!$('bar')) return; const n = Math.round(k * 100); $('bar').style.transform = `translateX(${n - 100}%)`; $('pct').textContent = '%' + n; if (LANG !== 'tr') $('pct').textContent = n + '%'; if (!this.tips_) { let i = Math.floor(Math.random() * T.tips.length); const next = () => { if ($('loadtext')) $('loadtext').textContent = T.tips[i++ % T.tips.length]; }; next(); this.tips_ = setInterval(next, 2600); } }
+  loaded() { clearInterval(this.tips_); this.loading(1); $('load').classList.add('gone'); setTimeout(() => $('load').remove(), 340); }
+  fail(e) { const l = $('load'); clearInterval(this.tips_); if (!l) { this.cut(false); return; } $('loadtext').textContent = T.fail; $('bar').parentElement.hidden = true; $('loadtext').title = String(e?.message || e); }
   goalRow(m) { return this.m.goalRow(m); }
-  menu(from, live) { this.m.show(from, live); this.bare(); this.dial.clear(); } gate() { this.m.gate(); this.bare(); } bare() { document.body.classList.remove('low', 'hush', 'blaze'); $('story').className = ''; $('half').className = ''; this.soundIcon(); }
+  menu(from, live) { this.m.leave(); this.m.show(from, live); this.bare(); this.dial.clear(); } gate() { this.m.gate(); this.bare(); } bare() { document.body.classList.remove('low', 'hush', 'blaze'); $('story').className = ''; $('half').className = ''; this.soundIcon(); }
   play(run, first) { document.body.classList.toggle('blaze', !!run.blaze); this.screen('run'); this.last = {}; this.passed = 0; $('points').className = ''; this.told_ = null; this.tips = {}; this.tip_ = null; this.dial.clear(); for (const id of ['toast', 'banner', 'word']) $(id).className = ''; $('hint').className = ''; document.body.classList.remove('low', 'hush'); }
   pause(on) { this.screen(on ? 'pause' : 'run'); if (on) $('pmissions').innerHTML = this.c.d.m.map((m) => this.goalRow(m)).join(''); }
   // ---------- the story between two places
@@ -63,13 +64,15 @@ wrong(e) { if (e.cost) { this.float('−' + num(e.cost), 'bad'); again($('countb
   big(e, run) { $('b1').textContent = 'RO!'; $('b2').textContent = `+${num(e.points)}${e.clean ? '. ' + T.clean : ''}`; const b = $('banner'); b.style.animationDuration = '1.7s'; b.className = 'huge'; again(b, 'show'); again($('flash'), 'white'); this.word(e.perfect ? T.perfect : T.good, e.perfect ? 'perfect' : 'good'); }
   float(s, cls) { const e = document.createElement('span'); e.textContent = s; e.className = cls || ''; const f = $('floats'); while (f.children.length > 3) f.firstChild.remove(); f.append(e); setTimeout(() => e.remove(), 900); }
   banner(a, b = '', ms = 2200) { $('b1').textContent = a; $('b2').textContent = b; const e = $('banner'); e.style.animationDuration = ms + 'ms'; e.className = ''; again(e, 'show'); }
-  goal(g) { $('t1').textContent = g.type === 'daily' ? fill(T.dailyDone, { n: g.prize }) : T.done; $('t2').textContent = text(g.m, LANG); again($('toast'), 'show'); }
+  // what was finished while rowing: one ribbon after the other, never two at once
+  goal(g) { (this.queue ||= []).push(g); if (!this.telling) this.tell(); }
+  tell() { const g = this.queue?.shift(); if (!g || !['run', 'pause'].includes(document.body.dataset.screen)) { this.telling = 0; this.queue = []; return; } $('t1').textContent = T.wonq[g.type]; $('t2').innerHTML = `${g.m ? esc(text(g.m, LANG)) + ' ' : ''}<span class="nb">${COIN}${g.prize}</span>`; again($('toast'), 'show'); this.telling = setTimeout(() => this.tell(), this.queue.length ? 2100 : 2900); }
   over(run, r, o) {
     document.body.classList.remove('low', 'hush', 'blaze'); $('half').className = ''; this.screen('over'); $('oscore').textContent = num(r.score); const M = T.omsg, name = W[CHAPTERS[r.at].id][0]; $('omsg').textContent = !r.whole && !r.was ? fill(M[4], { c: run.opt.chapter + 1 }) : r.record ? r.was ? fill(M[1], { n: num(r.score - r.was) }) : M[0] : r.was - r.score < r.was * .15 ? fill(M[2], { n: num(r.was - r.score) }) : fill(M[3], { n: num(r.was) }); $('over').classList.toggle('record', r.record);
     const C = CHAPTERS[r.at], more = C.endless ? 0 : C.bpm.length - run.wave.j, next = CHAPTERS[r.at + 1]; $('owhy').innerHTML = `<b>${T.why}</b>${more ? fill(more === 1 ? T.left1 : T.left, { n: more, next: W[next.id][0] }) : ''}`;
     // what the points have become, and what they are good for
-    { const d = this.c.d, g = wish(d); $('oturn').textContent = fill(T.turned, { p: num(r.score), n: num(r.earned) }); $('oprize').classList.toggle('all', !g); if (g) { const what = nameOf(g.kind, g.k), k = Math.min(1, d.coins / g.price); $('opic').className = g.kind; $('opic').innerHTML = pic(g.kind, g.k); this.prize = g.kind; $('owish').textContent = fill(T.wish, { what }) + (k < 1 ? ` · ${num(d.coins)}/${num(g.price)}` : '. ' + T.got); $('oprize').classList.toggle('can', k >= 1); $('obar').style.width = '0%'; setTimeout(() => { $('obar').style.width = 100 * k + '%'; }, 350); } }
+    { const d = this.c.d, g = wish(d); $('oturn').textContent = fill(T.turned, { p: num(r.score), n: num(r.earned) }) + (r.extra ? '. ' + fill(T.extra, { n: num(r.extra) }) : ''); $('oprize').classList.toggle('all', !g); if (g) { const what = nameOf(g.kind, g.k), k = Math.min(1, d.coins / g.price); $('opic').className = g.kind; $('opic').innerHTML = pic(g.kind, g.k); this.prize = g.kind; $('owish').textContent = fill(T.wish, { what }) + (k < 1 ? ` · ${num(d.coins)}/${num(g.price)}` : '. ' + T.got); $('oprize').classList.toggle('can', k >= 1); $('obar').style.width = '0%'; setTimeout(() => { $('obar').style.width = 100 * k + '%'; }, 350); } }
     this.m.board.told(r.score);
-    $('oat').textContent = name; $('operfect').textContent = num(run.stat.perfect); $('ohorns').innerHTML = horn(true) + run.stat.stars; $('oup').hidden = !r.up; $('oup').textContent = T.up; $('omissions').innerHTML = this.c.d.m.map((m) => this.goalRow(m)).join(''); $('again').setAttribute('aria-label', fill(T.again, { c: name })); $('first').hidden = !r.at; $('revive').hidden = !o.canRevive; $('rtext').innerHTML = `${T.revive}<br><span class="nb">${COIN}100</span>`; $('revive').setAttribute('aria-label', T.revive + ' 100');
+    $('oat').textContent = name; $('operfect').textContent = num(run.stat.perfect); $('ohorns').innerHTML = horn(true) + run.stat.stars; { const M = [...new Set(r.medals.map((m) => T.medals[m.k][0]))], L = [...(r.up ? [T.up] : []), ...(M.length ? [`${T.wonq.medal}: ${M.slice(0, 2).join(', ')}${M.length > 2 ? ' +' + (M.length - 2) : ''}`] : [])]; $('oup').hidden = !L.length; $('oup').textContent = L.join('. '); } $('omissions').innerHTML = this.c.d.m.map((m) => this.goalRow(m)).join(''); $('again').setAttribute('aria-label', fill(T.again, { c: name })); $('first').hidden = !r.at; $('revive').hidden = !o.canRevive; $('rtext').innerHTML = `${T.revive}<br><span class="nb">${COIN}100</span>`; $('revive').setAttribute('aria-label', T.revive + ' 100');
   }
 }
