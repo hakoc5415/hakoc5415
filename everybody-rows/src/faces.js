@@ -4,6 +4,8 @@ import { G } from './stage.js'; import { Me } from './me.js'; import { decode, o
 const done = new Map(), line = []; let busy = false, guest = null, pool = null; const NONE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="15" r="7.500" fill="#ffffff55"/><path d="M5 40c1-11 7-15 15-15s14 4 15 15z" fill="#ffffff55"/></svg>');
 const SIZE = { ava: 168, bust: 384 }, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export const plain = (w, view = 'ava') => `assets/ui/${view}_${w}.webp`;
+/** Is this face there already? */
+export const ready = (w, land, view = 'ava') => { w = okWho(w); return !w.startsWith('me:') || done.has(view + w + land); };
 /** Give a picture its face. w: 'lars', or 'me:' and the code; land: whose flag is on the cheeks. */
 export function face(img, w, land, view = 'ava') {
   w = okWho(w); if (!w.startsWith('me:')) { img.dataset.f = ''; const u = plain(w, view); if (img.getAttribute('src') !== u) img.src = u; return; } const key = view + w + land; if (img.dataset.f === key && done.has(key)) return; img.dataset.f = key; if (done.has(key)) { img.src = done.get(key); return; }

@@ -10,7 +10,7 @@ import { Board } from './board.js';
 import { Scores } from './scores.js';
 import { Dial, FIRES } from './dial.js';
 import { Card } from './card.js';
-import { ladder, Chase } from './chase.js'; import { par, CUPS } from './daily.js'; import { top } from './scores.js'; import { face } from './faces.js'; import { MINE } from './goods.js';
+import { ladder, Chase } from './chase.js'; import { par, CUPS } from './daily.js'; import { top } from './scores.js'; import { face, ready } from './faces.js'; import { MINE } from './goods.js';
 // browsers that draw the outline of a letter behind it
 const UA = navigator.userAgent, CR = /Chrome\/(\d+)/.exec(UA); if (CR ? +CR[1] >= 123 : /AppleWebKit/.test(UA)) document.documentElement.classList.add('po');
 // how far it is to the next place, without a word: a shield for everything behind you, the one you are at filling up, and the flag
@@ -33,7 +33,7 @@ export class UI {
   async rivals(run) { this.climb(run); $('rival').className = ''; try { const had = this.scores.last; await this.scores.pull(240000); if (this.scores.last !== had && this.run_ === run) this.climb(run); } catch { /* the game's own people are always there */ } }
   rival(run, slow) {
     const X = this.chase; if (!X) return; const P = X.step(run.score), n = X.next; if (P) this.overtake(P, run);
-    if (this.last.rival !== n) { this.last.rival = n; const e = $('rival'); e.classList.toggle('on', !!n); if (n) { face($('rface'), n.kind === 'me' ? this.m.mine : n.who, n.kind === 'me' ? this.m.landOf : n.land); $('rflag').innerHTML = n.kind === 'player' ? flag(n.land) : ''; $('rname').textContent = n.kind === 'player' ? n.name : n.kind === 'me' ? T.myb : T.goods.lead[n.id]; again(e, 'new'); } slow = true; }
+    if (this.last.rival !== n) { this.last.rival = n; const e = $('rival'); e.classList.toggle('on', !!n); if (n) { face($('rface'), n.kind === 'me' ? this.m.mine : n.who, n.kind === 'me' ? this.m.landOf : n.land); $('rflag').innerHTML = n.kind === 'player' ? flag(n.land) : ''; e.classList.toggle('noface', n.kind === 'player' && !ready(n.who, n.land)); $('rname').textContent = n.kind === 'player' ? n.name : n.kind === 'me' ? T.myb : T.goods.lead[n.id]; again(e, 'new'); } slow = true; }
     if (n && slow) this.set('rleft', num(Math.max(1, n.score - run.score + 1)));
   }
   overtake(P, run) {
@@ -94,7 +94,7 @@ wrong(e) { if (e.cost) { this.float('−' + num(e.cost), 'bad'); again($('countb
   goal(g) { this.queue ||= []; const first = { prize: 0, pass: 1 }, by = (q) => first[q.type] ?? 2; if (g.type === 'pass') this.queue = this.queue.filter((q) => q.type !== 'pass'); this.queue.push(g); this.queue.sort((a, b) => by(a) - by(b)); if (!this.telling) this.tell(); }
   tell() {
     clearTimeout(this.telling); if (!this.queue?.length || !['run', 'pause'].includes(document.body.dataset.screen)) { this.telling = 0; this.queue = []; document.body.classList.remove('won'); return; } if (['banner', 'hornbox', 'story'].some((id) => { const e = $(id); return e.getAnimations().some((a) => a.playState === 'running'); }) || document.body.dataset.screen === 'pause') { document.body.classList.remove('won'); this.telling = setTimeout(() => this.tell(), 250); return; }
-    const g = this.queue.shift(); this.told1 = g; $('t1').textContent = g.type === 'pass' ? fill(T.behind, { n: g.name }) : g.type === 'prize' ? T.prizenew : T.wonq[g.type]; $('toast').classList.toggle('pic', g.type === 'pass' || g.type === 'prize'); if (g.type === 'prize') $('t2').innerHTML = `<img src="assets/ui/me/hat_${g.k}.webp" alt=""><span>${esc(T.goods.hat[g.k])}</span>`; else if (g.type === 'pass') { $('t2').innerHTML = `<img alt="">${g.place ? `<span>${esc(fill(T.nowplace, { n: g.place }))}</span>` : ''}`; face($('t2').firstChild, g.who, g.land); } else $('t2').innerHTML = `${g.m ? esc(text(g.m, LANG)) + ' ' : ''}<span class="nb">${COIN}${g.prize}</span>`; document.body.classList.add('won'); this.since = performance.now(); again($('toast'), 'show'); this.telling = setTimeout(() => this.tell(), 2900);
+    const g = this.queue.shift(); this.told1 = g; $('t1').textContent = g.type === 'pass' ? fill(T.behind, { n: g.name }) : g.type === 'prize' ? T.prizenew : T.wonq[g.type]; $('toast').classList.toggle('pic', g.type === 'pass' || g.type === 'prize'); if (g.type === 'prize') $('t2').innerHTML = `<img src="assets/ui/me/hat_${g.k}.webp" alt=""><span>${esc(T.goods.hat[g.k])}</span>`; else if (g.type === 'pass') { const there = ready(g.who, g.land); $('t2').innerHTML = `${there ? '<img alt="">' : flag(g.land)}${g.place ? `<span>${esc(fill(T.nowplace, { n: g.place }))}</span>` : ''}`; if (there) face($('t2').firstChild, g.who, g.land); } else $('t2').innerHTML = `${g.m ? esc(text(g.m, LANG)) + ' ' : ''}<span class="nb">${COIN}${g.prize}</span>`; document.body.classList.add('won'); this.since = performance.now(); again($('toast'), 'show'); this.telling = setTimeout(() => this.tell(), 2900);
   }
   // larger words come: a message that nobody has had time to read steps back and comes again after them
   aside() { if (!document.body.classList.contains('won')) return; $('toast').classList.remove('show'); document.body.classList.remove('won'); if (performance.now() - this.since < 1500) this.queue.unshift(this.told1); clearTimeout(this.telling); this.telling = setTimeout(() => this.tell(), 250); }
