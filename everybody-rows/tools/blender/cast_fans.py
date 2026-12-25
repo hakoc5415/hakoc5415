@@ -5,10 +5,11 @@ import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components
 A = '/home/user/hakoc5415/everybody-rows/assets/'; SRC = os.environ.get('FANS_SRC', A); OUTF = os.environ.get('CAST_OUT', A); SK, HAIR, EYE = 6, 7, 8
 FACE = {X + 'mouth-corner-puller': .95, X + 'mouth-part-later': .22, X + 'eyebrows-left-inner-up': .35, X + 'eyebrows-right-inner-up': .35, X + 'eye-left-opened-up': .50, X + 'eye-right-opened-up': .50, X + 'eyebrows-left-up': .30, X + 'eyebrows-right-up': .30}
 bones = lambda d: {k: v for k, v in d.items() if not k.startswith('expression')}
+CAP = dict(lars=.50, ingrid=.55, bjorn=.50)
 WHO = dict(
-    lars=(dict(bones(mh.LARS), **FACE), 1.82, 'skin_young_caucasian_male.jpg', 'eyes_lightblue.png', (.50, .33, .16), ('hair_short04', 'hair_short04_dye.png', (.78, .56, .28))),
-    ingrid=(dict(bones(mh.INGRID), **FACE), 1.70, 'skin_young_caucasian_female.jpg', 'eyes_ice.png', (.55, .36, .18), ('hair_elvs_french_braid_variation', 'hair_elvs_french_braid_variation_dye.png', (2.3, 1.62, .86))),
-    bjorn=(dict(bones(mh.BJORN), **FACE), 1.90, 'skin_middleage_caucasian_male.jpg', 'eyes_blue.png', (.55, .23, .08), ('hair_short02', 'hair_short02_dye.png', (.80, .34, .11))))
+    lars=(dict(bones(mh.LARS), **FACE), 1.82, 'skin_young_caucasian_male.jpg', 'eyes_lightblue.png', (.40, .26, .12), ('hair_short04', 'hair_short04_dye.png', (.78, .56, .28))),
+    ingrid=(dict(bones(mh.INGRID), **FACE), 1.70, 'skin_young_caucasian_female.jpg', 'eyes_ice.png', (.44, .29, .14), ('hair_elvs_french_braid_variation', 'hair_elvs_french_braid_variation_dye.png', (.92, .64, .32))),
+    bjorn=(dict(bones(mh.BJORN), **FACE), 1.90, 'skin_middleage_caucasian_male.jpg', 'eyes_blue.png', (.42, .17, .055), ('hair_short02', 'hair_short02_dye.png', (.62, .24, .075))))
 def old(k):
     d = open(SRC + k + '.bin', 'rb').read(); n = struct.unpack('<I', d[:4])[0]; L = json.loads(d[4:4 + n])[0]; o = 4 + n; g = lambda q, t, s: np.frombuffer(d, t, L[q][1], o + L[q][0]).reshape(-1, s); W = np.zeros((L['verts'], nb)); [np.add.at(W, (np.arange(len(W)), g('si', np.uint8, 4)[:, i]), g('sw', np.uint8, 4)[:, i] / 255.) for i in range(4)]
     return dict(P=g('pos', np.float32, 3).astype(float), N=g('nor', np.int8, 4)[:, :3] / 127., U=g('uv', np.uint16, 2) / 65535., W=W, ex=g('ex', np.uint8, 4), F=np.frombuffer(d, np.uint16, L['idx'][1], o + L['idx'][0]).reshape(-1, 3).astype(int))
@@ -30,8 +31,10 @@ def fan(k):
     spec, height, skin, eye, brow, (hp, hc, ht) = WHO[k]; p = Person(k, spec, height, 1024); H = headbox(p); p.fixed = True; O = old(k); neck = p.b.J[ix['neck']]
     p.skin(skin, (0, 0, 768, 768), None, tris=(6200, 0), low=(1150, 0)); s = p.parts[-1]; s['zone'] = SK; paint(p, s, (768, 768), H); p.eyes(eye, (768, 0, 256, 256), 760, 120); p.parts[-1]['zone'] = EYE; brows(p, brow, (768, 256, 256, 192), (768, 448, 256, 160), k == 'bjorn'); region(p, lambda c: (np.abs(c[:, 0]) < .098) & (c[:, 1] > neck[1] - .092) & (c[:, 1] < neck[1] + .075), (768, 640, 256, 128), skin, SK, 620, low=0); region(p, lambda c: (np.abs(c[:, 0]) < .075) & (c[:, 1] > neck[1] - .030) & (c[:, 1] < neck[1] + .075), (768, 640, 256, 128), skin, SK, 0, grow=-.003, low=110)
     # from afar arms and legs are of one plain colour: nothing to smear
-    hand = arm(p, .50 if k == 'ingrid' else .72, 3.6)[0]; hem = p.b.J[ix['thighL']][1]; plain = lambda t, lo: (region(p, t, (768, 608, 32, 32), solid((.5, .4, .35), 16, .0), SK, 0, grow=-.002, low=lo), p.parts[-1].update(own=1)); plain(hand, 640); plain(lambda c: (c[:, 1] > .24) & (c[:, 1] < hem + .02) & (np.abs(c[:, 0]) < .34), 150); p.cloth(hp, hc, 4, 3200, (0, 768, 512, 256), tone=ht, low=400)
-    if k == 'bjorn': grown(p, H, (.92, .38, .115), (512, 768, 256, 256), length=.062, tris=3400); p.parts[-1]['low'] = 0; beard(p, H, 1, (.92, .38, .115), (768, 768, 256, 256), length=.062, wide=1.0); p.parts[-1]['low'] = 260
+    hand = arm(p, .50 if k == 'ingrid' else .72, 3.6)[0]; hem = p.b.J[ix['thighL']][1]; plain = lambda t, lo: (region(p, t, (768, 608, 32, 32), solid((.5, .4, .35), 16, .0), SK, 0, grow=-.002, low=lo), p.parts[-1].update(own=1)); plain(hand, 640); plain(lambda c: (c[:, 1] > .24) & (c[:, 1] < hem + .02) & (np.abs(c[:, 0]) < .34), 150); p.cloth(hp, hc, 4, 3200, (0, 768, 512, 256), tone=ht, low=230)
+    # under it, for those far away, a cap in the colour of the hair: the photographed scalp is dark
+    e, m_ = H['eye'], H['c']; lo_ = H['lip'][1] - (.02 if k == 'ingrid' else -.045); region(p, lambda q: (np.abs(q[:, 0]) < .12) & ((q[:, 1] > e[1] + .062) | (q[:, 2] < m_[2] - .006) & (q[:, 1] > lo_)) & (q[:, 1] < (9 if k == 'ingrid' else e[1] + .040)), (800, 608, 32, 32), solid(np.clip(np.array(ht) * CAP[k], 0, 1), 16, .10), HAIR, 0, low=300, grow=.014, mode='wrap', scale=3., rough=.6)
+    if k == 'bjorn': grown(p, H, (.62, .23, .068), (512, 768, 256, 256), length=.062, tris=3400); p.parts[-1]['low'] = 0; beard(p, H, 1, (.62, .23, .068), (768, 768, 256, 256), length=.062, wide=1.0); p.parts[-1]['low'] = 260
     for q in p.parts:
         if q['zone'] == 4: q['zone'] = HAIR
     # the skin of the face in the tone of the arms

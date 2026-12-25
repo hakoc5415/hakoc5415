@@ -61,9 +61,9 @@ void main() {
   if (z == 2.) a *= mix(vec3(1.), vec3(.42, .33, .28), vLook.z);
   if (z == 4.) a *= mix(vec3(1.), vec3(.28, .20, .18), step(.35, fract(vLook.z * 7.3 + .1)));
   vec3 n0 = texture(uNormal, vUv).xyz * 2. - 1.; vec3 n = normalize(vR0 * n0.x + vR1 * n0.y + vR2 * n0.z);
-  // the head has a picture of its own: 6 skin, 7 hair, 8 eyes
+  // the head has a picture of its own: 6 skin, 7 hair (the darker the skin, the darker), 8 eyes
   vec2 fx = dFdx(vUv), fy = dFdy(vUv);
-  if (z > 5.5) { vec4 q = textureGrad(uFace, vUv, fx, fy); if (z == 7. && q.a < .42) discard; a = q.rgb; ao = z == 7. ? mix(vAR.x, 1., .55) : vAR.x; orm = vec3(vAR.y, 0., 0.); n = normalize(vN); if (z == 6.) { a *= mix(vec3(1.), vec3(.42, .33, .28), vLook.z); z = 2.; } if (z == 7.) a *= mix(vec3(1.), vec3(.28, .20, .18), step(.35, fract(vLook.z * 7.3 + .1))); }
+  if (z > 5.5) { vec4 q = textureGrad(uFace, vUv, fx, fy); if (z == 7. && q.a < .42) discard; a = q.rgb; ao = z == 7. ? mix(vAR.x, 1., .55) : vAR.x; orm = vec3(vAR.y, 0., 0.); n = normalize(vN); if (z == 6.) { a *= mix(vec3(1.), vec3(.42, .33, .28), vLook.z); z = 2.; } if (z == 7.) a *= vLook.z < .2 ? vec3(1.) : vLook.z < .45 ? vec3(.74, .62, .52) : vLook.z < .75 ? vec3(.40, .30, .26) : vec3(.15, .115, .105); }
 #endif
   vec3 v = normalize(cameraPosition - vW); if (!gl_FrontFacing) n = dot(n, v) < 0. ? -n : n;
   float rough = orm.r, metal = orm.g, nv = max(dot(n, v), .02), nl = dot(n, uSunDir);
