@@ -10,9 +10,7 @@ const TYPE = { pos: [Float32Array, 3, false], nor: [Int8Array, 4, true], uv: [Ui
 const vert = /* glsl */`
 precision highp float; precision highp sampler2D;
 in vec3 pos; in vec4 si, sw, ex; in vec2 uv0;
-#ifdef CAST
 in vec4 nor; out vec3 vN; out vec2 vAR;
-#endif
 in vec4 iPos;    // x y z yaw
 in vec4 iAnim;   // row A, row B, blend, lean
 in vec4 iLook;   // scale, jersey tint, skin tint, flutter phase
@@ -37,9 +35,7 @@ void main() {
   p.x += p.y * iAnim.w;
   float c = cos(iPos.w), s = sin(iPos.w); mat3 r = mat3(c, 0., -s, 0., 1., 0., s, 0., c);
   mat3 g = mat3(D) * r * mat3(m); vR0 = g[0]; vR1 = g[1]; vR2 = g[2];
-#ifdef CAST
   vN = g * nor.xyz; vAR = ex.zw;
-#endif
   vec3 q = (D * vec4(r * p + iPos.xyz, 1.)).xyz; vW = q; vUv = uv0; vLook = iLook.xyz; vZone = ex.y * 255.; vFl = ex.x;
   gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.);
   // layers of clothing: shorts always lie under the shirt, the cape over it, however the body bends
@@ -50,9 +46,9 @@ void main() {
 const frag = /* glsl */`
 precision highp float; precision highp sampler2D;
 in vec2 vUv; in vec3 vW, vR0, vR1, vR2, vLook; in float vZone, vFl; out vec4 outColor;
-uniform sampler2D uColor, uNormal, uOrm; uniform vec3 cameraPosition;
+uniform sampler2D uColor, uNormal, uOrm, uFace; uniform vec3 cameraPosition; in vec3 vN; in vec2 vAR;
 #ifdef CAST
-in vec3 vN; in vec2 vAR; uniform vec3 uPal[8];
+uniform vec3 uPal[8];
 #endif
 ${ENV_GLSL}
 void main() {
@@ -65,6 +61,9 @@ void main() {
   if (z == 2.) a *= mix(vec3(1.), vec3(.42, .33, .28), vLook.z);
   if (z == 4.) a *= mix(vec3(1.), vec3(.28, .20, .18), step(.35, fract(vLook.z * 7.3 + .1)));
   vec3 n0 = texture(uNormal, vUv).xyz * 2. - 1.; vec3 n = normalize(vR0 * n0.x + vR1 * n0.y + vR2 * n0.z);
+  // the head has a picture of its own: 6 skin, 7 hair, 8 eyes
+  vec2 fx = dFdx(vUv), fy = dFdy(vUv);
+  if (z > 5.5) { vec4 q = textureGrad(uFace, vUv, fx, fy); if (z == 7. && q.a < .42) discard; a = q.rgb; ao = z == 7. ? mix(vAR.x, 1., .55) : vAR.x; orm = vec3(vAR.y, 0., 0.); n = normalize(vN); if (z == 6.) { a *= mix(vec3(1.), vec3(.42, .33, .28), vLook.z); z = 2.; } if (z == 7.) a *= mix(vec3(1.), vec3(.28, .20, .18), step(.35, fract(vLook.z * 7.3 + .1))); }
 #endif
   vec3 v = normalize(cameraPosition - vW); if (!gl_FrontFacing) n = dot(n, v) < 0. ? -n : n;
   float rough = orm.r, metal = orm.g, nv = max(dot(n, v), .02), nl = dot(n, uSunDir);
@@ -87,11 +86,11 @@ export class Fans {
   static async load(base) {
     const f = new Fans(), meta = await (await fetch(base + 'clips.json')).json(); f.clips = meta.clips; f.kinds = {};
     await Promise.all(KINDS.map(async (k) => {
-      const [m, a, color, normal, orm] = await Promise.all([bin(base + k + '.bin'), bin(base + 'anim_' + k + '.bin'), loadTexture(base + k + '_color.webp', true, { premultiplyAlpha: false }), loadTexture(base + k + '_normal.webp', false), loadTexture(base + k + '_orm.webp', false)]);
+      const [m, a, color, normal, orm, face] = await Promise.all([bin(base + k + '.bin'), bin(base + 'anim_' + k + '.bin'), loadTexture(base + k + '_color.webp', true, { premultiplyAlpha: false }), loadTexture(base + k + '_normal.webp', false), loadTexture(base + k + '_orm.webp', false), loadTexture(base + k + '_face.webp', true, { premultiplyAlpha: false })]);
       const n = new DataView(m).getUint32(0, true), info = JSON.parse(new TextDecoder().decode(new Uint8Array(m, 4, n))), o = 4 + n;
       const bones = new THREE.DataTexture(new Uint16Array(a), 64, meta.frames, THREE.RGBAFormat, THREE.HalfFloatType); bones.minFilter = bones.magFilter = THREE.LinearFilter; bones.needsUpdate = true;
       const seen = {}, get = (q, T, s, nrm, [at, len]) => seen[q + at] ??= new THREE.BufferAttribute(new T(m.slice(o + at, o + at + len * T.BYTES_PER_ELEMENT)), s, nrm); const lods = info.map((l) => { const g = {}; for (const [q, [T, s, nrm]] of Object.entries(TYPE)) g[q === 'uv' ? 'uv0' : q] = get(q, T, s, nrm, l[q]); g.idx = get('idx', Uint16Array, 1, false, l.idx); return g; }).map(short);
-      f.kinds[k] = { bones, lods, color, normal, orm, info, rows: meta.frames };
+      f.kinds[k] = { bones, lods, color, normal, orm, face, info, rows: meta.frames };
     }));
     return f;
   }
@@ -105,9 +104,9 @@ export class Fans {
   // one drawable pool: every instance shares body type, detail level and textures
   pool(kind, lod, max, own = {}) {
     const K = this.kinds[kind], g = new THREE.InstancedBufferGeometry(), L = K.lods[lod];
-    for (const q in L) if (q !== 'idx' && (q !== 'nor' || K.cast)) g.setAttribute(q, L[q]);
+    for (const q in L) if (q !== 'idx') g.setAttribute(q, L[q]);
     g.setIndex(L.idx); const flock = new Flock(g, ['iPos', 'iAnim', 'iLook'], max), { iPos: P, iAnim: A, iLook: L_ } = flock.raw, b5 = [0, 0, 0, 0, 0], ball = (i) => { i *= 4; const ten = Math.floor(L_[i] * .1 + .001), k = L_[i] - ten * 10; b5[0] = P[i]; b5[1] = P[i + 1] + .9 * k; b5[2] = P[i + 2]; b5[3] = 1.7 * k; b5[4] = ten; return b5; };
-    const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag, side: THREE.DoubleSide, defines: K.cast ? { CAST: 1 } : {}, uniforms: { ...LIGHT, uBones: { value: K.bones }, uRows: { value: K.rows }, uColor: { value: K.color }, ...(K.cast ? { uPal: { value: K.pal } } : { uNormal: { value: K.normal }, uOrm: { value: K.orm } }), uTime: this.time ??= { value: 0 }, uWind: this.wind ??= { value: 1 }, ...own } });
+    const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag, side: THREE.DoubleSide, defines: K.cast ? { CAST: 1 } : {}, uniforms: { ...LIGHT, uBones: { value: K.bones }, uRows: { value: K.rows }, uColor: { value: K.color }, ...(K.cast ? { uPal: { value: K.pal } } : { uNormal: { value: K.normal }, uOrm: { value: K.orm }, uFace: { value: K.face } }), uTime: this.time ??= { value: 0 }, uWind: this.wind ??= { value: 1 }, ...own } });
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; g.instanceCount = 0;
     const fans = this;
     return { mesh, max, name: kind + lod, n: 0, begin() { this.n = 0; },
