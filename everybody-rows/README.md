@@ -24,6 +24,7 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
 - **Every colour is shown once:** the first time red, yellow, blue, green or black comes in a player's life, the game stands still, the drum and a hand show what to do, then three, two, one (`lesson` in `src/main.js`; `test/teach.cjs`).
 - **Green has no limit:** it lasts two to three seconds (two bars). The circle around the drum runs empty, the number on the drum counts up, every press brings points (`TAP`) and every tenth more (`TEN`). Your best number is kept.
 - **On fire:** the flame left of the drum fills with every good press; full, the drum burns and every point counts double for ten seconds. What goes wrong cools it down. Right of the drum stands the combo.
+- **A card for the friends:** `src/card.js` draws a picture of 1080 x 1350 on the phone itself: the place that was reached, the drummer in the clothes that are worn (a portrait by the game's own camera), the score, the name and flag of whoever is signed in. It goes out through the phone's own menu; where a page may not open it, it can be saved, copied or held. On the preview page this needs the capability `downloads`. The address of the game goes along once `HOME` in `src/server.js` is filled in.
 - **A moment to look:** every chapter but the last has a `tail` in `src/journey.js`: beats after its last big RO in which nothing has to be pressed. The drum leaves the screen, the horns are given, the picture of the place is seen (the cup, the ship in Times Square, the King who waves) and no fire is lost.
 - **Nothing that was rowed is lost:** stopping in the pause, or leaving the page, counts and saves the journey (`Career.finish`, half way with `half`). After a pause, a lesson or picking up the beat there is always three, two, one (`resume` in `src/main.js`).
 - **When the net breaks:** a place that cannot be fetched is asked for again; between two places the song waits and the game goes on by itself. A save that is damaged is tidied (`tidy` in `src/goals.js`), so the game always opens.
@@ -49,6 +50,7 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
     node test/learn.cjs 6            # somebody who has never seen the game, with real touches, in one place
     node test/over.cjs               # the last screen: everything can be read, on short, narrow and wide phones
     node test/flow.cjs               # around a journey: stopping, leaving, coming back, a net that breaks
+    node test/card.cjs               # the picture to share: made, readable, handed over, on five kinds of phones
     node test/teach.cjs              # the lesson for each colour: once, in time, and the game goes on
     node test/tough.cjs              # a call, three fingers, a pause in a long RO, turning the screen, lost graphics
     node test/smooth.cjs 4           # a phone four times slower: how long does it ever stand still, and when?

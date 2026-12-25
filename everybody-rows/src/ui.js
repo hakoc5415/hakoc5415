@@ -9,12 +9,13 @@ import { Menu, $, again, three, horn, COIN, esc } from './menu.js';
 import { Board } from './board.js';
 import { Scores } from './scores.js';
 import { Dial, FIRES } from './dial.js';
+import { Card } from './card.js';
 // browsers that draw the outline of a letter behind it
 const UA = navigator.userAgent, CR = /Chrome\/(\d+)/.exec(UA); if (CR ? +CR[1] >= 123 : /AppleWebKit/.test(UA)) document.documentElement.classList.add('po');
 // how far it is to the next place, without a word: a shield for everything behind you, the one you are at filling up, and the flag
 const dots = (n, done, q) => `<span class="dots" role="img" aria-label="${done}/${n}">${Array.from({ length: n }, (_, i) => `<i class="${i < done ? 'done' : i === done && q !== undefined ? 'now' : ''}"${i === done && q ? ` style="--q:${q}"` : ''}></i>`).join('')}</span>`, ON = '<svg class="on" viewBox="0 0 34 16" role="img" aria-label="∞"><path d="M17 8c-3-4-5.500-5.500-8.500-5.500a5.500 5.500 0 000 11c3 0 5.500-1.500 8.500-5.500s5.500-5.500 8.500-5.500a5.500 5.500 0 010 11c-3 0-5.500-1.500-8.500-5.500z"/></svg>';
 export class UI {
-  constructor(career, players) { this.c = career; this.last = {}; this.dial = new Dial($('dial')); this.m = new Menu(career, players); this.scores = new Scores(players, career); this.m.board = new Board(this.m, this.scores); this.m.store = new Shop(this.m); }
+  constructor(career, players) { this.c = career; this.last = {}; this.dial = new Dial($('dial')); this.m = new Menu(career, players); this.scores = new Scores(players, career); this.m.board = new Board(this.m, this.scores); this.m.store = new Shop(this.m); this.card = new Card(this.m); }
   on(h) {
     this.h = h; const tap = (id, f) => $(id).addEventListener('click', f); this.m.on(h);
     tap('again', () => h.again()); tap('home', () => h.menu()); tap('quit', () => h.quit()); tap('revive', () => h.revive()); tap('first', () => h.first()); tap('pause', () => h.pause()); tap('resume', () => h.pause()); tap('oprize', () => { if (this.prize) this.m.store.tab = this.prize; this.m.open('crew'); }); tap('sound2', () => { h.sound(); this.soundIcon(); }); this.soundIcon();
@@ -86,6 +87,7 @@ wrong(e) { if (e.cost) { this.float('−' + num(e.cost), 'bad'); again($('countb
     const C = CHAPTERS[r.at], next = CHAPTERS[r.at + 1]; $('owhy').innerHTML = `<b>${o.stopped ? T.stopped : T.why}</b>${C.endless ? '' : `${fill(T.left, { next: W[next.id][0] })} ${dots(C.bpm.length, run.wave.j, Math.max(.02, Math.min(1, run.beat / run.wave.big)).toFixed(2))}`}`;
     // what the points have become, and what they are good for
     { const d = this.c.d, g = wish(d); $('oturn').textContent = fill(T.turned, { p: num(r.score), n: num(r.earned) }) + (r.extra ? '. ' + fill(T.extra, { n: num(r.extra) }) : ''); $('oprize').classList.toggle('all', !g); if (g) { const what = nameOf(g.kind, g.k), k = Math.min(1, d.coins / g.price); $('opic').className = g.kind; $('opic').innerHTML = pic(g.kind, g.k); this.prize = g.kind; $('owish').textContent = fill(T.wish, { what }) + (k < 1 ? ` · ${num(d.coins)}/${num(g.price)}` : '. ' + T.got); $('oprize').classList.toggle('can', k >= 1); $('obar').style.width = '0%'; setTimeout(() => { $('obar').style.width = 100 * k + '%'; }, 350); } }
+    this.card.set({ ch: r.at, score: r.score, horns: run.stat.stars, combo: run.stat.combo, beat: run.stat.perfect, record: r.record });
     this.m.board.told(r.score);
     $('oat').textContent = name; $('operfect').textContent = num(run.stat.perfect); $('ohorns').innerHTML = horn(true) + run.stat.stars; { const M = [...new Set(r.medals.map((m) => T.medals[m.k][0]))], L = [...(r.up ? [T.up] : []), ...(M.length ? [`${T.wonq.medal}: ${M.slice(0, 2).join(', ')}${M.length > 2 ? ' +' + (M.length - 2) : ''}`] : [])]; $('oup').hidden = !L.length; $('oup').textContent = L.join('. '); } $('omissions').innerHTML = this.c.d.m.map((m) => this.goalRow(m)).join(''); $('again').setAttribute('aria-label', fill(T.again, { c: name })); $('first').hidden = !r.at; $('revive').hidden = !o.canRevive; $('rtext').innerHTML = `${T.revive}<br><span class="nb">${COIN}100</span>`; $('revive').setAttribute('aria-label', T.revive + ' 100');
   }
