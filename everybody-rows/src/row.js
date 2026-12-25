@@ -66,9 +66,9 @@ export class Row {
     n.hit = perfect ? 2 : 1; if (n.type === 'hold') this.hold = n; if (n.type === 'rush') { this.rush = n; n.count = 1; this.stat.pressed++; } this.pull(n, perfect); return n;
   }
   // a press where there is no RO, or on the wrong side: it costs points, a step of the multiplier and a little strength, always and everywhere. Not
-  // meant are a thumb that bounces, a second finger on a long RO, a hand that is just too late for a RO that is lost already, and the story before the drum
+  // meant are a thumb that bounces, a second finger on a long RO, a hand that is just too late for a RO that is lost already, the story before the drum, and joy after the last big RO
   wrong(t, n) {
-    if (this.hold || t - this.touch < .11 || this.k < 0 || this.wave.pre && this.beat < this.wave.pre - 1 || this.show) return; if (!n) for (let i = Math.min(this.i, this.notes.length - 1); i >= 0; i--) { const q = this.notes[i]; if (!yours(q) || !q.hit) continue; if (q.hit < 0 && t - q.t < .5) return; break; }
+    if (this.hold || t - this.touch < .11 || this.k < 0 || this.wave.pre && this.beat < this.wave.pre - 1 || this.wave.last && this.beat > this.wave.big + 1.5) return; if (!n) for (let i = Math.min(this.i, this.notes.length - 1); i >= 0; i--) { const q = this.notes[i]; if (!yours(q) || !q.hit) continue; if (q.hit < 0 && t - q.t < .5) return; break; }
     this.touch = t; this.stat.wrong++; const c = Math.min(this.score, WRONG * this.mult); this.points(-c); this.streak = Math.max(0, this.streak - 6); this.warm(-.08); this.emit('wrong', { n, cost: c }); this.hurt(.045);
   }
   // green: every press is a stroke and brings points, as many as you can until the time is up. Every tenth brings more
@@ -92,7 +92,7 @@ export class Row {
   // ----- one step of time
   step(dt) {
     if (this.over) return; this.t += dt; if (this.blaze && this.t >= this.blaze) { this.blaze = 0; this.fire = 0; this.emit('ashes'); } const w = this.waves[this.k + 1]; if (this.t >= w.t0) {
-      if (w.first || this.k < 0) { if (this.k >= 0 && !this.wave.closed) this.close(); this.work = 0; this.frac = 0; let q = 0; for (let j = 0; j < w.C.bpm.length; j++) for (const n of makeWave(FIRST[w.ch] + j).notes) q += weight(n); this.need = q * .97; }
+      if (w.first || this.k < 0) { if (this.k >= 0 && !this.wave.closed) this.close(); this.work = 0; this.frac = 0; let q = 0; for (let j = 0; j < w.C.bpm.length; j++) for (const n of makeWave(FIRST[w.ch] + j).notes) q += weight(n); this.need = q * .97; if (this.blaze) this.blaze += (w.pre - 1) * w.beat; }
       if (this.k >= 0) this.stat.waves++; this.k++; this.stat.wave = this.k0 + this.k + 1; this.stat.chapter = w.ch + 1; this.fill(); this.emit('wave', { w }); if (w.first || this.k === 0) this.emit('chapter', { w }); }
     if (this.show && !this.wave.closed) { const w = this.wave; w.closed = true; if (this.blaze) this.blaze += w.end - this.t; this.close(); }   // the crown is given while everybody looks, and no fire is lost over it
     if (this.hold && this.t - this.opt.bias >= this.hold.end) { const n = this.hold; this.hold = null; this.held(n); }

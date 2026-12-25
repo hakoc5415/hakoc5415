@@ -23,7 +23,9 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
 - **Every colour is shown once:** the first time red, yellow, blue, green or black comes in a player's life, the game stands still, the drum and a hand show what to do, then three, two, one (`lesson` in `src/main.js`; `test/teach.cjs`).
 - **Green has no limit:** it lasts two to three seconds (two bars). The circle around the drum runs empty, the number on the drum counts up, every press brings points (`TAP`) and every tenth more (`TEN`). Your best number is kept.
 - **On fire:** the flame left of the drum fills with every good press; full, the drum burns and every point counts double for ten seconds. What goes wrong cools it down. Right of the drum stands the combo.
-- **A moment to look:** a chapter may have a `tail` in `src/journey.js`: beats after its last big RO in which nothing has to be pressed. The drum leaves the screen, the crown is given and no fire is lost. The King uses it to wave from his balcony.
+- **A moment to look:** every chapter but the last has a `tail` in `src/journey.js`: beats after its last big RO in which nothing has to be pressed. The drum leaves the screen, the horns are given, the picture of the place is seen (the cup, the ship in Times Square, the King who waves) and no fire is lost.
+- **Nothing that was rowed is lost:** stopping in the pause, or leaving the page, counts and saves the journey (`Career.finish`, half way with `half`). After a pause, a lesson or picking up the beat there is always three, two, one (`resume` in `src/main.js`).
+- **When the net breaks:** a place that cannot be fetched is asked for again; between two places the song waits and the game goes on by itself. A save that is damaged is tidied (`tidy` in `src/goals.js`), so the game always opens.
 - **Music and waves:** `tune` in `src/journey.js` says which piece belongs to which wave, so a wave can be added in the middle without changing the others; then `node tools/render-audio.mjs w23 w24`.
 - **The top of the screen:** a heart that empties, the points, and one line for the way: a shield for every wave of the chapter, the flag of the next place at its end.
 - **The lettering:** big words are cut from the same block as the RO mark (white face, red side, a little tilted), in Protest Strike; `--block`, `--fire`, `--line` and `--thin` in `style.css`. Running text is Archivo.
@@ -45,6 +47,7 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
     node test/live.cjs 240 320 '&fast&chapter=3'   # real clock, real touches: is on the beat judged on the beat? (needs Playwright)
     node test/learn.cjs 6            # somebody who has never seen the game, with real touches, in one place
     node test/over.cjs               # the last screen: everything can be read, on short, narrow and wide phones
+    node test/flow.cjs               # around a journey: stopping, leaving, coming back, a net that breaks
     node test/teach.cjs              # the lesson for each colour: once, in time, and the game goes on
     node test/tough.cjs              # a call, three fingers, a pause in a long RO, turning the screen, lost graphics
     node test/smooth.cjs 4           # a phone four times slower: how long does it ever stand still, and when?

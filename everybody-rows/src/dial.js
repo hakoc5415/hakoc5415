@@ -56,7 +56,7 @@ export class Dial {
   }
   // ---------- one picture. o: mode run | menu | over, label, locked, boom (the word for a drum beat), learn
   draw(run, t, o, dt = 1 / 60) {
-    const g = this.g, { W, H, d } = this, play = o.mode === 'run', k = 1 - Math.exp(-dt * 9), R0 = play ? (this.wide ? 58 : 64) : this.wide ? 47 : 54, D0 = (play ? (this.wide ? 104 : 128) : this.wide ? 66 : 84) + this.safe; this.R += (R0 - this.R) * k; this.D += (D0 - this.D) * k;
+    const g = this.g, { W, H, d } = this, play = o.mode === 'run', k = 1 - Math.exp(-dt * 9), R0 = play ? (this.wide ? 58 : 64) : this.wide ? 47 : W < 341 ? 46 : 54, D0 = (play ? (this.wide ? 104 : 128) : this.wide ? 66 : 84) + this.safe; this.R += (R0 - this.R) * k; this.D += (D0 - this.D) * k;
     this.press *= Math.exp(-dt * 11); this.turn += this.spin * dt; this.spin *= Math.exp(-dt * 3.2); this.shake *= Math.exp(-dt * 8); this.no = (this.no || 0) * Math.exp(-dt * 7); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
     const R = this.R, x = W / 2 + Math.sin(this.shake * 26) * 7 * this.shake, y = H - this.D, notes = []; if (run && o.mode !== 'over' && !o.locked) for (const w of [run.waves[Math.max(0, run.k)], run.waves[Math.max(0, run.k) + 1]]) if (w) for (const n of w.notes) if (n.end > t - 1.3) notes.push(n);
     // a soft dark pool, so that the rings can be read on any place

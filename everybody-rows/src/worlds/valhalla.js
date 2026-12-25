@@ -33,7 +33,7 @@ export class Valhalla {
   view(f) {
     const { tall } = G, e = f.eye, l = f.look; let fov = tall ? 60 : 46, quick = 2.6; e.set(tall ? .5 : 1.4, tall ? 3.9 : 3.3, tall ? 5.9 : 5.3); l.set(0, tall ? 2.7 : 2.8, -10);
     if (G.mode === 'menu') { e.set(tall ? 2.4 : 3.1, 2.1 + .1 * Math.sin(G.t * .3), 3.9); l.set(tall ? -.7 : 1.4, tall ? .1 : 2.2, -8); return { fov, quick: 30 }; }
-    if (f.intro < 1) { const k = 1 - smooth(f.intro * 1.1 - .1); e.lerp(V1.set(0, 9.0, -14), k); l.lerp(V1.set(0, 4.5, -60), k); quick = f.intro < .06 ? 60 : 5; }
+    if (f.intro < 1) { const k = 1 - smooth(f.intro * 1.1 - .1); e.lerp(V1.set(0, 4.3, -21), k); l.lerp(V1.set(0, 3.7, -70), k); quick = f.intro < .06 ? 60 : 5; }
     if (G.hush) { e.lerp(V1.set(1.05, 2.3, 3.6), .85); l.lerp(V1.set(0, 1.9, -7), .85); quick = 1.6; }
     if (G.since < 3.2) { const near = this.D < 50, u = bump(G.since, .1, .8, 2.3, 3.2); if (near) { e.lerp(V1.set(.6, 3.3, -this.D + 5.5), u * .92); l.lerp(V1.set(0, 3.6, -this.D - 6), u); quick = 4.5; } else { e.y += u * 2; l.y += u * 1.6; quick = 4.5; } }
     if (G.mode === 'over') { e.set(1.7, 2.3, 4.4); l.set(tall ? 0 : 1.6, 1.0, -5); quick = 1.8; } return { fov, quick };

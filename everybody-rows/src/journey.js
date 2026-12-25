@@ -2,14 +2,14 @@
 // waves: tempo of each wave, always a little faster than the one before. meter: what grows while you row. kinds: which ROs the chapter plays with.
 // tune: the pieces of music, one per wave; a wave that was added later has a number of its own, so that all others stay as they are. tail: beats after the last big RO in which nobody has to press and everybody can look
 export const CHAPTERS = [
-  { id: 'voyage', bpm: [78, 84, 90, 96], tune: [0, 1, 2, 3], meter: [0, 6371, 'km'], kinds: [['ro'], ['ro', 'side'], ['ro', 'hold'], ['ro', 'hold', 'twice']] },
-  { id: 'mall', bpm: [100, 104], tune: [4, 5], meter: [0, 180, 'steps'], kinds: [['ro', 'rush'], ['ro', 'twice', 'rush']] },
+  { id: 'voyage', bpm: [78, 84, 90, 96], tune: [0, 1, 2, 3], tail: 5, meter: [0, 6371, 'km'], kinds: [['ro'], ['ro', 'side'], ['ro', 'hold'], ['ro', 'hold', 'twice']] },
+  { id: 'mall', bpm: [100, 104], tune: [4, 5], tail: 5, meter: [0, 180, 'steps'], kinds: [['ro', 'rush'], ['ro', 'twice', 'rush']] },
   { id: 'king', bpm: [107, 110], tune: [6, 7], tail: 10, meter: [0, 100, 'awake'], kinds: [['ro', 'still', 'hold'], ['ro', 'still', 'rush', 'twice']] },
-  { id: 'storting', bpm: [113, 116], tune: [8, 9], meter: [0, 169, 'votes'], kinds: [['ro', 'twice', 'still'], ['ro', 'side', 'hold', 'rush']] },
-  { id: 'square', bpm: [119, 121, 123, 125, 127], tune: [10, 11, 23, 24, 12], meter: [8, 50000, 'people'], kinds: [['ro', 'twice', 'still'], ['ro', 'hold', 'rush'], ['ro', 'twice', 'still', 'hold'], ['ro', 'rush', 'twice', 'still'], ['ro', 'twice', 'rush', 'still', 'hold']] },
-  { id: 'stadium', bpm: [128, 130, 132], tune: [13, 14, 15], meter: [0, 3, 'goals'], kinds: [['ro', 'rush', 'twice', 'still'], ['ro', 'hold', 'rush', 'twice'], ['ro', 'twice', 'still', 'rush', 'hold']] },
-  { id: 'aurora', bpm: [134, 136], tune: [16, 17], meter: [0, 100, 'light'], kinds: [['side', 'hold', 'still'], ['side', 'hold', 'rush', 'still']] },
-  { id: 'parade', bpm: [138, 141], tune: [18, 19], meter: [0, 1300, 'metres'], kinds: [['ro', 'twice', 'rush', 'still'], ['ro', 'twice', 'hold', 'rush', 'still']] },
+  { id: 'storting', bpm: [113, 116], tune: [8, 9], tail: 5, meter: [0, 169, 'votes'], kinds: [['ro', 'twice', 'still'], ['ro', 'side', 'hold', 'rush']] },
+  { id: 'square', bpm: [119, 121, 123, 125, 127], tune: [10, 11, 23, 24, 12], tail: 5, meter: [8, 50000, 'people'], kinds: [['ro', 'twice', 'still'], ['ro', 'hold', 'rush'], ['ro', 'twice', 'still', 'hold'], ['ro', 'rush', 'twice', 'still'], ['ro', 'twice', 'rush', 'still', 'hold']] },
+  { id: 'stadium', bpm: [128, 130, 132], tune: [13, 14, 15], tail: 5, meter: [0, 3, 'goals'], kinds: [['ro', 'rush', 'twice', 'still'], ['ro', 'hold', 'rush', 'twice'], ['ro', 'twice', 'still', 'rush', 'hold']] },
+  { id: 'aurora', bpm: [134, 136], tune: [16, 17], tail: 5, meter: [0, 100, 'light'], kinds: [['side', 'hold', 'still'], ['side', 'hold', 'rush', 'still']] },
+  { id: 'parade', bpm: [138, 141], tune: [18, 19], tail: 5, meter: [0, 1300, 'metres'], kinds: [['ro', 'twice', 'rush', 'still'], ['ro', 'twice', 'hold', 'rush', 'still']] },
   { id: 'valhalla', bpm: [144, 147, 150], tune: [20, 21, 22], meter: [1, 99, 'saga'], kinds: [['side', 'twice', 'still', 'rush'], ['ro', 'twice', 'hold', 'rush', 'still'], ['ro', 'side', 'hold', 'rush', 'still', 'twice']], endless: true },
 ];
 export const UP = 3;   // in Valhalla, where it never ends, every wave is this much faster than the last
@@ -22,7 +22,7 @@ export const TUNES = FIRST[LAST_CHAPTER] + CHAPTERS[LAST_CHAPTER].bpm.length;   
 // ---------- words, in the player's own language where I know it
 const en = {
   boom: 'BOOM', title: 'Everybody Rows', start: 'Start the RO', rowOn: 'Row on',
-  units: { km: 'km to America', steps: 'steps up', awake: 'awake', votes: 'votes in favour', people: 'people rowing', goals: 'goals', light: 'of the sky alight', metres: 'metres to the palace', saga: 'sagas sung' },
+  units: { km: 'km to America', steps: 'steps up', awake: 'awake', votes: 'votes in favour', people: 'people rowing', goals: 'goals', light: 'of the sky alight', metres: 'metres to the palace', saga: 'sagas sung' }, one: { goals: 'goal', saga: 'saga sung', steps: 'step up', votes: 'vote in favour' },
   voyage: ['The Voyage', 'Norway is in the World Cup. The planes are full. So they row.', ['Out of the fjord', 'The open sea', 'Between the ice', 'America!']],
   mall: ['The Escalator', 'New York, first morning. The escalator is broken. Nobody takes the stairs.', ['Ground floor', 'All the way to the roof']],
   king: ['Wake the King', 'The same night in Oslo. If America can hear it, so should the King.', ['Quietly at first', 'He has to hear this']],
@@ -36,7 +36,7 @@ const en = {
 };
 const tr = {
   boom: 'GÜM', title: 'Everybody Rows', start: "RO'yu başlat", rowOn: 'Devam et',
-  units: { km: "km sonra Amerika", steps: 'basamak', awake: 'uyandı', votes: 'evet oyu', people: 'kişi kürek çekiyor', goals: 'gol', light: 'gökyüzü yanıyor', metres: 'metre sonra saray', saga: 'destan' },
+  units: { km: "km sonra Amerika", steps: 'basamak', awake: 'uyandı', votes: 'evet oyu', people: 'kişi kürek çekiyor', goals: 'gol', light: 'gökyüzü yanıyor', metres: 'metre sonra saray', saga: 'destan' }, one: {},
   voyage: ['Yolculuk', 'Norveç Dünya Kupası\'nda. Uçaklar dolu. Onlar da kürek çekiyor.', ['Fiyorttan çıkış', 'Açık deniz', 'Buzların arasında', 'Amerika!']],
   mall: ['Yürüyen Merdiven', 'New York, ilk sabah. Merdiven bozuk. Kimse yürümeyi düşünmüyor.', ['Zemin kat', 'Çatıya kadar']],
   king: ['Kralı Uyandır', 'Aynı gece Oslo. Amerika duyuyorsa Kral da duymalı.', ['Önce sessizce', 'Bunu duymak zorunda']],
@@ -50,7 +50,7 @@ const tr = {
 };
 const no = {
   boom: 'BOM', title: 'Everybody Rows', start: 'Start roinga', rowOn: 'Ro videre',
-  units: { km: 'km til Amerika', steps: 'trinn opp', awake: 'våken', votes: 'ja-stemmer', people: 'mennesker ror', goals: 'mål', light: 'av himmelen lyser', metres: 'meter til Slottet', saga: 'sagaer' },
+  units: { km: 'km til Amerika', steps: 'trinn opp', awake: 'våken', votes: 'ja-stemmer', people: 'mennesker ror', goals: 'mål', light: 'av himmelen lyser', metres: 'meter til Slottet', saga: 'sagaer' }, one: { saga: 'saga', votes: 'ja-stemme' },
   voyage: ['Overfarten', 'Norge er i VM. Flyene er fulle. Da ror vi.', ['Ut av fjorden', 'Åpent hav', 'Mellom isfjellene', 'Amerika!']],
   mall: ['Rulletrappa', 'New York, første morgen. Rulletrappa er ødelagt. Ingen tar trappa.', ['Første etasje', 'Helt til taket']],
   king: ['Vekk Kongen', 'Samme natt i Oslo. Kan Amerika høre det, så kan Kongen også.', ['Stille først', 'Dette må han høre']],
