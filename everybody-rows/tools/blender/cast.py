@@ -1,7 +1,7 @@
 """The other people of the story: MakeHuman bodies with photographed skin, in fitted clothes (CC0), one 1024 picture each.
 python cast.py name [preview]   -> assets/cast/<name>.bin, <name>.webp, look in scratchpad/cast_<name>.png"""
 import bpy, sys, gzip, json, struct, os, math, numpy as np, cv2; import mh
-A = '/root/work/ext/npm/ara/assets/'; OUT = '/home/user/hakoc5415/everybody-rows/assets/cast/'; SP = '/tmp/claude-0/s/331607995696/scratchpad/'; os.makedirs(OUT, exist_ok=True)
+A = '/root/work/ext/npm/ara/assets/'; OUT = os.environ.get('CAST_OUT', '/home/user/hakoc5415/everybody-rows/assets/cast/'); SP = '/tmp/claude-0/s/331607995696/scratchpad/'; os.makedirs(OUT, exist_ok=True)
 M, X = mh.M, mh.X; GRIN = mh.SMILE; ix = {b: i for i, b in enumerate(mh.BONES)}; nb = len(mh.BONES)
 def pack(f):
     b = gzip.open(A + 'proxies/' + f + '.pack').read(); n = struct.unpack('<I', b[4:8])[0]; h = json.loads(b[8:8 + n]); o = 8 + n; o += -o % 4; T = dict(Uint32Array=np.uint32, Float32Array=np.float32, Uint8Array=np.uint8, Uint16Array=np.uint16, Int32Array=np.int32)

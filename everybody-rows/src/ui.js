@@ -25,6 +25,10 @@ export class UI {
   goalRow(m) { return this.m.goalRow(m); }
   menu(from, live) { this.m.leave(); this.m.show(from, live); this.bare(); this.dial.clear(); } gate() { this.m.gate(); this.bare(); } bare() { document.body.classList.remove('low', 'hush', 'blaze'); $('story').className = ''; $('half').className = ''; this.soundIcon(); }
   play(run, first) { document.body.classList.toggle('blaze', !!run.blaze); this.screen('run'); this.last = {}; this.passed = 0; $('points').className = ''; this.told_ = null; this.tips = {}; this.tip_ = null; this.dial.clear(); for (const id of ['toast', 'banner', 'word']) $(id).className = ''; $('hint').className = ''; document.body.classList.remove('low', 'hush'); }
+  // a colour comes for the first time: what it wants, shown by the drum and a hand. The button wakes a moment later, so that a thumb in full swing does not press it
+  teach(k, done) { const i = ['ro', 'two', 'long', 'rush', 'still'].indexOf(k), c = $('teach').firstElementChild, b = $('tok'); [$('tname').textContent, $('ttext').textContent] = T.teach[k]; c.className = 'card ' + k; $('teach').querySelector('.stage').className = 'stage ' + k; $('tdemo').replaceChildren(document.querySelector('#how .demo').children[i].cloneNode(true)); $('teach').hidden = false; b.disabled = true; setTimeout(() => { b.disabled = false; }, 650); b.onclick = () => { $('teach').hidden = true; $('tdemo').replaceChildren(); this.count(done); }; }
+  // three, two, one: time to look where the rings are before the game goes on
+  count(done, n = 3) { const e = $('ready'); if (!n) { e.className = ''; const go = () => document.hidden ? setTimeout(go, 300) : done(); go(); return; } e.textContent = n; again(e, 'on'); setTimeout(() => this.count(done, n - 1), 480); }
   pause(on) { this.screen(on ? 'pause' : 'run'); if (on) $('pmissions').innerHTML = this.c.d.m.map((m) => this.goalRow(m)).join(''); }
   // ---------- the story between two places
   cut(on, c, text) { const e = $('cut'); e.className = on ? text ? 'on told' : 'on' : ''; if (on && text && CHAPTERS[c]) { $('cn').textContent = fill(T.chapter, { n: c + 1 }); $('ct').textContent = W[CHAPTERS[c].id][0]; } }

@@ -19,6 +19,7 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
 - **One rule:** press on the RO, and only there. Every other press, on the drum too, costs points, a step of the multiplier and a little strength (`wrong` in `src/row.js`). Not meant are a bouncing thumb, a second finger on a long RO, a hand just too late for a RO that is lost, and the story before the drum.
 - **One thing at a time:** a wave is laid out in bars of four beats and a bar asks for one colour only; between two colours there are always two beats or more, and only the rings of the next task are drawn. `test/row.test.mjs` checks it for sixty waves.
 - **Always faster:** every wave has a higher tempo than the one before, from 78 to 150 beats a minute, and on without end in Valhalla.
+- **Every colour is shown once:** the first time red, yellow, blue, green or black comes in a player's life, the game stands still, the drum and a hand show what to do, then three, two, one (`lesson` in `src/main.js`; `test/teach.cjs`).
 - **Green has no limit:** it lasts two to three seconds (two bars). The circle around the drum runs empty, the number on the drum counts up, every press brings points (`TAP`) and every tenth more (`TEN`). Your best number is kept.
 - **On fire:** the flame left of the drum fills with every good press; full, the drum burns and every point counts double for ten seconds. What goes wrong cools it down. Right of the drum stands the combo.
 - **The top of the screen:** a heart that empties, the points, and one line for the way: a shield for every wave of the chapter, the flag of the next place at its end.
@@ -40,6 +41,7 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
     node test/balance.mjs            # how far four kinds of player get
     node test/live.cjs 240 320 '&fast&chapter=3'   # real clock, real touches: is on the beat judged on the beat? (needs Playwright)
     node test/learn.cjs 6            # somebody who has never seen the game, with real touches, in one place
+    node test/teach.cjs              # the lesson for each colour: once, in time, and the game goes on
     node test/tough.cjs              # a call, three fingers, a pause in a long RO, turning the screen, lost graphics
     node test/smooth.cjs 4           # a phone four times slower: how long does it ever stand still, and when?
     SHORT=1 node test/cost.cjs 0 6   # what one picture costs in each place (compare, do not trust the number)
