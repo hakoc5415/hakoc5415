@@ -6,7 +6,7 @@ export const CHAPTERS = [
   { id: 'mall', bpm: [100, 104], tune: [4, 5], tail: 5, meter: [0, 180, 'steps'], kinds: [['ro', 'rush'], ['ro', 'twice', 'rush']] },
   { id: 'king', bpm: [107, 110], tune: [6, 7], tail: 10, meter: [0, 100, 'awake'], kinds: [['ro', 'still', 'hold'], ['ro', 'still', 'rush', 'twice']] },
   { id: 'storting', bpm: [113, 116], tune: [8, 9], tail: 5, meter: [0, 169, 'votes'], kinds: [['ro', 'twice', 'still'], ['ro', 'side', 'hold', 'rush']] },
-  { id: 'square', bpm: [119, 121, 123, 125, 127], tune: [10, 11, 23, 24, 12], tail: 5, meter: [8, 50000, 'people'], kinds: [['ro', 'twice', 'still'], ['ro', 'hold', 'rush'], ['ro', 'twice', 'still', 'hold'], ['ro', 'rush', 'twice', 'still'], ['ro', 'twice', 'rush', 'still', 'hold']] },
+  { id: 'square', bpm: [119, 121, 123, 125, 127], tune: [10, 11, 23, 24, 12], tail: 10, meter: [8, 50000, 'people'], kinds: [['ro', 'twice', 'still'], ['ro', 'hold', 'rush'], ['ro', 'twice', 'still', 'hold'], ['ro', 'rush', 'twice', 'still'], ['ro', 'twice', 'rush', 'still', 'hold']] },
   { id: 'stadium', bpm: [128, 130, 132], tune: [13, 14, 15], tail: 5, meter: [0, 3, 'goals'], kinds: [['ro', 'rush', 'twice', 'still'], ['ro', 'hold', 'rush', 'twice'], ['ro', 'twice', 'still', 'rush', 'hold']] },
   { id: 'aurora', bpm: [134, 136], tune: [16, 17], tail: 5, meter: [0, 100, 'light'], kinds: [['side', 'hold', 'still'], ['side', 'hold', 'rush', 'still']] },
   { id: 'parade', bpm: [138, 141], tune: [18, 19], tail: 5, meter: [0, 1300, 'metres'], kinds: [['ro', 'twice', 'rush', 'still'], ['ro', 'twice', 'hold', 'rush', 'still']] },
