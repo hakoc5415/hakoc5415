@@ -109,7 +109,7 @@ function drain() {
   const loud = mode === 'run', ev = run.ev.splice(0); for (const e of ev) switch (e.type) {
     case 'wave': if (loud) sound.wave(run.waves[run.k + 1]); break;
     case 'chapter': if (loud && run.k > 0) arrive(e.w.ch); break;
-    case 'closed': if (loud) { ui.horns(e.c, e.stars); sound.good(); } break;
+    case 'closed': if (loud) { ui.horns(e.c, e.stars); sound.good(); if (run.show) { sound.cheer(3.4, .30); setTimeout(() => { if (mode === 'run' && run.show) sound.cheer(2.6, .24); }, 2300); } } break;
     case 'drum': if (loud) { buzz(8); ui.hit(e.n); } G.rings.push({ t: G.t, a: e.perfect ? .9 : .5 }); break;
     case 'wrong': if (loud) { sound.off(); buzz(35); ui.wrong(e); G.shake = Math.max(G.shake, .18); } break;
     case 'blaze': G.flash = Math.max(G.flash, .7); G.rings.push({ t: G.t, a: 1.4, big: 1 }); if (loud) { sound.good(); sound.cheer(1.7, .34); buzz(90); confetti(70); ui.blaze(true, run.burn); } break;
@@ -140,7 +140,7 @@ let even = false;   // what the water mirrors is drawn afresh every second pictu
 function picture(dt) {
   G.dt = dt; for (const p of G.pools) p.begin(); G.decals.begin(); const w = G.w = run.wave, B = G.B = run.beat; G.vis = run.t - (mode === 'run' ? seen() : 0); if (mode !== 'over') onBeat(); G.beat = w ? (G.vis - w.t0) / w.beat : G.vis / .68; G.hush = run.hush && mode !== 'over' ? 1 : 0; G.since = G.t - G.bigT; G.at.copy(cam.position);
   G.dark += ((G.hush ? .85 : 0) - G.dark) * (1 - Math.exp(-dt * (G.hush ? 3.4 : 14))); G.flash *= Math.exp(-dt * 3.2); G.kick *= Math.exp(-dt * 6.5); G.shake *= Math.exp(-dt * 5); G.sway *= Math.exp(-dt * 2.6); G.roar = G.since > .5 && G.since < 2.6 && mode !== 'over' ? smooth((G.since - .5) / .3) * smooth((2.6 - G.since) / .4) : 0; LIGHT.uExpo.value = (1 - (world.dim ?? .62) * G.dark + G.flash * .6) * (world.expo ?? 1);
-  if (mode === 'run' && w.last && B > w.big + 2.7 && !run.leaving) { run.leaving = true; ui.cut(true, w.ch + 1); } else if (B < w.big) run.leaving = false;
+  if (mode === 'run' && w.last && B > w.big + 2.7 + w.tail && !run.leaving) { run.leaving = true; ui.cut(true, w.ch + 1); } else if (B < w.big) run.leaving = false;
   if (mode !== 'over') sound.air(world.air || null); if (mode === 'run' && run.hush && !w.swelled) { w.swelled = true; sound.swell(w.t0 + w.big * w.beat); }
   world.draw(dt); G.decals.end(); const cut = jump || reveal > 0; camera(dt, w, B); const view = sight.from(cam, look); for (const p of G.pools) p.end(view); G.fans.time.value = G.t; G.fans.wind.value = world.wind ?? .10 + clamp(run.v / 30) * .25; G.sparks.update(dt, run.v * dt * (world.pace ?? 1)); renderer.info.reset(); if (cut || (even = !even)) world.mirror?.(G.rs); renderer.render(scene, cam);
 }

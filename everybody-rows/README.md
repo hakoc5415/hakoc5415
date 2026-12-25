@@ -23,6 +23,8 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
 - **Every colour is shown once:** the first time red, yellow, blue, green or black comes in a player's life, the game stands still, the drum and a hand show what to do, then three, two, one (`lesson` in `src/main.js`; `test/teach.cjs`).
 - **Green has no limit:** it lasts two to three seconds (two bars). The circle around the drum runs empty, the number on the drum counts up, every press brings points (`TAP`) and every tenth more (`TEN`). Your best number is kept.
 - **On fire:** the flame left of the drum fills with every good press; full, the drum burns and every point counts double for ten seconds. What goes wrong cools it down. Right of the drum stands the combo.
+- **A moment to look:** a chapter may have a `tail` in `src/journey.js`: beats after its last big RO in which nothing has to be pressed. The drum leaves the screen, the crown is given and no fire is lost. The King uses it to wave from his balcony.
+- **Music and waves:** `tune` in `src/journey.js` says which piece belongs to which wave, so a wave can be added in the middle without changing the others; then `node tools/render-audio.mjs w23 w24`.
 - **The top of the screen:** a heart that empties, the points, and one line for the way: a shield for every wave of the chapter, the flag of the next place at its end.
 - **The lettering:** big words are cut from the same block as the RO mark (white face, red side, a little tilted), in Protest Strike; `--block`, `--fire`, `--line` and `--thin` in `style.css`. Running text is Archivo.
 - **The way:** Finish the waves and the next place opens; when the heart is empty the journey ends, and the last screen says why and how far it was.

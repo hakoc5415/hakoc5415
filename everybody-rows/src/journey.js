@@ -1,22 +1,23 @@
 // The whole story in one place: nine chapters, one unbroken run. What a RO does is different in every one of them.
 // waves: tempo of each wave, always a little faster than the one before. meter: what grows while you row. kinds: which ROs the chapter plays with.
+// tune: the pieces of music, one per wave; a wave that was added later has a number of its own, so that all others stay as they are. tail: beats after the last big RO in which nobody has to press and everybody can look
 export const CHAPTERS = [
-  { id: 'voyage', bpm: [78, 84, 90, 96], meter: [0, 6371, 'km'], kinds: [['ro'], ['ro', 'side'], ['ro', 'hold'], ['ro', 'hold', 'twice']] },
-  { id: 'mall', bpm: [100, 104], meter: [0, 180, 'steps'], kinds: [['ro', 'rush'], ['ro', 'twice', 'rush']] },
-  { id: 'king', bpm: [107, 110], meter: [0, 100, 'awake'], kinds: [['ro', 'still', 'hold'], ['ro', 'still', 'rush', 'twice']] },
-  { id: 'storting', bpm: [113, 116], meter: [0, 169, 'votes'], kinds: [['ro', 'twice', 'still'], ['ro', 'side', 'hold', 'rush']] },
-  { id: 'square', bpm: [119, 122, 125], meter: [8, 50000, 'people'], kinds: [['ro', 'twice', 'still'], ['ro', 'hold', 'rush'], ['ro', 'twice', 'rush', 'still', 'hold']] },
-  { id: 'stadium', bpm: [128, 130, 132], meter: [0, 3, 'goals'], kinds: [['ro', 'rush', 'twice', 'still'], ['ro', 'hold', 'rush', 'twice'], ['ro', 'twice', 'still', 'rush', 'hold']] },
-  { id: 'aurora', bpm: [134, 136], meter: [0, 100, 'light'], kinds: [['side', 'hold', 'still'], ['side', 'hold', 'rush', 'still']] },
-  { id: 'parade', bpm: [138, 141], meter: [0, 1300, 'metres'], kinds: [['ro', 'twice', 'rush', 'still'], ['ro', 'twice', 'hold', 'rush', 'still']] },
-  { id: 'valhalla', bpm: [144, 147, 150], meter: [1, 99, 'saga'], kinds: [['side', 'twice', 'still', 'rush'], ['ro', 'twice', 'hold', 'rush', 'still'], ['ro', 'side', 'hold', 'rush', 'still', 'twice']], endless: true },
+  { id: 'voyage', bpm: [78, 84, 90, 96], tune: [0, 1, 2, 3], meter: [0, 6371, 'km'], kinds: [['ro'], ['ro', 'side'], ['ro', 'hold'], ['ro', 'hold', 'twice']] },
+  { id: 'mall', bpm: [100, 104], tune: [4, 5], meter: [0, 180, 'steps'], kinds: [['ro', 'rush'], ['ro', 'twice', 'rush']] },
+  { id: 'king', bpm: [107, 110], tune: [6, 7], tail: 10, meter: [0, 100, 'awake'], kinds: [['ro', 'still', 'hold'], ['ro', 'still', 'rush', 'twice']] },
+  { id: 'storting', bpm: [113, 116], tune: [8, 9], meter: [0, 169, 'votes'], kinds: [['ro', 'twice', 'still'], ['ro', 'side', 'hold', 'rush']] },
+  { id: 'square', bpm: [119, 121, 123, 125, 127], tune: [10, 11, 23, 24, 12], meter: [8, 50000, 'people'], kinds: [['ro', 'twice', 'still'], ['ro', 'hold', 'rush'], ['ro', 'twice', 'still', 'hold'], ['ro', 'rush', 'twice', 'still'], ['ro', 'twice', 'rush', 'still', 'hold']] },
+  { id: 'stadium', bpm: [128, 130, 132], tune: [13, 14, 15], meter: [0, 3, 'goals'], kinds: [['ro', 'rush', 'twice', 'still'], ['ro', 'hold', 'rush', 'twice'], ['ro', 'twice', 'still', 'rush', 'hold']] },
+  { id: 'aurora', bpm: [134, 136], tune: [16, 17], meter: [0, 100, 'light'], kinds: [['side', 'hold', 'still'], ['side', 'hold', 'rush', 'still']] },
+  { id: 'parade', bpm: [138, 141], tune: [18, 19], meter: [0, 1300, 'metres'], kinds: [['ro', 'twice', 'rush', 'still'], ['ro', 'twice', 'hold', 'rush', 'still']] },
+  { id: 'valhalla', bpm: [144, 147, 150], tune: [20, 21, 22], meter: [1, 99, 'saga'], kinds: [['side', 'twice', 'still', 'rush'], ['ro', 'twice', 'hold', 'rush', 'still'], ['ro', 'side', 'hold', 'rush', 'still', 'twice']], endless: true },
 ];
 export const UP = 3;   // in Valhalla, where it never ends, every wave is this much faster than the last
 export const PRE = 8;   // beats of story before the first drum of a chapter
 export const FIRST = CHAPTERS.map((_, i) => CHAPTERS.slice(0, i).reduce((a, c) => a + c.bpm.length, 0));
 export const LAST_CHAPTER = CHAPTERS.length - 1;
-export function where(k) { let c = 0; while (c < LAST_CHAPTER && k >= FIRST[c + 1]) c++; const C = CHAPTERS[c], j = k - FIRST[c], n = C.bpm.length; return { ch: c, j, C, tune: FIRST[c] + (j < n ? j : j % n), bpm: j < n ? C.bpm[j] : C.bpm[j % n] + Math.floor(j / n) * UP * n, kinds: C.kinds[j % n], first: j === 0, last: !C.endless && j === n - 1, round: Math.floor(j / n) }; }
-export const TUNES = FIRST[LAST_CHAPTER] + CHAPTERS[LAST_CHAPTER].bpm.length;
+export function where(k) { let c = 0; while (c < LAST_CHAPTER && k >= FIRST[c + 1]) c++; const C = CHAPTERS[c], j = k - FIRST[c], n = C.bpm.length; return { ch: c, j, C, tune: C.tune[j % n], level: C.tune[0] + (c === LAST_CHAPTER ? j : j * (c === 4 ? .5 : 1)), bpm: j < n ? C.bpm[j] : C.bpm[j % n] + Math.floor(j / n) * UP * n, kinds: C.kinds[j % n], first: j === 0, last: !C.endless && j === n - 1, round: Math.floor(j / n) }; }
+export const TUNES = FIRST[LAST_CHAPTER] + CHAPTERS[LAST_CHAPTER].bpm.length;   // as many pieces as waves
 
 // ---------- words, in the player's own language where I know it
 const en = {
@@ -26,7 +27,7 @@ const en = {
   mall: ['The Escalator', 'New York, first morning. The escalator is broken. Nobody takes the stairs.', ['Ground floor', 'All the way to the roof']],
   king: ['Wake the King', 'The same night in Oslo. If America can hear it, so should the King.', ['Quietly at first', 'He has to hear this']],
   storting: ['Stortinget', 'A vote in parliament: does the whole country get the day off?', ['The gavel falls', 'All 169 of them']],
-  square: ['Times Square', 'Match day. Somebody sits down in the middle of the street. Then everybody does.', ['The first row', 'The whole block', 'New York rows']],
+  square: ['Times Square', 'Match day. Somebody sits down in the middle of the street. Then everybody does.', ['The first row', 'The side streets', 'The whole block', 'The screens shout RO', 'New York rows']],
   stadium: ['The Stadium', 'Quarter-final, semi-final, final. The stands are one long ship.', ['Quarter-final', 'Semi-final', 'The final']],
   aurora: ['Northern Lights', 'The cup is on board. Somewhere above the Arctic Circle, the sky starts to row along.', ['Homeward', 'The sky answers']],
   parade: ['The Parade', 'Karl Johans gate. A hundred thousand people, one bus, one drum.', ['Up the street', 'To the palace']],
@@ -40,7 +41,7 @@ const tr = {
   mall: ['Yürüyen Merdiven', 'New York, ilk sabah. Merdiven bozuk. Kimse yürümeyi düşünmüyor.', ['Zemin kat', 'Çatıya kadar']],
   king: ['Kralı Uyandır', 'Aynı gece Oslo. Amerika duyuyorsa Kral da duymalı.', ['Önce sessizce', 'Bunu duymak zorunda']],
   storting: ['Stortinget', 'Mecliste oylama: bütün ülkeye tatil verilsin mi?', ['Tokmak iniyor', '169 vekilin hepsi']],
-  square: ['Times Square', 'Maç günü. Biri caddenin ortasına oturuyor. Sonra herkes oturuyor.', ['İlk sıra', 'Bütün cadde', 'New York kürek çekiyor']],
+  square: ['Times Square', 'Maç günü. Biri caddenin ortasına oturuyor. Sonra herkes oturuyor.', ['İlk sıra', 'Yan sokaklar', 'Bütün cadde', 'Ekranlar RO diyor', 'New York kürek çekiyor']],
   stadium: ['Stadyum', 'Çeyrek final, yarı final, final. Tribün tek bir uzun gemi.', ['Çeyrek final', 'Yarı final', 'Final']],
   aurora: ['Kuzey Işıkları', 'Kupa gemide. Kutup dairesinin üstünde gökyüzü de kürek çekmeye başlıyor.', ['Eve doğru', 'Gökyüzü cevap veriyor']],
   parade: ['Zafer Geçidi', 'Karl Johans gate. Yüz bin insan, bir otobüs, bir davul.', ['Cadde boyunca', 'Saraya']],
@@ -54,7 +55,7 @@ const no = {
   mall: ['Rulletrappa', 'New York, første morgen. Rulletrappa er ødelagt. Ingen tar trappa.', ['Første etasje', 'Helt til taket']],
   king: ['Vekk Kongen', 'Samme natt i Oslo. Kan Amerika høre det, så kan Kongen også.', ['Stille først', 'Dette må han høre']],
   storting: ['Stortinget', 'Avstemning: skal hele landet få fri?', ['Klubba faller', 'Alle 169']],
-  square: ['Times Square', 'Kampdag. Noen setter seg midt i gata. Så setter alle seg.', ['Første rad', 'Hele kvartalet', 'New York ror']],
+  square: ['Times Square', 'Kampdag. Noen setter seg midt i gata. Så setter alle seg.', ['Første rad', 'Sidegatene', 'Hele kvartalet', 'Skjermene roper RO', 'New York ror']],
   stadium: ['Stadion', 'Kvartfinale, semifinale, finale. Tribunen er ett langt skip.', ['Kvartfinale', 'Semifinale', 'Finalen']],
   aurora: ['Nordlys', 'Pokalen er om bord. Et sted nord for polarsirkelen begynner himmelen å ro med.', ['Hjemover', 'Himmelen svarer']],
   parade: ['Paraden', 'Karl Johans gate. Hundre tusen mennesker, én buss, én tromme.', ['Oppover gata', 'Til Slottet']],

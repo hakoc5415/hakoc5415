@@ -25,7 +25,7 @@ export function makeWave(k) {
   const bars = (c - a) / 4, cost = (x) => x === 'rush' ? 2 : 1, most = extra.length ? Math.max(Math.min(extra.length, bars - 2), late ? 4 : 2) : 0, picks = []; let used = 0;
   for (let i = 0; picks.length < most && i < 12; i++) { const x = extra[i % extra.length]; if (used + cost(x) > bars - 1 || x === 'rush' && picks.includes(x)) continue; picks.push(x); used += cost(x); }
   const rest = bars - used, upto = (j) => Math.ceil(j * rest / (picks.length + 1)); let q = a; for (let j = 0; j <= picks.length; j++) { for (let i = upto(j); i < upto(j + 1); i++, q += 4) BAR[!i && has('side') && has('ro') && k < 4 ? 'side' : plain()](q); if (picks[j]) { BAR[picks[j]](q); q += 4 * cost(picks[j]); } }
-  unit(LAST, 1, 'big'); const pre = W.first ? PRE : 0; for (const n of notes) n.b += pre; return { k, ...W, notes, pre, a: a + pre, c: c + pre, big: BIG + pre, beats: BEATS + pre, units: u };
+  unit(LAST, 1, 'big'); const pre = W.first ? PRE : 0, tail = W.last && W.C.tail || 0; for (const n of notes) n.b += pre; return { k, ...W, notes, pre, a: a + pre, c: c + pre, big: BIG + pre, beats: BEATS + pre + tail, tail, units: u };
 }
 export const weight = (n) => n.type === 'drum' ? 0 : n.type === 'big' ? 3 : n.type === 'hold' || n.type === 'rush' ? 1.5 : 1;
 const yours = (n) => n.type !== 'drum' && n.type !== 'still';
@@ -43,6 +43,7 @@ export class Row {
   get wave() { return this.waves[Math.max(0, this.k)]; }
   get beat() { const w = this.wave; return (this.t - w.t0) / w.beat; }                       // beats into the current wave (negative while counting in)
   get hush() { return this.k >= 0 && this.beat >= this.wave.c && this.beat < this.wave.big; }
+  get show() { const w = this.wave; return this.k >= 0 && !!w.tail && this.beat >= w.big + 3.2; }   // nothing to press: look at what you did
   unit(n) { return n.w.notes.filter((m) => m.u === n.u); }
   get cheer() { return this.k >= 0 && this.beat >= this.wave.big; }
   get intro() { const w = this.wave; return w.pre && this.beat < w.pre ? Math.max(0, this.beat / w.pre) : 0; }           // 0..1 while a chapter tells where we are
@@ -55,7 +56,7 @@ export class Row {
   delay(at, n = this.todo()[0]) { return n ? at - this.opt.bias - n.t : -9; }   // how far from its beat a hand would be
   open(at, n = this.todo()[0]) { const e = this.delay(at, n); return !!n && e >= -n.early && e <= n.late; }
   points(n) { this.score += Math.round(n); this.stat.score = this.score; }
-  hurt(x) { this.takt -= x * (1 - .07 * (this.perks.heart || 0)) * (this.k0 + this.k <= 1 ? .45 : .70 + .055 * this.wave.k); if (this.takt <= 0) { this.takt = 0; this.over = true; this.hold = null; this.emit('over'); } }
+  hurt(x) { this.takt -= x * (1 - .07 * (this.perks.heart || 0)) * (this.k0 + this.k <= 1 ? .45 : .70 + .055 * this.wave.level); if (this.takt <= 0) { this.takt = 0; this.over = true; this.hold = null; this.emit('over'); } }
   // ----- the hand. side is 'L' or 'R', the half of the screen that was touched. There is one rule: press on the RO, and only there
   press(at, side) {
     if (this.over) return null; const t = at - this.opt.bias, g = this.rush; if (g) return t <= g.end ? this.stroke(g) : null;
@@ -67,7 +68,7 @@ export class Row {
   // a press where there is no RO, or on the wrong side: it costs points, a step of the multiplier and a little strength, always and everywhere. Not
   // meant are a thumb that bounces, a second finger on a long RO, a hand that is just too late for a RO that is lost already, and the story before the drum
   wrong(t, n) {
-    if (this.hold || t - this.touch < .11 || this.k < 0 || this.wave.pre && this.beat < this.wave.pre - 1) return; if (!n) for (let i = Math.min(this.i, this.notes.length - 1); i >= 0; i--) { const q = this.notes[i]; if (!yours(q) || !q.hit) continue; if (q.hit < 0 && t - q.t < .5) return; break; }
+    if (this.hold || t - this.touch < .11 || this.k < 0 || this.wave.pre && this.beat < this.wave.pre - 1 || this.show) return; if (!n) for (let i = Math.min(this.i, this.notes.length - 1); i >= 0; i--) { const q = this.notes[i]; if (!yours(q) || !q.hit) continue; if (q.hit < 0 && t - q.t < .5) return; break; }
     this.touch = t; this.stat.wrong++; const c = Math.min(this.score, WRONG * this.mult); this.points(-c); this.streak = Math.max(0, this.streak - 6); this.warm(-.08); this.emit('wrong', { n, cost: c }); this.hurt(.045);
   }
   // green: every press is a stroke and brings points, as many as you can until the time is up. Every tenth brings more
@@ -91,8 +92,9 @@ export class Row {
   // ----- one step of time
   step(dt) {
     if (this.over) return; this.t += dt; if (this.blaze && this.t >= this.blaze) { this.blaze = 0; this.fire = 0; this.emit('ashes'); } const w = this.waves[this.k + 1]; if (this.t >= w.t0) {
-      if (w.first || this.k < 0) { if (this.k >= 0) this.close(); this.work = 0; this.frac = 0; let q = 0; for (let j = 0; j < w.C.bpm.length; j++) for (const n of makeWave(FIRST[w.ch] + j).notes) q += weight(n); this.need = q * .97; }
+      if (w.first || this.k < 0) { if (this.k >= 0 && !this.wave.closed) this.close(); this.work = 0; this.frac = 0; let q = 0; for (let j = 0; j < w.C.bpm.length; j++) for (const n of makeWave(FIRST[w.ch] + j).notes) q += weight(n); this.need = q * .97; }
       if (this.k >= 0) this.stat.waves++; this.k++; this.stat.wave = this.k0 + this.k + 1; this.stat.chapter = w.ch + 1; this.fill(); this.emit('wave', { w }); if (w.first || this.k === 0) this.emit('chapter', { w }); }
+    if (this.show && !this.wave.closed) { const w = this.wave; w.closed = true; if (this.blaze) this.blaze += w.end - this.t; this.close(); }   // the crown is given while everybody looks, and no fire is lost over it
     if (this.hold && this.t - this.opt.bias >= this.hold.end) { const n = this.hold; this.hold = null; this.held(n); }
     if (this.rush) { const n = this.rush, t = this.t - this.opt.bias; if (t >= n.end && !n.done) this.rushed(n); if (t >= n.end + .3) this.rush = null; }   // a thumb in full swing may run on for a moment
     while (this.i < this.notes.length) {
