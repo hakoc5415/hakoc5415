@@ -7,7 +7,7 @@ import { LANG, LOCALE, T, W, num, fill } from './text.js';
 import { G } from './stage.js';
 import { Menu, $, again, three, horn, COIN, CUP, MEDAL, esc, flag } from './menu.js';
 import { Board } from './board.js';
-import { Scores } from './scores.js';
+import { Scores, World } from './scores.js'; import { who } from './look.js';
 import { Dial, FIRES } from './dial.js';
 import { Card } from './card.js';
 import { ladder, Chase } from './chase.js'; import { par, CUPS } from './daily.js'; import { top } from './scores.js'; import { face, ready } from './faces.js'; import { MINE } from './goods.js';
@@ -17,7 +17,7 @@ const UA = navigator.userAgent, CR = /Chrome\/(\d+)/.exec(UA); if (CR ? +CR[1] >
 const dots = (n, done, q) => `<span class="dots" role="img" aria-label="${done}/${n}">${Array.from({ length: n }, (_, i) => `<i class="${i < done ? 'done' : i === done && q !== undefined ? 'now' : ''}"${i === done && q ? ` style="--q:${q}"` : ''}></i>`).join('')}</span>`, ON = '<svg class="on" viewBox="0 0 34 16" role="img" aria-label="∞"><path d="M17 8c-3-4-5.500-5.500-8.500-5.500a5.500 5.500 0 000 11c3 0 5.500-1.500 8.500-5.500s5.500-5.500 8.500-5.500a5.500 5.500 0 010 11c-3 0-5.500-1.500-8.500-5.500z"/></svg>';
 const FLAME = '<svg viewBox="0 0 24 24"><path d="M12 2.500c1 3.500 5.500 5 5.500 10.500a5.500 5.500 0 01-11 0c0-2.300 1.200-3.700 2.200-5 .5 1.800 1.300 2.300 2 2 1.300-.6.300-4 1.300-7.500z"/></svg>';
 export class UI {
-  constructor(career, players) { this.c = career; this.last = {}; this.dial = new Dial($('dial')); this.m = new Menu(career, players); this.scores = new Scores(players, career); this.m.board = new Board(this.m, this.scores); this.m.store = new Shop(this.m); this.card = new Card(this.m); }
+  constructor(career, players) { this.c = career; this.last = {}; this.dial = new Dial($('dial')); this.m = new Menu(career, players); players.looks = () => who(career.d, players.me?.land); this.scores = new Scores(players, career, players.online ? new World(players, career, players.store) : undefined); this.m.board = new Board(this.m, this.scores); this.m.store = new Shop(this.m); this.card = new Card(this.m); }
   on(h) {
     this.h = h; const tap = (id, f) => $(id).addEventListener('click', f); this.m.on(h);
     tap('again', () => h.again()); tap('home', () => h.menu()); tap('quit', () => h.quit()); tap('revive', () => h.revive()); tap('pause', () => h.pause()); tap('resume', () => h.pause()); tap('oprize', () => { if (this.won) return this.m.maker.open(false, this.won); if (this.unlocked) return h.menu(); if (this.day) return this.m.open('dailys'); if (this.prize) this.m.store.tab = this.prize; this.m.open('crew'); }); tap('ocoins', () => { this.m.store.tab = 'power'; this.m.open('crew'); }); tap('onews', () => { this.m.qtab = this.fresh ? 'medals' : 'level'; this.m.open('goals'); }); tap('sound2', () => { h.sound(); this.soundIcon(); }); this.soundIcon();

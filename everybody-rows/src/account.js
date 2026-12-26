@@ -1,5 +1,5 @@
 // Who is playing. A guest, or a player with a name and a password. No e-mail address, no real name, nothing else is asked for.
-// Two drivers with the same five calls: Device keeps accounts in this browser, Server keeps them online (Firebase over plain HTTPS).
+// Two drivers with the same calls: Device keeps accounts in this browser, Server keeps them online (server/, over plain HTTPS; the password goes to Firebase and to nobody else).
 export const NAME = [3, 16], PASS = 8;
 import { fold, rude } from './words.js'; export { fold };
 export const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
@@ -26,23 +26,29 @@ export class Device {
   async pull() { return null; } async push() { /* the save is already here */ } leave() { /* nothing to forget */ }
 }
 
+const WHY = [[/EMAIL_EXISTS/, 'taken'], [/EMAIL_NOT_FOUND|INVALID_LOGIN|INVALID_PASSWORD|INVALID_EMAIL/, 'wrong'], [/TOO_MANY/, 'many'], [/WEAK_PASSWORD/, 'pshort'], [/USER_DISABLED|USER_NOT_FOUND|TOKEN_EXPIRED|INVALID_REFRESH|INVALID_ID_TOKEN/, 'gone'], [/^NONE$/, 'none'], [/^RULES$/, 'rules'], [/^(TAPE|DAY)$/, 'tape']];
 export class Server {
-  constructor(cfg, store, ask = (...a) => fetch(...a)) { Object.assign(this, { cfg, store, ask, online: true }); this.docs = `https://firestore.googleapis.com/v1/projects/${cfg.project}/databases/(default)/documents/rowers/`; }
+  constructor(cfg, store, ask = (...a) => fetch(...a)) { Object.assign(this, { cfg, store, ask, online: true, wait: 12000 }); this.auths = cfg.auth || 'https://identitytoolkit.googleapis.com/v1/accounts:'; this.tokens = cfg.tokens || 'https://securetoken.googleapis.com/v1/token'; }
   get key() { return read(this.store, 'everybodyrows.key'); } set key(k) { write(this.store, 'everybodyrows.key', k); }
   mail(name) { return fold(name) + '@' + this.cfg.mail; }
   async send(url, opt) {
-    const c = new AbortController(), t = setTimeout(() => c.abort(), 12000); let r, j = null; try { r = await this.ask(url, { ...opt, signal: c.signal }); const s = await r.text(); try { j = s ? JSON.parse(s) : {}; } catch { j = null; } } catch { throw new Refusal('offline'); } finally { clearTimeout(t); }
-    if (r.ok && j) return j; const m = String(j?.error?.message || j?.error?.status || r.status); throw new Refusal(/EMAIL_EXISTS/.test(m) ? 'taken' : /EMAIL_NOT_FOUND|INVALID_LOGIN|INVALID_PASSWORD|INVALID_EMAIL/.test(m) ? 'wrong' : /TOO_MANY/.test(m) || r.status === 429 ? 'many' : /WEAK_PASSWORD/.test(m) ? 'pshort' : /USER_DISABLED|USER_NOT_FOUND|TOKEN_EXPIRED|INVALID_REFRESH/.test(m) ? 'gone' : r.status === 404 ? 'none' : 'server');
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); let r, j = null; try { r = await this.ask(url, { ...opt, signal: c.signal }); const s = await r.text(); try { j = s ? JSON.parse(s) : {}; } catch { j = null; } } catch { throw new Refusal('offline'); } finally { clearTimeout(t); }
+    if (r.ok && j) return j; const m = String(j?.error?.message || j?.error?.status || r.status); throw new Refusal(WHY.find(([k]) => k.test(m))?.[1] || (r.status === 429 ? 'many' : 'server'));
   }
-  auth(what, body) { return this.send(`https://identitytoolkit.googleapis.com/v1/accounts:${what}?key=${this.cfg.key}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+  auth(what, body) { return this.send(this.auths + what + '?key=' + this.cfg.key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
   keep(j) { this.key = { id: j.localId || j.user_id, now: j.idToken || j.id_token, again: j.refreshToken || j.refresh_token, end: Date.now() + (+(j.expiresIn || j.expires_in) || 3600) * 1000 }; return this.key.now; }
-  async token() { const k = this.key; if (!k) throw new Refusal('gone'); if (k.end - Date.now() > 60000) return k.now; return this.keep(await this.send(`https://securetoken.googleapis.com/v1/token?key=${this.cfg.key}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(k.again) })); }
-  async doc(method, id, fields) { const F = {}, q = []; for (const [k, v] of Object.entries(fields || {})) { F[k] = typeof v === 'number' ? { integerValue: String(Math.floor(v)) } : { stringValue: String(v) }; q.push('updateMask.fieldPaths=' + k); } const j = await this.send(this.docs + encodeURIComponent(id) + (q.length ? '?' + q.join('&') : ''), { method, headers: { Authorization: 'Bearer ' + await this.token(), ...(fields ? { 'Content-Type': 'application/json' } : {}) }, ...(fields ? { body: JSON.stringify({ fields: F }) } : {}) }); const o = {}; for (const [k, v] of Object.entries(j.fields || {})) o[k] = v.integerValue !== undefined ? +v.integerValue : v.stringValue; return o; }
-  async register({ name, pass, land, save }) { const j = await this.auth('signUp', { email: this.mail(name), password: pass, returnSecureToken: true }); this.keep(j); const me = { id: j.localId, name: clean(name), land, since: Date.now() }; try { await this.doc('PATCH', me.id, { name: me.name, land, since: me.since, save: JSON.stringify(save || {}) }); } catch (e) { try { await this.auth('delete', { idToken: j.idToken }); } catch { /* the name stays reserved; signing in repairs it */ } this.key = null; throw e; } return me; }
-  async login(name, pass) { const j = await this.auth('signInWithPassword', { email: this.mail(name), password: pass, returnSecureToken: true }); this.keep(j); let d = {}; try { d = await this.doc('GET', j.localId); } catch (e) { if (e.code !== 'none') { this.key = null; throw e; } } return { me: { id: j.localId, name: d.name || clean(name), land: d.land || 'NO', since: d.since || Date.now() }, save: d.save ? JSON.parse(d.save) : null }; }
-  async change(me, what) { await this.doc('PATCH', me.id, what); }
-  async remove(me, pass) { const j = await this.auth('signInWithPassword', { email: this.mail(me.name), password: pass, returnSecureToken: true }); this.keep(j); await this.doc('DELETE', me.id); await this.auth('delete', { idToken: j.idToken }); this.key = null; }
-  async pull(me) { const d = await this.doc('GET', me.id); return d.save ? JSON.parse(d.save) : null; } async push(me, save) { await this.doc('PATCH', me.id, { save: JSON.stringify(save) }); } leave() { this.key = null; }
+  async token(fresh = false) { const k = this.key; if (!k) throw new Refusal('gone'); if (!fresh && k.end - Date.now() > 60000) return k.now; return this.keep(await this.send(this.tokens + '?key=' + this.cfg.key, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(k.again) })); }
+  // a ticket may be refused because the clock of the phone is wrong: then a new one is fetched, once
+  async call(url, opt, fresh = false) { const t = await this.token(fresh); try { return await this.send(url, { ...opt, headers: { ...opt.headers, Authorization: 'Bearer ' + t } }); } catch (e) { if (e.code !== 'gone' || fresh) throw e; return this.call(url, opt, true); } }
+  errand(op, what) { return this.call(this.cfg.api, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op, ...what }) }); }
+  me({ id, name, land, since }) { return { id, name, land, since }; }
+  async register({ name, pass, land, save }) { const j = await this.auth('signUp', { email: this.mail(name), password: pass, returnSecureToken: true }); this.keep(j); try { return this.me(await this.errand('join', { name: clean(name), land, save: JSON.stringify(save || {}) })); } catch (e) { try { await this.auth('delete', { idToken: j.idToken }); } catch { /* the name stays reserved; signing in repairs it */ } this.key = null; throw e; } }
+  async login(name, pass, land = 'NO') { this.keep(await this.auth('signInWithPassword', { email: this.mail(name), password: pass, returnSecureToken: true })); try { let d; try { d = await this.errand('pull'); } catch (e) { if (e.code !== 'none') throw e; d = await this.errand('join', { name: clean(name), land, save: '{}' }); } return { me: this.me(d), save: d.save ? JSON.parse(d.save) : null }; } catch (e) { this.key = null; throw e; } }
+  async change(me, what) { await this.errand('land', what); }
+  async remove(me, pass) { this.keep(await this.auth('signInWithPassword', { email: this.mail(me.name), password: pass, returnSecureToken: true })); await this.errand('drop'); this.key = null; }
+  async pull() { const d = await this.errand('pull'); return d.save ? JSON.parse(d.save) : null; } async push(me, save, who) { await this.errand('push', { save: JSON.stringify(save), who }); } leave() { this.key = null; }
+  run(tape, who) { return this.errand('run', { tape, who }); }
+  async table(day) { const url = this.cfg.api + '?day=' + day, plain = () => this.send(url, { method: 'GET' }); if (!this.key) return plain(); try { return await this.call(url, { method: 'GET' }); } catch (e) { if (e.code !== 'gone') throw e; return plain(); } }
 }
 
 /** The one the game talks to: remembers who is signed in and moves the career along with the player. */
@@ -55,7 +61,7 @@ export class Players {
   async land(land) { await this.driver.change(this.me, { land }); this.remember({ ...this.me, land }); }
   logout() { this.flush(); this.driver.leave(); this.remember(null); this.career.open(); }
   async remove(pass) { const me = this.me; await this.driver.remove(me, pass); clearTimeout(this.timer); this.timer = 0; this.career.wipe(me.id); this.remember(null); this.career.open(); }
-  later() { if (!this.me || !this.online) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 4000); }
-  flush() { if (!this.timer) return; clearTimeout(this.timer); this.timer = 0; const me = this.me; if (me) this.driver.push(me, this.career.d).catch(() => { /* no network: it goes along with the next change */ }); }
+  later() { if (!this.me || !this.online) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), this.driver.wait || 4000); }
+  flush() { if (!this.timer) return; clearTimeout(this.timer); this.timer = 0; const me = this.me; if (me) this.driver.push(me, this.career.d, this.looks?.()).catch(() => { /* no network: it goes along with the next change */ }); }
   async wake() { if (!this.me || !this.online) return; try { const s = await this.driver.pull(this.me); if (s) this.career.blend(s); } catch (e) { if (e.code === 'gone') this.logout(); } }   // played on another phone meanwhile
 }

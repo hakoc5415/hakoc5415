@@ -17,11 +17,11 @@ export class Board {
   draw() {
     const D = this.tab === 'today', P = D || this.tab === 'people'; for (const k of TABS) $('b' + k).setAttribute('aria-selected', this.tab === k); const t = this.t; if (!t) return; const L = D ? t.today.people : P ? t.people : t.lands;
     $('blist').innerHTML = L.slice(0, 200).map((r) => P ? `<li class="${r.me ? 'me' : ''}">${medal(r.n)}<span class="fw">${tag(r.who, r.land)}${flag(r.land)}</span><span>${esc(r.name)}</span><strong>${num(r.best)}</strong></li>` : `<li class="${r.me ? 'me' : ''}">${medal(r.n)}${flag(r.land)}<span>${esc(landName(r.land))}<small>${fill(r.count === 1 ? T.player1 : T.playern, { n: r.count })}</small></span><strong>${num(r.best)}</strong></li>`).join('') || `<li class="none">${esc(D ? T.dayfirst : T.firstone)}</li>`; $('blist').scrollTop = 0; faces($('blist'));
-    $('bnote').textContent = (D ? T.daynote + ' ' : P ? '' : T.landsum + ' ') + (t.refused ? T.boardno : t.shared ? T.boardall : T.boardhere); this.mine(D ? t.today : t, P, D);
+    $('bnote').textContent = (D ? T.daynote + ' ' : P ? '' : T.landsum + ' ') + (t.old ? T.boardold : t.refused ? T.boardno : t.world ? T.boardworld : t.shared ? T.boardall : T.boardhere); this.mine(D ? t.today : t, P, D);
   }
   // your own line: place, country, score. A guest sees where the score would stand
   mine(t, P, D) {
-    const o = t.own, b = $('bmine'), best = D ? this.m.c.day().best : top(this.m.c.d), me = this.m.p.me; b.hidden = false; if (o) { const l = t.lands.find((q) => q.me); b.innerHTML = P ? `${medal(o.n)}${flag(o.land)}<span>${esc(T.you)}<small>${esc(landName(o.land))}: ${fill(T.placen, { n: o.home })}</small></span><strong>${num(o.best)}</strong>` : `${medal(l.n)}${flag(l.land)}<span>${esc(landName(l.land))}<small>${esc(T.yourland)}</small></span><strong>${num(l.best)}</strong>`; }
+    const o = t.own, b = $('bmine'), best = D ? this.m.c.day().best : top(this.m.c.d), me = this.m.p.me; b.hidden = false; if (o) { const l = t.lands.find((q) => q.me); b.innerHTML = P ? `${medal(o.n)}${flag(o.land)}<span>${esc(T.you)}<small>${esc(landName(o.land))}${o.home ? ': ' + fill(T.placen, { n: o.home }) : ''}</small></span><strong>${num(o.best)}</strong>` : `${medal(l.n)}${flag(l.land)}<span>${esc(landName(l.land))}<small>${esc(T.yourland)}</small></span><strong>${num(l.best)}</strong>`; }
     else if (me) b.innerHTML = `${flag(me.land)}<span>${esc(D ? T.dnotyet : T.norowed)}</span>`; else b.innerHTML = `<span>${esc(best ? fill(T.wouldbe, { n: would(t.people, best) }) : T.guestboard)}<small>${esc(T.namefirst)}</small></span><svg viewBox="0 0 24 24"><path d="M9.500 5.500L16 12l-6.500 6.500"/></svg>`;
   }
   // after a journey: which place is it
