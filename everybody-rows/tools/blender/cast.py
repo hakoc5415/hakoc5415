@@ -23,7 +23,7 @@ def faces(p):   # -> triangles as (vertex, uv) index pairs
     return np.array(a), np.array(b)
 class Person:
     """gathers parts; each part keeps its own piece of the one picture"""
-    def __init__(s, name, spec, height, size=1024): s.name, s.b, s.parts, s.size, s.spec, s.h, s.fixed = name, Body(spec, height), [], size, spec, height, False; s.pic = np.zeros((size, size, 4), np.float32); s.pic[..., 3] = 1
+    def __init__(s, name, spec, height, size=1024): s.name, s.b, s.parts, s.size, s.spec, s.h, s.fixed = name, Body(spec, height), [], size, spec, height, False; s.pic = np.zeros((size, size, 4), np.float32); s.pic[..., 3] = 1; alive.settle(s.b)
     def add(s, P, F, U, W, zone, tris, cell, picture, flutter=None, tone=(1, 1, 1), rough=.7, sharp=1., low=None, nor=None): cell = s.at(cell); s.parts.append(dict(P=np.asarray(P, float), F=np.asarray(F), U=np.asarray(U, float), W=W, zone=zone, tris=tris, cell=cell, pic=picture, fl=flutter if flutter is not None else np.zeros(len(P)), tone=np.array(tone), rough=rough, sharp=sharp, low=tris if low is None else low, nor=nor)); return s.parts[-1]
     def at(s, c):   # a large picture of 1536: the head has a thousand points each way, everything else keeps its size and moves aside
         if s.size == 1024 or s.fixed: return c

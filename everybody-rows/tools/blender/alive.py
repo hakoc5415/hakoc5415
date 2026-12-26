@@ -30,7 +30,7 @@ def expressions(spec):
     has = lambda n: spec.get(X + n, 0.); T = lambda d: (lambda V: ([mh.target(V, X + n, k) for n, k in d.items() if k], V)[1])(np.zeros_like(mh.BASE_V)); LR = lambda n, k: {n.replace('*', 'left'): k, n.replace('*', 'right'): k}
     ro = T({'mouth-open': .52, 'mouth-pursing': .38, 'mouth-corner-puller': -.60 * has('mouth-corner-puller'), 'mouth-part-later': -has('mouth-part-later'), **LR('eyebrows-*-up', .35)})
     shut = T({**LR('eye-*-closure', 1.), **LR('eye-*-opened-up', -has('eye-left-opened-up'))})
-    glad = T({'mouth-corner-puller': .50, 'mouth-part-later': .30, 'mouth-open': .16, **LR('eyebrows-*-up', .45), **LR('eye-*-slit', .30)})
+    glad = T({'mouth-corner-puller': .34, **LR('eyebrows-*-up', .45), **LR('eye-*-slit', .30)})
     sad = T({'mouth-corner-puller': -min(1.1, has('mouth-corner-puller') + .30), 'mouth-depression': .75, 'mouth-part-later': -has('mouth-part-later'), **LR('eyebrows-*-inner-up', .75), **LR('eyebrows-*-up', -.45), **LR('eye-*-opened-up', -.35)})
     return [ro, shut, glad, sad]
 def rot(a, t): a = a / np.linalg.norm(a); K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]]); return np.eye(3) + math.sin(t) * K + (1 - math.cos(t)) * K @ K
@@ -69,16 +69,32 @@ class Alive:
             for m, q_ in enumerate(P): _, _, f, D[m] = s.outer.find_nearest(q_.tolist()); I[m] = s.Fo[f]; a, b, c = V[I[m]]; u = np.linalg.lstsq(np.stack([b - a, c - a], 1), q_ - a, rcond=None)[0].clip(0, 1); w = np.array([max(1 - u.sum(), 0), *u]); W[m] = w / w.sum()
             r = q.get('reach', .05); W *= smooth((r - D) / (r * .6))[:, None]; T = np.stack([(e[I] * W[..., None]).sum(1) for e in L], 1)
         return T[:, :4], T[:, 4:]
+HIDE = .0058     # with the mouth shut the teeth wait so far above the line of the lips; they come down with the RO, or a white line would show between the lips
 ARCH = 14.      # how fast the row of teeth bends away to the sides
 SKIN = np.array([(v[0], v[j], v[j + 1]) for (v, _), g in zip(mh.BASE_F, mh.BASE_G) if g == 'body' for j in range(1, len(v) - 1)])
+OPEN = np.zeros_like(mh.BASE_V); mh.target(OPEN, X + 'mouth-open', .4); OPEN = OPEN[:N0]
+ACROSS = np.linspace(-.024, .024, 17)
+def front(V, x, Y):
+    """how far forward the skin lies at each height"""
+    from mathutils.bvhtree import BVHTree; t = V if isinstance(V, BVHTree) else BVHTree.FromPolygons(V[:N0].tolist(), SKIN.tolist()); return np.array([(t.ray_cast((x, y, .6), (0, 0, -1))[0] or (0, 0, -9.))[2] for y in Y])
+def seam(V, k):
+    """where the lips meet: the jaw goes down a little, and what then stays above the gap is the edge of the upper lip. k: metres for one of MakeHuman's units. -> its height across the mouth, and how far forward the lips stand"""
+    from mathutils.bvhtree import BVHTree; V = V[:N0]; m = np.linalg.norm(OPEN, axis=1); c = (np.abs(V[:, 0]) < .004) & (m > m.max() * .5); c &= V[:, 2] > V[c, 2].max() - .012; guess = V[c, 1].max(); lz = front(V, 0, guess + np.linspace(-.006, .006, 25)).max(); t = BVHTree.FromPolygons((V + OPEN * k).tolist(), SKIN.tolist()); Y = guess + np.linspace(-.020, .012, 129); out = []
+    for x in ACROSS:
+        g = np.concatenate([[0], front(t, x, Y) < lz - 9.5 * x * x - .0095, [0]]).astype(int); a, b = np.where(np.diff(g) == 1)[0], np.where(np.diff(g) == -1)[0]; near = [(e - s_, e) for s_, e in zip(a, b) if e < 129 and Y[e] > guess - .008]; out.append(Y[max(near)[1]] - .000125 if near else np.nan)
+    out = np.array(out); ok = ~np.isnan(out); return np.interp(ACROSS, ACROSS[ok], out[ok]), float(lz)
+def gaps(V, k):
+    """how far the lips are apart, across the mouth"""
+    from mathutils.bvhtree import BVHTree; top, lz = seam(V, k); t = BVHTree.FromPolygons(V[:N0].tolist(), SKIN.tolist()); out = []
+    for x, y in zip(ACROSS, top): Y = y + np.arange(-.0100, .0022, .0001); z = front(t, x, Y); out.append((z < z[np.abs(Y - y) < .006].max() - .0042).sum() * .0001)
+    return np.array(out), top
+def settle(b):
+    """nobody stands there with his mouth open: the lower lip comes up until the lips meet"""
+    soft = lambda a, w: np.array([(a * (e := np.exp(-((ACROSS - x) / w) ** 2))).sum() / e.sum() for x in ACROSS]); m = np.linalg.norm(OPEN, axis=1); g, top = gaps(b.V, b.k); mid = np.abs(ACROSS) < .019; h = soft(np.interp(ACROSS, ACROSS[mid], np.minimum(g, .0014)[mid]), .006) * 1.25; h *= 1 - smooth((np.abs(ACROSS) - .017) / .007); top = np.interp(ACROSS, ACROSS[mid], top[mid]); V = b.V[:N0]
+    y = np.interp(V[:, 0], ACROSS, soft(top, .004)); k = (np.abs(V[:, 0]) < .030) & (V[:, 1] > y - .026) & (V[:, 2] > .02); d = np.interp(V[:, 0], ACROSS, h) * (1 - smooth((y - V[:, 1] - .003) / .022)) * k * smooth((m / m.max() - .10) / .35); b.V[:N0, 1] += d; b.raw[:N0, 1] += d / b.k; print('  lips apart, mm:', np.round(g[2:-2:2] * 1e3, 1), 'come up by', np.round(h[2:-2:2] * 1e3, 1))
 def lips(p, H, V=None):
-    """where the lips meet, measured on a face itself: the groove between the two, seen from in front. V: another face than the present one. -> height, and how far forward the lips stand"""
-    from mathutils.bvhtree import BVHTree; V = p.b.V if V is None else V; t = BVHTree.FromPolygons(V[:N0].tolist(), SKIN.tolist()); l = H['lip']; Y = np.linspace(l[1] - .024, l[1] + .024, 97); Z = np.array([max((h[2] for x in (-.004, 0, .004) if (h := t.ray_cast((x, y, l[2] + .2), (0, 0, -1))[0]) is not None), default=l[2] - .05) for y in Y]); best = None
-    for i in range(6, 91):
-        lo, hi = Z[max(0, i - 26):i].max(), Z[i + 1:i + 27].max(); d = min(min(lo, hi) - Z[i], .02)
-        if best is None or d > best[0]: best = (d, [i], max(lo, hi))
-        elif d == best[0]: best[1].append(i)      # parted a little already: the middle of the gap
-    y = float(Y[best[1]].mean()); return y, float(best[2])
+    """where the lips meet on this face or another one. -> height, and how far forward they stand"""
+    top, lz = seam(p.b.V if V is None else V, p.b.k); return float(np.median(top[7:10])), lz
 def bare(p, H, c):
     """no second skin over chin and lips; everywhere else the neck goes on under the head, or one looks through below the jaw"""
     return (c[:, 1] < H['chin'][1] - .002) | (c[:, 2] < H['chin'][2] - .034)
@@ -113,9 +129,9 @@ def mouth(p, H, n=11):
     """what one sees between the lips, as a picture on a curved card close behind them: the upper teeth stay where they are, the tongue goes down with the jaw. -> P, F, U, shifts"""
     x = np.linspace(-.0245, .0245, n); rows = [(.0100, .0090, 0.), (-.0040, .0095, 0.), (-.0150, .0150, .45), (-.0300, .0290, .85)]; X_ = np.linspace(-.037, .037, 5); b = n * len(rows)
     def card(V):   # behind it plain dark, wider: whatever one sees past the teeth is not the back of the head
-        ly, lz = lips(p, H, V); return np.array([(a * (1 - .10 * r), ly + y, lz - back - ARCH * a * a) for r, (y, back, _) in enumerate(rows) for a in x] + [(a * (1 if y > 0 else .62), ly + y, lz - .021 - 13. * a * a - (.012 if y < 0 else 0)) for y in (.017, -.026) for a in X_])
+        ly, lz = lips(p, H, V); return np.array([(a * (1 - .10 * r), ly + y + HIDE * (r < 2), lz - back - ARCH * a * a) for r, (y, back, _) in enumerate(rows) for a in x] + [(a * (1 if y > 0 else .62), ly + y, lz - .021 - 13. * a * a - (.012 if y < 0 else 0)) for y in (.017, -.026) for a in X_])
     F = [f for r in range(len(rows) - 1) for i in range(n - 1) for f in ((r * n + i, r * n + n + i, r * n + n + i + 1), (r * n + i, r * n + n + i + 1, r * n + i + 1))] + [f for i in range(4) for f in ((b + i, b + 5 + i, b + 6 + i), (b + i, b + 6 + i, b + 1 + i))]; U = [(i / (n - 1), (rows[0][0] - y) / (rows[0][0] - rows[-1][0])) for y, _, _ in rows for i in range(n)] + [(.05, .52)] * 10; g = [w for _, _, w in rows for _ in range(n)] + [0.] * 5 + [.6] * 5
-    P, F, U = card(p.b.V), np.array(F), np.array(U); y0, z0 = lips(p, H, p.V0); V = p.V0[:N0]; k = np.argsort(np.linalg.norm(V - [0, y0 - .011, z0 - .002], axis=1))[:6]; T = np.zeros((len(P), 4, 3)); T[:, 0], T[:, 2] = (np.array(g)[:, None] * p.live.E[e][k].mean(0) for e in (0, 2)); base = card(p.V0) if p.live.S else None; Sh = np.stack([card(p.V0 + d) - base for d in p.live.S], 1) if p.live.S else np.zeros((len(P), 0, 3)); return P, F, U[F], T, Sh
+    P, F, U = card(p.b.V), np.array(F), np.array(U); y0, z0 = lips(p, H, p.V0); V = p.V0[:N0]; k = np.argsort(np.linalg.norm(V - [0, y0 - .011, z0 - .002], axis=1))[:6]; T = np.zeros((len(P), 4, 3)); T[:, 0], T[:, 2] = (np.array(g)[:, None] * p.live.E[e][k].mean(0) for e in (0, 2)); T[:2 * n, 0, 1] -= .0076; base = card(p.V0) if p.live.S else None; Sh = np.stack([card(p.V0 + d) - base for d in p.live.S], 1) if p.live.S else np.zeros((len(P), 0, 3)); return P, F, U[F], T, Sh
 def mouthpic(w=128, h=96):
     """eight upper teeth, soft and even, in the shadow of the lip; the dark; a tongue"""
     import cv2; k = 6; W, H = w * k, h * k; y, x = np.mgrid[0:H, 0:W].astype(np.float32); mm = (x / W - .5) * 49.; v = y / H * 40.      # millimetres across, and down from ten above the line of the lips

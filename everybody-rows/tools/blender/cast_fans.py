@@ -3,7 +3,8 @@ usage: cast_fans.py lars|ingrid|bjorn  -> assets/<name>.bin and <name>_face.webp
 from cast_north import *; from cast import mh
 import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components
 A = '/home/user/hakoc5415/everybody-rows/assets/'; SRC = os.environ.get('FANS_SRC', A); OUTF = os.environ.get('CAST_OUT', A); SK, HAIR, EYE, SHORTS = 6, 7, 8, 10
-FACE = {X + 'mouth-corner-puller': .95, X + 'mouth-part-later': .22, X + 'eyebrows-left-inner-up': .35, X + 'eyebrows-right-inner-up': .35, X + 'eye-left-opened-up': .50, X + 'eye-right-opened-up': .50, X + 'eyebrows-left-up': .30, X + 'eyebrows-right-up': .30}
+# at rest everybody's mouth is closed, and nobody grins
+FACE = {X + 'mouth-corner-puller': .14, X + 'mouth-part-later': 0., X + 'mouth-open': 0., X + 'eyebrows-left-inner-up': .35, X + 'eyebrows-right-inner-up': .35, X + 'eye-left-opened-up': .50, X + 'eye-right-opened-up': .50, X + 'eyebrows-left-up': .30, X + 'eyebrows-right-up': .30}
 bones = lambda d: {k: v for k, v in d.items() if not k.startswith('expression')}
 CAP = dict(lars=.50, ingrid=.55, bjorn=.50)
 WHO = dict(

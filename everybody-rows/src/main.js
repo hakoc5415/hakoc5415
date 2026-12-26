@@ -122,10 +122,10 @@ function drain() {
     case 'chapter': if (loud && run.k > 0) arrive(e.w.ch); break;
     case 'closed': if (loud) { { const w = run.wave; ui.horns(e.c, e.stars, run.show ? Math.max(2, (w.big + 2.9 + w.tail - run.beat) * w.beat) : 2.4); } sound.good(); if (run.show) { sound.cheer(3.4, .30); setTimeout(() => { if (mode === 'run' && run.show) sound.cheer(2.6, .24); }, 2300); } } break;
     case 'drum': if (loud) { buzz(8); ui.hit(e.n); } G.rings.push({ t: G.t, a: e.perfect ? .9 : .5 }); break;
-    case 'wrong': G.mood = Math.min(G.mood || 0, -.6); if (loud) { sound.off(); buzz(35); ui.wrong(e); G.shake = Math.max(G.shake, .18); } break;
-    case 'blaze': G.mood = 1; G.flash = Math.max(G.flash, .7); G.rings.push({ t: G.t, a: 1.4, big: 1 }); if (loud) { sound.good(); sound.cheer(1.7, .34); buzz(90); confetti(70); ui.blaze(true, run.burn, run.hot); } break;
+    case 'wrong': G.mood = Math.min(G.mood || 0, -.4); if (loud) { sound.off(); buzz(35); ui.wrong(e); G.shake = Math.max(G.shake, .18); } break;
+    case 'blaze': G.mood = .7; G.flash = Math.max(G.flash, .7); G.rings.push({ t: G.t, a: 1.4, big: 1 }); if (loud) { sound.good(); sound.cheer(1.7, .34); buzz(90); confetti(70); ui.blaze(true, run.burn, run.hot); } break;
     case 'ashes': if (loud) ui.blaze(false); break;
-    case 'pull': case 'big': G.mood = Math.max(G.mood || 0, e.perfect ? .95 : .5); if (loud) { buzz(e.type === 'big' ? 70 : e.perfect ? 22 : 12); ui.hit(e.n); } if (e.n.shown) pulled(e); else e.n.fx = e; break;   // the water waits for the beat
+    case 'pull': case 'big': G.mood = Math.max(G.mood || 0, e.perfect ? .4 : .15); if (loud) { buzz(e.type === 'big' ? 70 : e.perfect ? 22 : 12); ui.hit(e.n); } if (e.n.shown) pulled(e); else e.n.fx = e; break;   // the water waits for the beat
     case 'held': world.pulled({ ...e, perfect: false }, null); if (loud) ui.stroke('held', e.points); break;
     case 'tap': G.kick = Math.max(G.kick, .45); move(null, e.i % 2 ? .30 : .85, .10); if (e.i % 2) world.pulled({ ...e, perfect: false }, null); if (e.ten) { G.kick = 1; G.rings.push({ t: G.t, a: 1.1 }); } if (loud) { buzz(e.ten ? 40 : 14); sound.stroke(e.i); if (e.ten) sound.good(); ui.tap(e); } break;
     case 'rushed': if (loud) { const best = e.good && e.count > (career.d.rush || 0); if (best) { career.d.rush = e.count; career.save(); sound.cheer(1.2, .26); confetti(40); } ui.rushed(e, best); } break;
@@ -133,7 +133,7 @@ function drain() {
     case 'trap': if (loud) { sound.miss(); buzz(60); ui.trap(e); G.shake = Math.max(G.shake, .3); } break;
     case 'shield': e.n.shown = true; if (loud) { sound.hit('metal', .8); buzz(25); ui.shield(e); } break;
     case 'early': if (loud) { sound.choke(e.n); ui.stroke('early', 0); } break;
-    case 'miss': { G.mood = -.95; const side = e.n.type === 'L' || e.n.type === 'R' ? e.n.type : null; move(side, e.n.shown ? .56 : .30, .42, true); e.n.shown = true; if (e.n.type === 'big') G.bigT = -9; world.miss?.(e); if (loud) { sound.choke(e.n); sound.miss(); buzz(35); ui.miss(e); G.shake = Math.max(G.shake, .3); } break; }
+    case 'miss': { G.mood = -.6; const side = e.n.type === 'L' || e.n.type === 'R' ? e.n.type : null; move(side, e.n.shown ? .56 : .30, .42, true); e.n.shown = true; if (e.n.type === 'big') G.bigT = -9; world.miss?.(e); if (loud) { sound.choke(e.n); sound.miss(); buzz(35); ui.miss(e); G.shake = Math.max(G.shake, .3); } break; }
     case 'over': if (loud) over(); break;
   }
 }
