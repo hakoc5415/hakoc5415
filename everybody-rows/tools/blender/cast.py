@@ -1,6 +1,6 @@
 """The other people of the story: MakeHuman bodies with photographed skin, in fitted clothes (CC0), one 1024 picture each.
 python cast.py name [preview]   -> assets/cast/<name>.bin, <name>.webp, look in scratchpad/cast_<name>.png"""
-import bpy, sys, gzip, json, struct, os, math, numpy as np, cv2; import mh
+import bpy, sys, gzip, json, struct, os, math, numpy as np, cv2; import mh, alive
 A = '/root/work/ext/npm/ara/assets/'; OUT = os.environ.get('CAST_OUT', '/home/user/hakoc5415/everybody-rows/assets/cast/'); SP = '/tmp/claude-0/s/331607995696/scratchpad/'; os.makedirs(OUT, exist_ok=True)
 M, X = mh.M, mh.X; GRIN = mh.SMILE; ix = {b: i for i, b in enumerate(mh.BONES)}; nb = len(mh.BONES)
 def pack(f):
@@ -14,7 +14,7 @@ class Body:
         R = p['refs'].reshape(-1, 3).astype(int); w = p['weights'].reshape(-1, 3); d = p['offsets'].reshape(-1, 3).astype(float); sc = np.ones(3)
         for i, q in enumerate(p['meta'].get('scale') or []):
             if q: sc[i] = abs(s.raw[int(q[0])][i] - s.raw[int(q[1])][i]) / q[2]
-        P = (s.raw[R] * w[..., None]).sum(1) + d * sc; W = (s.W[R] * np.maximum(w, 0)[..., None]).sum(1); W /= np.maximum(W.sum(1, keepdims=True), 1e-9); return (P - s.off) * s.k, W
+        P = (s.raw[R] * w[..., None]).sum(1) + d * sc; W = (s.W[R] * np.maximum(w, 0)[..., None]).sum(1); W /= np.maximum(W.sum(1, keepdims=True), 1e-9); s.last = (R, w); return (P - s.off) * s.k, W
 def faces(p):   # -> triangles as (vertex, uv) index pairs
     fv, fu, fs = p['faceVerts'], p.get('faceUVs', p.get('faceUvs')), p['faceSizes']; a, b, o = [], [], 0
     for n in (int(q) for q in fs):
@@ -32,7 +32,7 @@ class Person:
         p = pack(f); P, W = s.b.fit(p); F, Fu = faces(p); uv = p['uvs'].reshape(-1, 2); uv = np.stack([uv[:, 0], 1 - uv[:, 1]], 1)
         if grow: P = P + normals(P, F) * (grow(P)[:, None] if callable(grow) else grow)
         if keep is not None: k = keep(P[F].mean(1)); F, Fu = F[k], Fu[k]
-        return s.add(P, F, uv[Fu], W, zone, tris, cell, img(picture) if isinstance(picture, str) else picture, tone=tone, rough=rough, low=low)
+        q = s.add(P, F, uv[Fu], W, zone, tris, cell, img(picture) if isinstance(picture, str) else picture, tone=tone, rough=rough, low=low); q['refs'] = s.b.last; q['moves'] = 'shape' if f.startswith('hair_') else f.split('_')[0] in ('eyebrows', 'eyelashes', 'teeth'); return q
     def skin(s, picture, head, hands, more=None, tone=(1, 1, 1), tris=(2300, 700), low=(None, None)):
         """head and hands from the photographed skin, each with its own cell"""
         F, U = [], []
@@ -45,7 +45,7 @@ class Person:
         for k, cell, n, sh, lo_ in ((kh, head, tris[0], 1., low[0]), (kn, hands, tris[1], .5, low[1])):
             if cell is None: continue
             f, u = F[k], T[U[k]]
-            lo, hi = np.percentile(u.reshape(-1, 2), 0, axis=0), np.percentile(u.reshape(-1, 2), 100, axis=0); h, w = a.shape[:2]; x0, y0, x1, y1 = int(lo[0] * w), int(lo[1] * h), int(np.ceil(hi[0] * w)), int(np.ceil(hi[1] * h)); crop = a[y0:y1, x0:x1]; s.add(P, f, (u * [w, h] - [x0, y0]) / [x1 - x0, y1 - y0], s.b.W, 2, n, cell, crop, tone=tone, rough=.5, sharp=sh, low=lo_)
+            lo, hi = np.percentile(u.reshape(-1, 2), 0, axis=0), np.percentile(u.reshape(-1, 2), 100, axis=0); h, w = a.shape[:2]; x0, y0, x1, y1 = int(lo[0] * w), int(lo[1] * h), int(np.ceil(hi[0] * w)), int(np.ceil(hi[1] * h)); crop = a[y0:y1, x0:x1]; s.rect = s.rect if hasattr(s, 'rect') else [x0 / w, y0 / h, x1 / w, y1 / h]; s.add(P, f, (u * [w, h] - [x0, y0]) / [x1 - x0, y1 - y0], s.b.W, 2, n, cell, crop, tone=tone, rough=.5, sharp=sh, low=lo_)
     def eyes(s, picture, cell, tris=160, low=None):
         F, U = [], []
         for (v, t), g in zip(mh.BASE_F, mh.BASE_G):
@@ -55,7 +55,7 @@ class Person:
         # look straight ahead: put the iris from the picture on by angle
         U2 = np.zeros((len(F), 3, 2))
         for sd in (1, -1): k = P[F].mean(1)[:, 0] * sd > 0; q = P[F[k]]; c = (q.reshape(-1, 3).min(0) + q.reshape(-1, 3).max(0)) / 2; d = q - c; d /= np.linalg.norm(d, axis=2, keepdims=True); U2[k] = .5 + d[..., :2] * [1, -1] * .30 * (d[..., 2:] > 0) + d[..., :2] * [1, -1] * .45 * (d[..., 2:] <= 0)
-        s.add(P, F, U2, W, 0, tris, cell, iris(a, 256 if cell[2] > 128 else 128), rough=.08, low=low)
+        s.add(P, F, U2, W, 0, tris, cell, iris(a, 256 if cell[2] > 128 else 128), rough=.08, low=low)['moves'] = 'shape'
     def bone(s, P, b): W = np.zeros((len(P), nb)); W[:, ix[b]] = 1; return W
     def near(s, P, skip=()):   # weights from the closest body surface
         from scipy.spatial import cKDTree; t = cKDTree(s.b.V[:13380]); d, i = t.query(P, 8); w = 1 / (d * d + 1e-5); W = (s.b.W[i] * w[..., None]).sum(1); return W / W.sum(1, keepdims=True)
@@ -76,24 +76,29 @@ def around(P, F, c, h0, h1, turns=2.):
 def simplify(P, F, U, n):
     """fewer triangles, keeping the edges of the picture pieces"""
     import subprocess, tempfile; key = np.concatenate([F.reshape(-1, 1), np.round(U.reshape(-1, 2) * 4096)], 1).astype(np.int64); u, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); return first, inv.reshape(-1, 3)
+def teeth(p, cell, zone=0): q = p.cloth('teeth_teeth_base', solid((.86, .82, .73), 32, .02), zone, 1100, cell, rough=.32, low=0); q['neck'] = True; q['ao'] = .85; return q   # 'neck': not black, though it lies deep inside; ao: at least so light
+def shout(p, H, cell, zone=0, low=8):
+    """the open mouth of those further away"""
+    P, F, U = alive.mouth(H); q = p.add(P, F, U, p.bone(P, 'head'), zone, 0, cell, alive.mouthpic(), rough=.6, low=low, nor=np.tile([0, 0, 1.], (len(P), 1))); q['neck'] = True; return q
 def weld(P, F): u, i = np.unique(np.round(P * 1e5).astype(np.int64), axis=0, return_inverse=True); i = i.ravel(); Q = np.zeros((len(u), 3)); Q[i] = P; return normals(Q, i[F])[i]   # no seam in the light where a surface closes on itself
 def build(p, lods=(6500, 2600, 900, 260)):
     # a person with a large picture has one level more: the first is only for the one drummer in front. The simplifier measures its error against the whole part, so small things (fingers, a collar, the neck inside a shirt) would go first: parts with 99999 triangles are left alone.
     # 'neck': goes down into the clothes, whoever waves shows more of it; it is neither culled nor blackened by what hangs over it
     import subprocess
-    s = p.size; V, N, UV, W, EX, I = [], [], [], [], [], []; o = 0; parts = []
-    for q in p.parts:
+    s = p.size; V, N, UV, W, EX, I = [], [], [], [], [], []; o = 0; parts = []; MO, SH = [], []; live = alive.gather(p.live, p.parts)
+    for q, (T_, S_) in zip(p.parts, live):
         x, y, w, h = q['cell']; pic = cv2.resize(q['pic'], (w, h), interpolation=cv2.INTER_AREA if q['pic'].shape[1] >= w else cv2.INTER_CUBIC); lin = pic[..., :3] ** 2.2 * q['tone']; p.pic[y:y + h, x:x + w, :3] = np.clip(lin, 0, 1) ** (1 / 2.2); p.pic[y:y + h, x:x + w, 3] = pic[..., 3]
-        P, F, U = q['P'], q['F'], q['U'].clip(0, 1); n = weld(P, F) if q['nor'] is None else q['nor']; U = (U * [w - 3, h - 3] + [x + 1.5, y + 1.5]) / s; key = np.concatenate([F.reshape(-1, 1), np.round(U.reshape(-1, 2) * 16384)], 1).astype(np.int64); u, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); a = F.reshape(-1)[first]; V.append(P[a]); N.append(n[a]); UV.append(U.reshape(-1, 2)[first]); W.append(q['W'][a]); EX.append(np.stack([q['fl'][a], np.full(len(a), q['zone']), np.ones(len(a)), np.full(len(a), q['rough'])], 1)); I.append(inv.reshape(-1, 3) + o); parts.append((o, len(a), q['tris'], q['sharp'], q['low'], bool(q.get('neck')))); o += len(a)
+        P, F, U = q['P'], q['F'], q['U'].clip(0, 1); n = weld(P, F) if q['nor'] is None else q['nor']; U = (U * [w - 3, h - 3] + [x + 1.5, y + 1.5]) / s; key = np.concatenate([F.reshape(-1, 1), np.round(U.reshape(-1, 2) * 16384)], 1).astype(np.int64); u, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); a = F.reshape(-1)[first]; V.append(P[a]); N.append(n[a]); UV.append(U.reshape(-1, 2)[first]); W.append(q['W'][a]); EX.append(np.stack([q['fl'][a], np.full(len(a), q['zone']), np.ones(len(a)), np.full(len(a), q['rough'])], 1)); I.append(inv.reshape(-1, 3) + o); MO.append(T_[a]); SH.append(S_[a]); parts.append((o, len(a), q['tris'], q['sharp'], q['low'], bool(q.get('neck')))); o += len(a)
     V, N, UV, W, EX, F = (np.concatenate(q) for q in (V, N, UV, W, EX, I)); own = np.concatenate([np.full(q[1], q[2] > 0) for q in parts]); sets = [np.concatenate([i for i, q, r in zip(I, parts, p.parts) if q[k] > 0 and not r.get('sewn')]) for k in (2, 4)]; EX[:, 2] = occlusion(V, sets[0], N) if own.all() else np.where(own, occlusion(V, sets[0], N), occlusion(V, sets[1], N)); np.savez(f'/tmp/cast_{p.name}.npz', V=V.astype(np.float32), F=F.astype(np.uint32), U=UV.astype(np.float32)); total = sum(q[4] for q in parts); close = p.size > 1024
     # one index list per level of detail over the same corners
-    raw = f'/tmp/cast_{p.name}'; V.astype(np.float32).tofile(raw + '.v'); UV.astype(np.float32).tofile(raw + '.u'); N.astype(np.float32).tofile(raw + '.n'); deep = EX[:, 2].copy(); nk = np.concatenate([np.full(q[1], q[5]) for q in parts]); deep[nk] = 1; EX[nk, 2] = .45 + .55 * EX[nk, 2]; hr = EX[:, 1] == 4; EX[hr, 2] = .40 + .60 * EX[hr, 2]; EX[:, 2] = np.where(~np.bool_(close) & (EX[:, 1] == 2), .55 + .45 * EX[:, 2], EX[:, 2]); EX[:, 2].astype(np.float32).tofile(raw + '.a');   # those who are never seen from arm's length: no deep shadow on their skin, it would grow into a stain where the shape is plain
+    raw = f'/tmp/cast_{p.name}'; V.astype(np.float32).tofile(raw + '.v'); UV.astype(np.float32).tofile(raw + '.u'); N.astype(np.float32).tofile(raw + '.n'); deep = EX[:, 2].copy(); nk = np.concatenate([np.full(q[1], q[5]) for q in parts]); deep[nk] = 1; EX[nk, 2] = .45 + .55 * EX[nk, 2]; EX[:, 2] = np.maximum(EX[:, 2], np.concatenate([np.full(q[1], r.get('ao', 0.)) for q, r in zip(parts, p.parts)])); hr = EX[:, 1] == 4; EX[hr, 2] = .40 + .60 * EX[hr, 2]; EX[:, 2] = np.where(~np.bool_(close) & (EX[:, 1] == 2), .55 + .45 * EX[:, 2], EX[:, 2]); EX[:, 2].astype(np.float32).tofile(raw + '.a');   # those who are never seen from arm's length: no deep shadow on their skin, it would grow into a stain where the shape is plain
     [f.astype(np.uint32).tofile(f'{raw}.{i}.f') for i, f in enumerate(I)]; [(f[deep[f].max(1) > .30] if close and q['zone'] == 2 else f[(deep[f].max(1) > .24) | (np.abs(V[f][..., 0]).max(1) > .034) | (V[f][..., 1].max(1) > p.b.JJ['eye.L____head'][1] - .028)] if q['zone'] == 2 else f).astype(np.uint32).tofile(f'{raw}.{i}.g') for i, (f, q) in enumerate(zip(I, p.parts))];   # .g: for the crowd, without the inside of mouth and nose
-    json.dump(dict(parts=[[int(q[2]), q[3], int(q[4])] for q in parts], close=close, lods=[1.] * close + [l / total for l in lods]), open(raw + '.json', 'w')); r = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(mh.__file__)), 'cast_lods.mjs'), raw], capture_output=True, text=True); print(r.stdout.strip(), r.stderr[-600:])
+    json.dump(dict(parts=[[int(q[2]), q[3], int(q[4]), 3, bool(r.get('own')), int(r.get('near', 0))] for q, r in zip(parts, p.parts)], close=close, lods=[1.] * close + [l / total for l in lods]), open(raw + '.json', 'w')); r = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(mh.__file__)), 'cast_lods.mjs'), raw], capture_output=True, text=True); print(r.stdout.strip(), r.stderr[-600:])
     top = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, top, 1); w /= np.maximum(w.sum(1, keepdims=True), 1e-6); w = np.round(w * 255).astype(int); w[:, 0] += 255 - w.sum(1); blob = b''; info = dict(cast=1, lods=[]); lo, hi = V.min(0), V.max(0)
     def put(a): nonlocal blob; blob += b'\0' * (-len(blob) % 4); r = [len(blob), int(a.size)]; blob += a.tobytes(); return r
     L = [np.fromfile(f'{raw}.lod{i}', np.uint32) for i in range(len(lods) + close)]; use = np.unique(np.concatenate(L)); to = np.zeros(len(V), np.int64); to[use] = np.arange(len(use)); V, N, UV, EX, top, w = (q[use] for q in (V, N, UV, EX, top, w))   # only the corners somebody uses
-    big = len(V) > 65535; assert not big, len(V); com = dict(pos=put(V.astype(np.float32)), nor=put(np.round(np.concatenate([N, 0 * N[:, :1]], 1) * 127).astype(np.int8)), uv=put(np.round(UV * 65535).astype(np.uint16)), si=put(top.astype(np.uint8)), sw=put(w.astype(np.uint8)), ex=put(np.stack([np.round(EX[:, 0] * 255), EX[:, 1], np.round(EX[:, 2] * 255), np.round(EX[:, 3] * 255)], 1).astype(np.uint8)))
+    far = np.zeros(len(to), bool); far[np.unique(np.concatenate(L[close:]))] = True; ids, table, mo = alive.packed(np.concatenate(MO)[use], np.concatenate(SH)[use], far[use], np.isin(top[:, 0], alive.HANDS)); info['mo'] = dict(mo, at=put(table), rect=[round(float(q), 5) for q in p.rect], cell=[p.parts[0]['cell'][2], s], tone=[round(float(x), 4) for x in (lambda a: np.median(a[int(len(a) * .26):int(len(a) * .73), int(len(a[0]) * .26):int(len(a[0]) * .73), :3].reshape(-1, 3), 0) ** 2.2)(p.parts[0]['pic']) * p.parts[0]['tone']], grip={k: [round(float(x), 4) for x in v] for k, v in p.live.grip.items()})
+    big = len(V) > 65535; assert not big, len(V); com = dict(mo=put(ids), pos=put(V.astype(np.float32)), nor=put(np.round(np.concatenate([N, 0 * N[:, :1]], 1) * 127).astype(np.int8)), uv=put(np.round(UV * 65535).astype(np.uint16)), si=put(top.astype(np.uint8)), sw=put(w.astype(np.uint8)), ex=put(np.stack([np.round(EX[:, 0] * 255), EX[:, 1], np.round(EX[:, 2] * 255), np.round(EX[:, 3] * 255)], 1).astype(np.uint8)))
     for f in L: f = to[f]; info['lods'].append(dict(com, idx=put(f.astype(np.uint16)), tris=len(f) // 3))
     h = json.dumps(info).encode(); h += b' ' * (-len(h) % 4); open(OUT + p.name + '.bin', 'wb').write(struct.pack('<I', len(h)) + h + blob); cv2.imwrite(OUT + p.name + '.webp', (np.clip(p.pic[..., [2, 1, 0, 3]], 0, 1) * 255).round().astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 88]); print(p.name, len(V), 'verts', len(blob) // 1024, 'KB', os.path.getsize(OUT + p.name + '.webp') // 1024, 'KB', [l['tris'] for l in info['lods']])
 def occlusion(V, F, N, rays=int(os.environ.get('RAYS', 48)), far=.45):

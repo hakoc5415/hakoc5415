@@ -1,7 +1,7 @@
 // Everything around the game: the title screen, accounts, the home screen with its four pages, settings.
 import { text } from './goals.js';
 import { MEDALS, medal, DAY, WEEK, rise } from './quests.js';
-import { wanted, PRIZES, wonAt } from './goods.js'; import { plan, goals as cupsOf, left as untilNew, TRIES, CUPS } from './daily.js'; import { dayKey } from './goals.js';
+import { wanted, wish, GOODS, MINE, PRIZES, wonAt } from './goods.js'; import { pic, nameOf } from './shop.js'; import { plan, goals as cupsOf, left as untilNew, TRIES, CUPS } from './daily.js'; import { dayKey } from './goals.js';
 import { CHAPTERS } from './journey.js';
 import { LANG, LANGS, LOCALE, T, W, num, fill, speak } from './text.js';
 import { LAND } from './lands.js';
@@ -40,6 +40,7 @@ export class Menu {
     $('auth').querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); this.send(); }); $('leave').querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); this.erase(); });
     $('apass').addEventListener('input', () => { this.bar(); $('epass').textContent = ''; }); $('aname').addEventListener('input', () => { $('ename').textContent = ''; }); $('aname').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('apass').focus(); } });
     $('lfind').addEventListener('input', () => this.landList()); $('landlist').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { this.close(); this.chosen(b.dataset.c); } }); $('langlist').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; speak(b.dataset.c, true); this.words(); this.close(); this.fill(); this.door(0); this.switches(); h.spoken(); });
+    $('qcards').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.kind) { this.store.tab = b.dataset.kind; this.open('crew'); return; } this.shut(); this.turn(+b.dataset.c - this.from); });
     $('mapgrid').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; this.close(); this.turn(+b.dataset.c - this.from); });
     addEventListener('keydown', (e) => { if (document.body.dataset.screen !== 'menu' || this.stack.length) return; if (e.key === 'ArrowLeft') this.turn(-1); if (e.key === 'ArrowRight') this.turn(1); });
     const V = window.visualViewport; if (V) { const kb = () => document.documentElement.style.setProperty('--kb', Math.max(0, Math.round(innerHeight - V.height - V.offsetTop)) + 'px'); V.addEventListener('resize', kb); V.addEventListener('scroll', kb); }
@@ -127,7 +128,14 @@ export class Menu {
     this.c.today(); const d = this.c.d, q = this.qtab ||= 'level', now = new Date(), open = { level: d.m.filter((m) => !m.done).length, day: d.days.filter((m) => !m.done).length, week: d.weeks.filter((m) => !m.done).length, medals: 0 }, hours = 24 - now.getHours(), left = 7 - (now.getDay() + 6) % 7;
     put('qtabs', Object.entries(T.qtab).map(([k, n]) => `<button type="button" role="tab" data-q="${k}" aria-selected="${k === q}">${esc(n)}${open[k] ? `<i>${open[k]}</i>` : ''}</button>`).join(''));
     put('qlead', esc(q === 'level' ? fill(T.mlead, { n: d.level + 1 }) : q === 'day' ? T.qday : q === 'week' ? T.qweek : '') + (q === 'day' ? ` <b>${esc(fill(T.hoursleft, { n: hours }))}</b>` : q === 'week' ? ` <b>${esc(left === 1 ? T.onedayleft : fill(T.daysleft, { n: left }))}</b>` : '')); $('qlead').hidden = q === 'medals';
-    put('qlist', q === 'level' ? d.m.map((m) => this.goalRow(m)).join('') + this.giftRow(d.m, rise(d.level)) : q === 'day' ? d.days.map((m) => this.goalRow(m)).join('') + this.giftRow(d.days, DAY.bonus) + (d.streak > 1 ? `<li class="row"><i>${FIRE}</i><span>${esc(fill(T.dayrowq, { n: d.streak }))}</span></li>` : '') : q === 'week' ? d.weeks.map((m) => this.goalRow(m)).join('') + this.giftRow(d.weeks, WEEK.bonus) : Object.keys(MEDALS).sort((a, b) => { const A = medal(d, a), B = medal(d, b); return A.all - B.all || B.now / B.n - A.now / A.n; }).map((k) => this.medalRow(k)).join(''));
+    put('qlist', q === 'level' ? d.m.map((m) => this.goalRow(m)).join('') + this.giftRow(d.m, rise(d.level)) : q === 'day' ? d.days.map((m) => this.goalRow(m)).join('') + this.giftRow(d.days, DAY.bonus) + (d.streak > 1 ? `<li class="row"><i>${FIRE}</i><span>${esc(fill(T.dayrowq, { n: d.streak }))}</span></li>` : '') : q === 'week' ? d.weeks.map((m) => this.goalRow(m)).join('') + this.giftRow(d.weeks, WEEK.bonus) : Object.keys(MEDALS).sort((a, b) => { const A = medal(d, a), B = medal(d, b); return A.all - B.all || B.now / B.n - A.now / A.n; }).map((k) => this.medalRow(k)).join('')); this.prizes(q);
+  }
+  // what one is rowing for: the prize of a place that is still missing horns, and the next thing the kroner will buy. A tap leads there
+  prizes(q) {
+    const d = this.c.d, L = [], open_ = PRIZES.map((k, c) => c).filter((c) => !wonAt(d, c) && c <= Math.max(d.reached, 0)), c = open_.sort((a, b) => (d.horns[b] || 0) - (d.horns[a] || 0) || a - b)[0], g = wish(d); $('qnext').hidden = q === 'medals'; if (q === 'medals') return;
+    if (c >= 0) L.push(`<button type="button" data-c="${c}"><span class="big"><img src="assets/ui/me/hat_${PRIZES[c]}.webp" alt="" draggable="false"></span><b>${esc(nameOf('hat', PRIZES[c]))}</b><small>${esc(W[CHAPTERS[c].id][0])}</small><em>${CHAPTERS[c].endless ? esc(T.prizeat9) : three(d.horns[c] || 0)}</em></button>`);
+    if (g) { const k = Math.min(1, d.coins / g.price); L.push(`<button type="button" data-kind="${MINE.includes(g.kind) ? 'mine' : g.kind}"><span class="big ${g.kind}">${pic(g.kind, g.k, d.me?.face[0])}</span><b>${esc(nameOf(g.kind, g.k))}</b><small>${k < 1 ? `${COIN}${num(d.coins)}/${num(g.price)}` : esc(T.got)}</small><em><i class="bar"><i style="width:${Math.round(100 * k)}%"></i></i></em></button>`); }
+    put('qcards', L.join('') || `<p>${esc(T.prizedone)}</p>`);
   }
   profile() {
     if (this.stack.includes('profile')) this.maker.warm();

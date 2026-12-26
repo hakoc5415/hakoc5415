@@ -18,7 +18,7 @@ const VIEWS = {
 /** Take the picture into a target of its own. pool: one place in it is enough. */
 export function take(pool, dress, m, view, size) {
   const S = new THREE.Scene(), C = new THREE.PerspectiveCamera(22, 1, .05, 50), R = new THREE.WebGLRenderTarget(size, size, { samples: 4 }); const [yaw, clip, t] = VIEWS[view](C, m); C.updateProjectionMatrix(); C.updateMatrixWorld();
-  pool.begin(); pool.put(0, 0, 0, yaw, clip, t, clip, t, 0, 0, 1, dress, 0, .3); pool.end(); pool.mesh.layers.set(0); S.add(pool.mesh); try { lit((r) => { r.setRenderTarget(R); r.setClearColor(0, 0); r.clear(); r.render(S, C); }); } finally { S.remove(pool.mesh); } return R;
+  pool.begin(); pool.put(0, 0, 0, yaw, clip, t, clip, t, 0, 0, 1, dress, 0, 0); pool.end(); pool.mesh.layers.set(0); S.add(pool.mesh); const F = G.fans, now = F.now.value.clone(), at = F.time.value; F.now.value.set(0, .10, 0, 0); F.time.value = 1; /* a friendly face, and not in the middle of a blink */ try { lit((r) => { r.setRenderTarget(R); r.setClearColor(0, 0); r.clear(); r.render(S, C); }); } finally { F.now.value.copy(now); F.time.value = at; S.remove(pool.mesh); } return R;
 }
 /** The points of a picture, bottom row first, as a canvas one can paint with. */
 export function develop(px, size) {

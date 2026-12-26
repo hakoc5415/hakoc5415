@@ -45,6 +45,7 @@ export class Props {
       for (const [k, i] of Object.entries(info)) { let q = o + i.at; const v = i.verts, take = (T, c) => { const a = new T(b.slice(q, q + v * c * T.BYTES_PER_ELEMENT)); q += v * c * T.BYTES_PER_ELEMENT; return a; };
         p.geo[k] = { pos: new THREE.BufferAttribute(take(Float32Array, 3), 3), nor: new THREE.BufferAttribute(take(Int8Array, 4), 4, true), col: new THREE.BufferAttribute(take(Uint8Array, 4), 4, true), fin: new THREE.BufferAttribute(take(Uint8Array, 4), 4, true), idx: new THREE.BufferAttribute(new Uint16Array(b.slice(q, q + i.idx * 2)), 1), box: i.box, lo: i.lo && new THREE.BufferAttribute(new Uint16Array(b.slice(o + i.lo[0], o + i.lo[0] + i.lo[1] * 2)), 1) }; }
     }
+    { const a = p.geo.oar.pos.array; for (let i = 0; i < a.length; i += 3) if (a[i] < .2) { a[i + 1] *= .58; a[i + 2] *= .58; } }   // an oar gets thinner towards the end one holds, so that fingers close around it
     p.mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag, uniforms: LIGHT, side: THREE.DoubleSide }); return p;
   }
   pool(name, max, lo) {

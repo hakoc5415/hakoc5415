@@ -1,10 +1,10 @@
 // Your own drummer, put together on the phone from small pieces: a body the game has anyway, one of twelve faces, hair, a beard, a hat.
 // Only what is worn is fetched. Skin, hair and eyes are coloured here, the flag is painted on the cheeks, and name and number are printed on the back.
 import * as THREE from 'three';
-import { bin, loadTexture } from './light.js'; import { blob } from './aside.js'; import { LAND } from './lands.js';
+import { bin, loadTexture } from './light.js'; import { moves } from './fans.js'; import { blob } from './aside.js'; import { LAND } from './lands.js';
 import { BODY, SKINS, TINTS, HATS, BEARDS, BARE, ARM, PRINT, same } from './look.js';
 const lin = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2), css = (v) => `rgb(${v.map((x) => Math.round(255 * Math.min(1, Math.max(0, x)) ** (1 / 2.2))).join(',')})`, LIGHT_SKIN = lin('#f6d6c0');
-const TYPE = { uv0: [Uint16Array, 2, true], si: [Uint8Array, 4, false], sw: [Uint8Array, 4, true], ex: [Uint8Array, 4, true] }, FACE = [768, 896], HEAD = 768;
+const TYPE = { uv0: [Uint16Array, 2, true], si: [Uint8Array, 4, false], sw: [Uint8Array, 4, true], ex: [Uint8Array, 4, true], mo: [Uint16Array, 1, false] }, FACE = [768, 896], HEAD = 768;
 export const kept = new Map(); const once = (k, f) => { let p = kept.get(k); if (!p) { p = f(); kept.set(k, p); p.catch(() => kept.delete(k)); } return p; };
 const picture = (url) => once(url, async () => { const u = URL.createObjectURL(await blob(url)); try { const i = new Image(); i.src = u; await i.decode(); return i; } finally { setTimeout(() => URL.revokeObjectURL(u), 9000); } });
 const skin = (url) => once(url, () => loadTexture(url, true, { premultiplyAlpha: false }));
@@ -12,7 +12,7 @@ const skin = (url) => once(url, () => loadTexture(url, true, { premultiplyAlpha:
 const pieces = (url) => once(url, async () => {
   const m = await bin(url, true), n = new DataView(m).getUint32(0, true), info = JSON.parse(new TextDecoder().decode(new Uint8Array(m, 4, n))), o = 4 + n, arr = (T, [at, len]) => new T(m, o + at, len), P = {};
   const place = (r) => { const q = arr(Int16Array, r), a = new Float32Array(q.length); for (let i = 0; i < q.length; i += 3) { a[i] = q[i] / 25000; a[i + 1] = q[i + 1] / 25000 + 1; a[i + 2] = q[i + 2] / 25000; } return new THREE.BufferAttribute(a, 3); }, nor = (r) => new THREE.BufferAttribute(arr(Int8Array, r), 4, true);
-  for (const [k, d] of Object.entries(info.parts)) { const at = Object.fromEntries(Object.entries(TYPE).map(([q, [T, s, nrm]]) => [q, new THREE.BufferAttribute(arr(T, d[q === 'uv0' ? 'uv' : q]), s, nrm)])), S = []; P[k] = { at, idx: d.idx.map((r) => new THREE.BufferAttribute(arr(Uint16Array, r), 1)), shape: (i) => S[i] ??= d.shapes && i ? { pos: place(d.shapes[i - 1][0]), nor: nor(d.shapes[i - 1][1]) } : S[0] ??= { pos: place(d.pos), nor: nor(d.nor) } }; }
+  for (const [k, d] of Object.entries(info.parts)) { const at = Object.fromEntries(Object.entries(TYPE).filter(([q]) => q !== 'mo' || d.mo).map(([q, [T, s, nrm]]) => [q, new THREE.BufferAttribute(arr(T, d[q === 'uv0' ? 'uv' : q]), s, nrm)])), S = []; P[k] = { at, moves: moves(m, o, d.move), idx: d.idx.map((r) => new THREE.BufferAttribute(arr(Uint16Array, r), 1)), shape: (i) => S[i] ??= d.shapes && i ? { pos: place(d.shapes[i - 1][0]), nor: nor(d.shapes[i - 1][1]) } : S[0] ??= { pos: place(d.pos), nor: nor(d.nor) } }; }
   return { ...info, P };
 });
 // hair lies down under a hat: whatever stands higher than its rim is pressed onto the skull
@@ -38,9 +38,9 @@ export class Me {
     this.u.uHair.value.set(...tint); this.u.uBrow.value.set(...TINTS[l.tint].map((x) => x / .62 + .012)); this.u.uEye.value = l.eye * 160 / 1024; this.u.uSkin.value.set(...tone.map((x, i) => x / ARM[b][i]));
     if (!was || !same(was, l, ['face', 'skin', 'tint', 'hair', 'beard', 'land'])) this.paint(face, scalp, stub, flags, l, tone, head); if (!was || !same(was, l, ['face', 'name', 'no'])) this.print(back, l);
     if (was && same(was, l, ['face', 'hair', 'beard', 'hat'])) return true; const at = (p, i = 0) => ({ ...p.at, ...p.shape(i) }), bones = { bones: K.bones, rows: K.rows }, H = HATS[l.hat], out = [];
-    out.push({ ...bones, part: 'BODY', geo: () => this.torso(K, head.eye[1]), color: K.color, normal: K.normal, orm: K.orm, face: K.face, own: { uSkin: this.u.uSkin, uBack: this.back, uBox: this.box } }, { ...bones, part: 'HEAD', geo: (l) => ({ ...at(head.P.head, shape), idx: head.P.head.idx[l] }), color: bits, face: this.skin, own: { uHair: this.u.uBrow, uEye: this.u.uEye } });
+    out.push({ ...bones, part: 'BODY', geo: () => this.torso(K, head.eye[1]), color: K.color, normal: K.normal, orm: K.orm, face: K.face, moves: K.moves, own: { uSkin: this.u.uSkin, uBack: this.back, uBox: this.box } }, { ...bones, part: 'HEAD', geo: (l) => ({ ...at(head.P.head, shape), idx: head.P.head.idx[l] }), color: bits, face: this.skin, moves: head.P.head.moves, own: { uHair: this.u.uBrow, uEye: this.u.uEye } });
     if (hairG) { const q = press(at(hairG.P.hair), head, H); out.push({ ...bones, part: 'HEAD', geo: (l) => ({ ...q, idx: hairG.P.hair.idx[l] }), color: hairT, face: this.skin, own: { uHair: this.u.uHair, uEye: this.zero } }); }
-    if (beardG) out.push({ ...bones, part: 'HEAD', geo: (l) => ({ ...at(beardG.P.hair, shape), idx: beardG.P.hair.idx[l] }), color: beardT, face: this.skin, own: { uHair: this.u.uHair, uEye: this.zero } });
+    if (beardG) out.push({ ...bones, part: 'HEAD', geo: (l) => ({ ...at(beardG.P.hair, shape), idx: beardG.P.hair.idx[l] }), color: beardT, face: this.skin, moves: beardG.P.hair.moves, own: { uHair: this.u.uHair, uEye: this.zero } });
     if (H?.of) { const Q = this.f.kinds[H.of]; out.push({ ...bones, geo: () => this.borrow(Q, H, head), color: Q.color, normal: Q.normal, orm: Q.orm, face: Q.face }); } else if (H) out.push({ ...bones, cast: true, pal: PLAIN, geo: (i) => this.fit(hatG, head, i), color: hatT });
     this.parts = out; for (const p of this.pools) p.fill(); return true;
   }

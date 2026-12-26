@@ -44,6 +44,8 @@ export function phase(q, side, late = 0) { const [g, was] = G.body[side], T = G.
 export const toShip = (p) => p < .30 ? p / .30 * .42 : .42 + (p - .30) / .70 * .58;
 export const beats = () => { const o = [], r = G.run; for (const w of [r.waves[r.k], r.waves[Math.max(0, r.k + 1)]]) if (w) o.push(...w.notes); return o; };
 export function drumPhase() { const T = G.vis; let a = -9, b = 1e9; for (const n of beats()) if (n.type === 'drum') { if (n.t <= T) a = Math.max(a, n.t); else b = Math.min(b, n.t); } const since = T - a, till = b - T; return till < .16 ? lerp(.5, 1, smooth(1 - till / .16)) : Math.min(.5, since / .26 * .5); }
+// what all faces do just now: mouths open on the RO (and stay open while one is held), glad after a good stroke, sad after a bad one, singing when a place is done
+export function faces(dt, run) { const u = G.vis - G.lastRo, f = G.fans.now.value, base = G.mode === 'meet' ? .8 : G.mode === 'over' ? G.done ? .9 : -.55 : G.roar > 0 || run?.blaze > 0 ? .9 : .18; G.mood = (G.mood ?? 0) + (base - (G.mood ?? 0)) * (1 - Math.exp(-dt * 1.3)); f.set(run?.hold ? 1 : run?.rush && !run.rush.done ? .55 + .45 * Math.sin(G.t * 21) : u >= 0 && u < .7 ? smooth(u / .07) * smooth((.70 - u) / .34) : 0, clamp(G.mood, -1, 1), G.roar, 0); }
 // who drums, and in which clothes
 export const dressed = () => { const k = G.hero[G.career.d.lead] ? G.career.d.lead : 'lars'; return [k, CASTS.includes(k) ? DRESSED[k]?.[0] || 0 : SHIRTS[G.career.d.wear] || 0]; };
 // you, at the drum: sticks down on every boom, both arms up on the RO. The drum stands before the belly, not in it; and a step further away while one looks at who drums

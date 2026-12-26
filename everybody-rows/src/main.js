@@ -13,7 +13,7 @@ import { SERVER } from './server.js';
 import { UI } from './ui.js';
 import { plan } from './daily.js'; import { dayKey } from './goals.js';
 import { T } from './text.js';
-import { G, setup, calm, move, beats, clamp, smooth, lerp, confetti, drums, model, dressed } from './stage.js';
+import { G, setup, calm, move, beats, clamp, smooth, lerp, confetti, drums, model, dressed, faces } from './stage.js';
 import { keep, drop } from './aside.js';
 import NEEDS from './needs.json';
 import { perks, MINE } from './goods.js';
@@ -75,7 +75,7 @@ let begin = null, met = 0, asked = 0; function start(c = from, close = false, { 
 const lastOf = () => run?.day ? run.day.to : LAST_CHAPTER;   // beyond it nothing needs to be fetched
 const next = () => { const c = run.wave.ch; forget([c, c + 1]); if (c < lastOf()) setTimeout(() => { if (mode === 'run' && run.wave.ch === c) load(c + 1).catch(() => {}); }, TEST ? 0 : 2500); };
 // stopped: ended by hand in the pause. Everything rowed so far counts
-function over(stopped = false, done = false) { const me = run; setMode('over'); G.overT = 0; const r = career.finish(run); sound.silence(.5); if (stopped) sound.wake(); else if (done) { sound.good(); sound.cheer(2.6, .34); confetti(90); } else sound.miss(); setTimeout(() => { if (mode !== 'over' || run !== me) return; ui.over(run, r, { stopped, done, canRevive: !stopped && !run.day && run.revived === 0 && career.d.coins >= 100 }); if (r.record) { sound.good(); confetti(80); } }, TEST ? 30 : stopped ? 0 : 1100); }
+function over(stopped = false, done = false) { const me = run; setMode('over'); G.done = done; G.overT = 0; const r = career.finish(run); sound.silence(.5); if (stopped) sound.wake(); else if (done) { sound.good(); sound.cheer(2.6, .34); confetti(90); } else sound.miss(); setTimeout(() => { if (mode !== 'over' || run !== me) return; ui.over(run, r, { stopped, done, canRevive: !stopped && !run.day && run.revived === 0 && career.d.coins >= 100 }); if (r.record) { sound.good(); confetti(80); } }, TEST ? 30 : stopped ? 0 : 1100); }
 function quit() { ui.off(); if (mode !== 'pause') return; if (run.stat.strokes) return over(true); if (run.day) { const q = career.day(); if (q.k === run.day.key && q.n > 0) { q.n--; career.save(); } } toMenu(); }   // nothing rowed yet: that was no go
 function revive() { if (!run || career.d.coins < 100) return; career.d.coins -= 100; career.save(); run.revive(); setMode('pause'); fingers.clear(); ui.play(run); sound.rest(true); resume(true); }
 // lay the music under the game from this moment on; also used when a phone's sound wakes up late
@@ -122,10 +122,10 @@ function drain() {
     case 'chapter': if (loud && run.k > 0) arrive(e.w.ch); break;
     case 'closed': if (loud) { { const w = run.wave; ui.horns(e.c, e.stars, run.show ? Math.max(2, (w.big + 2.9 + w.tail - run.beat) * w.beat) : 2.4); } sound.good(); if (run.show) { sound.cheer(3.4, .30); setTimeout(() => { if (mode === 'run' && run.show) sound.cheer(2.6, .24); }, 2300); } } break;
     case 'drum': if (loud) { buzz(8); ui.hit(e.n); } G.rings.push({ t: G.t, a: e.perfect ? .9 : .5 }); break;
-    case 'wrong': if (loud) { sound.off(); buzz(35); ui.wrong(e); G.shake = Math.max(G.shake, .18); } break;
-    case 'blaze': G.flash = Math.max(G.flash, .7); G.rings.push({ t: G.t, a: 1.4, big: 1 }); if (loud) { sound.good(); sound.cheer(1.7, .34); buzz(90); confetti(70); ui.blaze(true, run.burn, run.hot); } break;
+    case 'wrong': G.mood = Math.min(G.mood || 0, -.6); if (loud) { sound.off(); buzz(35); ui.wrong(e); G.shake = Math.max(G.shake, .18); } break;
+    case 'blaze': G.mood = 1; G.flash = Math.max(G.flash, .7); G.rings.push({ t: G.t, a: 1.4, big: 1 }); if (loud) { sound.good(); sound.cheer(1.7, .34); buzz(90); confetti(70); ui.blaze(true, run.burn, run.hot); } break;
     case 'ashes': if (loud) ui.blaze(false); break;
-    case 'pull': case 'big': if (loud) { buzz(e.type === 'big' ? 70 : e.perfect ? 22 : 12); ui.hit(e.n); } if (e.n.shown) pulled(e); else e.n.fx = e; break;   // the water waits for the beat
+    case 'pull': case 'big': G.mood = Math.max(G.mood || 0, e.perfect ? .95 : .5); if (loud) { buzz(e.type === 'big' ? 70 : e.perfect ? 22 : 12); ui.hit(e.n); } if (e.n.shown) pulled(e); else e.n.fx = e; break;   // the water waits for the beat
     case 'held': world.pulled({ ...e, perfect: false }, null); if (loud) ui.stroke('held', e.points); break;
     case 'tap': G.kick = Math.max(G.kick, .45); move(null, e.i % 2 ? .30 : .85, .10); if (e.i % 2) world.pulled({ ...e, perfect: false }, null); if (e.ten) { G.kick = 1; G.rings.push({ t: G.t, a: 1.1 }); } if (loud) { buzz(e.ten ? 40 : 14); sound.stroke(e.i); if (e.ten) sound.good(); ui.tap(e); } break;
     case 'rushed': if (loud) { const best = e.good && e.count > (career.d.rush || 0); if (best) { career.d.rush = e.count; career.save(); sound.cheer(1.2, .26); confetti(40); } ui.rushed(e, best); } break;
@@ -133,7 +133,7 @@ function drain() {
     case 'trap': if (loud) { sound.miss(); buzz(60); ui.trap(e); G.shake = Math.max(G.shake, .3); } break;
     case 'shield': e.n.shown = true; if (loud) { sound.hit('metal', .8); buzz(25); ui.shield(e); } break;
     case 'early': if (loud) { sound.choke(e.n); ui.stroke('early', 0); } break;
-    case 'miss': { const side = e.n.type === 'L' || e.n.type === 'R' ? e.n.type : null; move(side, e.n.shown ? .56 : .30, .42, true); e.n.shown = true; if (e.n.type === 'big') G.bigT = -9; world.miss?.(e); if (loud) { sound.choke(e.n); sound.miss(); buzz(35); ui.miss(e); G.shake = Math.max(G.shake, .3); } break; }
+    case 'miss': { G.mood = -.95; const side = e.n.type === 'L' || e.n.type === 'R' ? e.n.type : null; move(side, e.n.shown ? .56 : .30, .42, true); e.n.shown = true; if (e.n.type === 'big') G.bigT = -9; world.miss?.(e); if (loud) { sound.choke(e.n); sound.miss(); buzz(35); ui.miss(e); G.shake = Math.max(G.shake, .3); } break; }
     case 'over': if (loud) over(); break;
   }
 }
@@ -153,7 +153,7 @@ function picture(dt) {
   G.dark += ((G.hush ? .85 : 0) - G.dark) * (1 - Math.exp(-dt * (G.hush ? 3.4 : 14))); G.flash *= Math.exp(-dt * 3.2); G.kick *= Math.exp(-dt * 6.5); G.shake *= Math.exp(-dt * 5); G.sway *= Math.exp(-dt * 2.6); G.roar = G.since > .5 && G.since < 2.6 && mode !== 'over' ? smooth((G.since - .5) / .3) * smooth((2.6 - G.since) / .4) : 0; LIGHT.uExpo.value = (1 - (world.dim ?? .62) * G.dark + G.flash * .6) * (world.expo ?? 1);
   if (mode === 'run' && w.last && w.ch < lastOf() && B > w.big + 2.7 + w.tail && !run.leaving) { run.leaving = true; ui.cut(true, w.ch + 1); } else if (B < w.big) run.leaving = false;
   if (mode !== 'over') sound.air(world.air || null); if (mode === 'run' && run.hush && !w.swelled) { w.swelled = true; sound.swell(w.t0 + w.big * w.beat); }
-  world.draw(dt); G.decals.end(); const cut = jump || reveal > 0; camera(dt, w, B); const view = sight.from(cam, look); for (const p of G.pools) p.end(view); G.fans.time.value = G.t; G.fans.wind.value = world.wind ?? .10 + clamp(run.v / 30) * .25; G.sparks.update(dt, run.v * dt * (world.pace ?? 1)); renderer.info.reset(); if (cut || (even = !even)) world.mirror?.(G.rs); if (mode === 'meet') { const f = LIGHT.uFill.value, r = f.r, g = f.g, b = f.b, k = Math.max(0, .95 - (r + g + b) / 3); f.setRGB(r + k, g + k * .95, b + k * .9); renderer.render(scene, cam); f.setRGB(r, g, b); return; } renderer.render(scene, cam);
+  world.draw(dt); G.decals.end(); const cut = jump || reveal > 0; camera(dt, w, B); const view = sight.from(cam, look); for (const p of G.pools) p.end(view); G.fans.time.value = G.t; faces(dt, run); G.fans.wind.value = world.wind ?? .10 + clamp(run.v / 30) * .25; G.sparks.update(dt, run.v * dt * (world.pace ?? 1)); renderer.info.reset(); if (cut || (even = !even)) world.mirror?.(G.rs); if (mode === 'meet') { const f = LIGHT.uFill.value, r = f.r, g = f.g, b = f.b, k = Math.max(0, .95 - (r + g + b) / 3); f.setRGB(r + k, g + k * .95, b + k * .9); renderer.render(scene, cam); f.setRGB(r, g, b); return; } renderer.render(scene, cam);
 }
 function camera(dt, w, B) {
   F.intro = mode === 'run' && w.pre && run.k >= 0 ? clamp((B + .0) / (w.pre + 1)) : mode === 'run' && run.k < 0 ? 0 : 1; const { fov, quick, roll: r = 0, shot = '' } = world.view(F); if (shot !== angle) { angle = shot; jump = true; } const k = jump ? 1 : 1 - Math.exp(-dt * quick); eye.lerp(F.eye, k); look.lerp(F.look, k); roll = lerp(roll, r, jump ? 1 : 1 - Math.exp(-dt * 6)); jump = false; const jit = G.shake * .14; cam.position.set(eye.x + G.sway * .10 + (Math.random() - .5) * jit, eye.y + (Math.random() - .5) * jit, eye.z - G.kick * .22); cam.fov = fov + G.kick * 1.6; cam.up.set(G.sway * .012 + Math.sin(roll), Math.cos(roll), 0).normalize(); cam.lookAt(look);
