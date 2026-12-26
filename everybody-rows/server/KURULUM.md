@@ -1,32 +1,17 @@
 # Sunucuyu kurmak
 
-Bir kez yapılır. Bilgisayar gerekir (Windows), telefon yetmez.
+Bir kez yapılır, bir şey indirmek gerekmez. Bilgisayarda bir tarayıcı en rahatı.
 
-## 1. Firebase projesi aç
+1. <https://shell.cloud.google.com> adresini aç, eski oyunda kullandığın Google hesabıyla gir. Altta siyah bir pencere açılır.
+2. Şu satırı oraya yapıştır, Enter'a bas:
 
-1. <https://console.firebase.google.com> adresine gir, **Proje oluştur** de. Ad: `everybody-rows`. Google Analytics'i kapat.
-2. Sol altta plan yazan yere bas, **Blaze** planını seç, eski projende kullandığın ödeme hesabını bağla.
-   Ücretsiz sınırların içinde para alınmaz. Aynı ekranda **bütçe uyarısı** kur: 1 dolar yeter, aşılırsa e-posta gelir.
+   ```
+   bash <(curl -fsSL https://raw.githubusercontent.com/hakoc5415/hakoc5415/claude/readme-documentation-review-nuq4gx/everybody-rows/server/kur.sh)
+   ```
 
-## 2. İki özelliği aç
+3. **Yetkilendir (Authorize)** penceresi çıkarsa izin ver.
+4. Ödeme hesabını bağlamak için sorar: `e` yazıp Enter'a bas. Ücretsiz sınırların içinde para alınmaz; harcama başlarsa e-posta gelir.
+5. Birkaç dakika sonra yeşil **BİTTİ** yazar ve altında **Proje** ile **Anahtar** satırları çıkar. İkisini Claude'a gönder; gizli değiller.
 
-1. **Build → Authentication → Başla → E-posta/Şifre**: ilk düğmeyi aç, kaydet.
-   Oyuncudan e-posta istenmez. Oyun, oyuncu adından bir adres üretir; oraya hiç e-posta gitmez.
-2. **Build → Firestore Database → Veritabanı oluştur**: sürüm **Standard**, konum `eur3 (Europe)`, **üretim modu**.
-
-Menü adları biraz farklı görünebilir. Takılırsan ekran görüntüsü at.
-
-## 3. Sunucuyu yükle
-
-1. `sunucu.zip` dosyasını bir klasöre çıkar.
-2. `kur.cmd` dosyasına çift tıkla. Proje kimliğini sorar: Firebase'de **Proje ayarları → Proje kimliği**.
-3. "TAMAM" yazınca bitti.
-
-## 4. Bana iki şey gönder
-
-**Proje ayarları → Genel** sayfasından:
-
-- **Proje kimliği**
-- **Web API anahtarı** (`AIza` ile başlar). Bu gizli değildir, her uygulamanın içinde açıkça durur.
-
-Şifreni ya da kart bilgini gönderme.
+Yarıda kalırsa aynı satırı yeniden yapıştır, kaldığı yerden sürer. Yeni bir proje açar, eski oyunun projesine dokunmaz.
+Kırmızı **OLMADI** yazarsa ekranın görüntüsünü gönder.
