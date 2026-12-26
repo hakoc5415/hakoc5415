@@ -58,6 +58,7 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
     node test/balance.mjs            # how far four kinds of player get
     node test/live.cjs 240 320 '&fast&chapter=3'   # real clock, real touches: is on the beat judged on the beat? (needs Playwright)
     node test/learn.cjs 6            # somebody who has never seen the game, with real touches, in one place
+    node --test test/figures.test.mjs   # everybody has two whole hands
     node test/over.cjs               # the last screen: everything can be read, on short, narrow and wide phones
     node test/flow.cjs               # around a journey: stopping, leaving, coming back, a net that breaks
     node test/maker.cjs              # making a drummer: after the account, as a guest, paying, leaving, every size of phone

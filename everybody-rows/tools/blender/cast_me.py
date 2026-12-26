@@ -29,7 +29,7 @@ def shape(p, spec):
     s = np.zeros(len(P), bool); s[:13380] = True; s &= (y > e[1] + .05) | (y > e[1] - .02) & (z < c[2] - .02); a, b = p.raw0[s], V[s]; k = np.sqrt(((a - a.mean(0)) ** 2).sum() / ((b - b.mean(0)) ** 2).sum()); V = (V - b.mean(0)) * k + a.mean(0)
     front = smooth((z - (c[2] - .004 - .055 * np.clip((e[1] - .02 - y) / .05, 0, 1))) / .045); w = front * smooth((e[1] + .088 - y) / .036) * smooth((y - (chin[1] - .052)) / .040); p.b.raw = p.raw0 + (V - p.raw0) * w[:, None]; p.b.V = (p.b.raw - p.b.off) * p.b.k
 def crop(p, skin): p.parts = []; p.skin(f'skin_{skin}.jpg', (0, 0, HEADPX, HEADPX), None, tris=(6400, 0)); return p.parts[-1]
-def neck(p, skin): n = p.b.J[ix['neck']]; p.parts = []; region(p, lambda c: (np.abs(c[:, 0]) < .098) & (c[:, 1] > n[1] - .092) & (c[:, 1] < n[1] + .075), (0, HEADPX, FACE_W, FACE_H - HEADPX), f'skin_{skin}.jpg', SK, 99999); return p.parts[-1]   # whole: thinned out it comes through the collar
+def neck(p, skin): n = p.b.J[ix['neck']]; p.parts = []; w = .135 if 'female' in skin else .098; region(p, lambda c: (np.abs(c[:, 0]) < w) & (c[:, 1] > n[1] - .092 - (w - .098)) & (c[:, 1] < n[1] + .075), (0, HEADPX, FACE_W, FACE_H - HEADPX), f'skin_{skin}.jpg', SK, 99999, grow=(lambda P: -.006 * np.clip((np.abs(P[:, 0]) - .060) / .022, 0, 1)) if w > .1 else 0.); return p.parts[-1]   # whole: thinned out it comes through the collar
 def corners(q, size):
     """a part as corners with one place in the picture each"""
     P, F, U = q['P'], q['F'], q['U'].clip(0, 1); x, y, w, h = q['cell']; U = (U * [w - 3, h - 3] + [x + 1.5, y + 1.5]) / size; n = np.nan_to_num(q['nor'] if q.get('nor') is not None else weld(P, F)); n[np.linalg.norm(n, axis=1) < 1e-6] = (0, 1, 0)

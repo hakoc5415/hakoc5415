@@ -75,7 +75,7 @@ void main() {
   vec3 a = c.rgb; float z = floor(vZone + .5);
 #ifdef BODY
   // the clean back of the shirt, before it gets its colour
-  vec2 pb = vec2(1. - (vRest.x - uBox.x) / uBox.z, 1. - (vRest.y - uBox.y) / uBox.w); vec3 ink = vec3(0.); if (z == 1. && abs(pb.x - .5) < .66 && pb.y > 0. && pb.y < 1.) { ink = texture(uBack, clamp(pb, .002, .998)).rgb; a = mix(a, vec3(.492, .006, .0179) * ink.r * ink.r * 1.9, max(smoothstep(.014, .045, a.g), smoothstep(.33, .24, a.r)) * smoothstep(0., .02, pb.y) * smoothstep(1., .98, pb.y)); if (vRest.z > .03) ink = vec3(0.); }
+  vec2 pb = vec2(1. - (vRest.x - uBox.x) / uBox.z, 1. - (vRest.y - uBox.y) / uBox.w); vec3 ink = vec3(0.); if (z == 1. && abs(pb.x - .5) < .66 && pb.y > 0. && pb.y < 1.) { ink = texture(uBack, clamp(pb, .002, .998)).rgb; a = mix(a, vec3(.492, .006, .0179) * ink.r * ink.r * 1.9, max(smoothstep(.014, .045, a.g), smoothstep(.33, .24, a.r)) * smoothstep(0., .02, pb.y) * smoothstep(1., .98, pb.y) * step(vRest.z, .03) * step(abs(vRest.x), .21));   /* only where the old letters were: not the collar in front, not the cuffs */ if (vRest.z > .03) ink = vec3(0.); }
 #endif
   if (z == 1. && vLook.y > .5) { float j = floor(vLook.y + .5); vec3 g = vec3(dot(a, vec3(.4, .5, .1))) * vec3(2., 2., 2.05); a = j < 1.5 ? g : g * (j < 2.5 ? vec3(.05, .13, .52) : j < 3.5 ? vec3(1.05, .72, .06) : j < 4.5 ? vec3(.04, .34, .14) : j < 5.5 ? vec3(.10, .10, .12) : vec3(.95, .34, .05)); }   // the white shirt; and the rest of the city joining in its own colours
 #ifdef BODY
