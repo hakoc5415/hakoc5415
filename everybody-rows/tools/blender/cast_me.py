@@ -13,7 +13,7 @@ def shape(p, spec):
     if not spec: p.b.raw, p.b.V = p.raw0.copy(), p.V0.copy(); return
     p.b.raw = alive.other(p, p.H, spec); p.b.V = (p.b.raw - p.b.off) * p.b.k
 def crop(p, skin): p.parts = []; p.skin(f'skin_{skin}.jpg', (0, 0, HEADPX, HEADPX), None, tris=(6400, 0)); return p.parts[-1]
-def neck(p, skin): n = p.b.J[ix['neck']]; p.parts = []; w = .135 if 'female' in skin else .098; region(p, lambda c: (np.abs(c[:, 0]) < w) & (c[:, 1] > n[1] - .092 - (w - .098)) & (c[:, 1] < n[1] + .075), (0, HEADPX, FACE_W, FACE_H - HEADPX), f'skin_{skin}.jpg', SK, 99999, grow=(lambda P: -.006 * np.clip((np.abs(P[:, 0]) - .060) / .022, 0, 1)) if w > .1 else 0.); return p.parts[-1]   # whole: thinned out it comes through the collar
+def neck(p, skin): n = p.b.J[ix['neck']]; p.parts = []; w = .135 if 'female' in skin else .098; region(p, lambda c: (np.abs(c[:, 0]) < w) & (c[:, 1] > n[1] - .092 - (w - .098)) & (c[:, 1] < n[1] + .075) & alive.bare(p, p.H, c), (0, HEADPX, FACE_W, FACE_H - HEADPX), f'skin_{skin}.jpg', SK, 99999, grow=lambda P: (-.006 * np.clip((np.abs(P[:, 0]) - .060) / .022, 0, 1) if w > .1 else 0.) + alive.tuck(p.H, P)); return p.parts[-1]   # whole: thinned out it comes through the collar
 def corners(q, size):
     """a part as corners with one place in the picture each"""
     P, F, U = q['P'], q['F'], q['U'].clip(0, 1); x, y, w, h = q['cell']; U = (U * [w - 3, h - 3] + [x + 1.5, y + 1.5]) / size; n = np.nan_to_num(q['nor'] if q.get('nor') is not None else weld(P, F)); n[np.linalg.norm(n, axis=1) < 1e-6] = (0, 1, 0)
@@ -55,7 +55,7 @@ TONE = lin(np.array([246, 214, 192]) / 255)     # the lightest skin; the game mu
 def head(b):
     p = person(b); H = p.H; F6 = FACES[b]; parts = []; meta = dict(shapes=len(F6), eye=H['eye'].round(5).tolist(), c=H['c'].round(5).tolist(), top=round(float(H['top']), 5), w=round(float(H['w']), 5), front=round(float(H['front']), 5), back=round(float(H['back']), 5), chin=H['chin'].round(5).tolist(), lip=H['lip'].round(5).tolist())
     def make():
-        a = crop(p, F6[0][0]); a['zone'] = SK; a['size'] = (FACE_W, FACE_H); n = neck(p, F6[0][0]); n['size'] = (FACE_W, FACE_H); p.parts = []; p.eyes('eyes_brown.png', (0, 0, 160, 160), 900); e = p.parts[-1]; e['zone'] = EYE; p.parts = []; brows(p, (.6, .6, .6), (0, 160, 256, 160) if b == 'm' else (256, 160, 256, 160), (512, 160, 256, 160), b == 'm'); r, l = p.parts; l['zone'] = 9; r['zone'] = HAIR; p.parts = []; t = teeth(p, (960, 0, 64, 64), 9)
+        a = crop(p, F6[0][0]); a['zone'] = SK; a['size'] = (FACE_W, FACE_H); n = neck(p, F6[0][0]); alive.whole(p, p.H, [a, n]); n['size'] = (FACE_W, FACE_H); p.parts = []; p.eyes('eyes_brown.png', (0, 0, 160, 160), 900); e = p.parts[-1]; e['zone'] = EYE; p.parts = []; brows(p, (.6, .6, .6), (0, 160, 256, 160) if b == 'm' else (256, 160, 256, 160), (512, 160, 256, 160), b == 'm'); r, l = p.parts; l['zone'] = 9; r['zone'] = HAIR; p.parts = [a]; H_ = p.H; t = grin(p, H_, (768, 160, 192, 144), 9)
         for q in (e, r, l, t): q['size'] = (1024, 320)
         return [a, n, e, r, l, t]
     parts = make(); [q.update(shapes=[]) for q in parts]; meta['live'] = p.live
@@ -92,7 +92,7 @@ def bits():
     for b in 'mw':
         p = person(b); brows(p, (.6, .6, .6), (0, 160, 256, 160) if b == 'm' else (256, 160, 256, 160), (512, 160, 256, 160), b == 'm')
         for q in p.parts: x, y, w, h = q['cell']; a[y:y + h, x:x + w] = cv2.resize(q['pic'], (w, h), interpolation=cv2.INTER_AREA)
-    a[0:64, 960:1024] = cv2.resize(solid((.86, .82, .73), 32, .02), (64, 64)); save('bits', a, 90)
+    a[160:304, 768:960] = alive.mouthpic(192, 144); save('bits', a, 92)
 def hair(b, styles):
     p = person(b); H = p.H; around = surface(p)
     for f in styles:
@@ -116,7 +116,7 @@ def beards(names):
         if n == 'braid':
             full(length=.075, full=.9, under=.038, rise=.064, narrow=.72); y0 = c[1] - .098; G = [ball((0, y0 - .0135 * i, c[2] - .012 - .002 * i), .0125 - .0008 * i, 12, 8) for i in range(6)] + [ball((0, y0 - .087, c[2] - .024), .0085, 10, 8)]; P, F = join(G); q = P - [0, 0, c[2]]; W = np.zeros((len(P), nb)); W[:, ix['head']], W[:, ix['chest']] = .35, .65; ux = np.stack([np.arctan2(q[:, 0], q[:, 2] + .02) / 3 + .5, (P[:, 1] - P[:, 1].min()) / .03 % 1], -1)[F]; p.add(P, F, np.clip(ux, .02, .98), W, 4, len(F), C2, strands(tone, 192, 5, 2.), rough=.6, low=0, flutter=np.full(len(P), .3))
         for q in p.parts:
-            q['zone'] = HAIR; q['size'] = (512, 256); q['tris'] = min(q['tris'] or 2200, dict(tash=900, goatee=1700, short=3000).get(n, 3600)); d, i = near.query(q['P'], 8); w = 1 / (d * d + 1e-5); w /= w.sum(1, keepdims=True); q['shapes'] = [q['P'] + (d_[i] * w[..., None]).sum(1) for d_ in D]
+            q['P'] = alive.shaved(p, H, q['P']) if n != 'x' else q['P']; q['zone'] = HAIR; q['size'] = (512, 256); q['tris'] = min(q['tris'] or 2200, dict(tash=900, goatee=1700, short=3000).get(n, 3600)); d, i = near.query(q['P'], 8); w = 1 / (d * d + 1e-5); w /= w.sum(1, keepdims=True); q['shapes'] = [q['P'] + (d_[i] * w[..., None]).sum(1) for d_ in D]
         pack_('beard_' + n, dict(hair=p.parts), dict(live=p.live), around=around)
     a = np.ones((256, 512, 4), np.float32); g = strands(tone, 384, 5, 3., .50); k = np.linspace(0, 1, 384)[:, None, None]; g[..., :3] = np.clip(g[..., :3] * (1.04 - .16 * np.exp(-((k - .55) / .12) ** 2)), 0, 1); a[:, :256] = cv2.resize(g, (256, 256)); a[:, 256:] = cv2.resize(strands(tone, 192, 5, 2.), (256, 256)); m = np.median(lin(a[..., :3])); a[..., :3] = np.clip(lin(a[..., :3]) * .30 / m, 0, 1) ** (1 / 2.2); save('beard', a, 84)
 def blob(c, r, R, n=9, m=6): P, F = ball((0, 0, 0), 1., n, m); return P * r @ np.asarray(R) + c, F
