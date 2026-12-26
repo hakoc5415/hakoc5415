@@ -3,7 +3,7 @@
 #   bash <(curl -fsSL https://raw.githubusercontent.com/hakoc5415/hakoc5415/claude/readme-documentation-review-nuq4gx/everybody-rows/server/kur.sh)
 # It makes a project of its own and never touches another one. Run it again after an interruption: it goes on where it was.
 FROM=${FROM:-https://raw.githubusercontent.com/hakoc5415/hakoc5415/claude/readme-documentation-review-nuq4gx/everybody-rows/server}
-NOTE=$HOME/.everybody-rows; DIR=${DIR:-$HOME/everybody-rows-server}; LOG=$DIR/kur.log; mkdir -p "$DIR/functions/rules"; : > "$LOG"
+NOTE=$HOME/.everybody-rows; DIR=${DIR:-$HOME/everybody-rows-server}; LOG=$DIR/kur.log; mkdir -p "$DIR/functions/rules" "$DIR/site"; : > "$LOG"
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 stop() { printf '\n\033[1;31mOLMADI:\033[0m %s\n' "$*"; echo "Bu ekranın görüntüsünü Claude'a gönder. Son satırlar:"; grep -v 'npm notice\|^$' "$LOG" | tail -n 14; exit 1; }
 yes() { local a; read -r -p "$1 (e/h): " a; [[ $a == [eEyY]* ]]; }
@@ -13,7 +13,7 @@ say "0/7 Hazırlık"
 command -v gcloud > /dev/null || stop "Burası Google Cloud Shell değil. https://shell.cloud.google.com adresini aç."
 WHO=$(gcloud config get-value account 2> /dev/null); [ -n "$WHO" ] && [ "$WHO" != "(unset)" ] || stop "Google hesabın görünmüyor. Çıkan pencerede Yetkilendir (Authorize) düğmesine bas ve satırı yeniden yapıştır."
 echo "Hesap: $WHO"
-for f in firebase.json firestore.rules functions/index.js functions/package.json functions/package-lock.json functions/rules/1.mjs; do curl -fsSL "$FROM/$f" -o "$DIR/$f" 2>> "$LOG" || stop "$f indirilemedi."; done
+for f in firebase.json firestore.rules functions/index.js functions/package.json functions/package-lock.json functions/rules/1.mjs site/{index,privacy,delete}.html site/{site.css,delete.js,ro.webp,icon.png,a.woff2,b.woff2}; do curl -fsSL "$FROM/$f" -o "$DIR/$f" 2>> "$LOG" || stop "$f indirilemedi."; done
 cd "$DIR" || stop "klasör açılmadı"
 [ -x "$HOME/.er-tools/node_modules/.bin/firebase" ] || quiet npm install --prefix "$HOME/.er-tools" --no-audit --no-fund firebase-tools@latest || stop "Firebase aracı kurulamadı."
 fb() { "$HOME/.er-tools/node_modules/.bin/firebase" "$@" --non-interactive; }
@@ -48,7 +48,8 @@ say "5/7 Sunucu (birkaç dakika sürer)"
 quiet npm install --prefix functions --no-audit --no-fund || stop "Parçalar indirilemedi."
 ok=; for t in 1 2 3; do quiet fb deploy --only functions --force --project "$ID" && ok=1 && break; echo "Google hazırlanıyor, yeniden deniyorum..."; sleep "${WAIT:-60}"; done; [ -n "$ok" ] || stop "Sunucu yüklenemedi."; echo "Tamam."
 
-say "6/7 Anahtar"
+say "6/7 Gizlilik ve hesap silme sayfaları"
+quiet fb deploy --only hosting --project "$ID" || { quiet fb hosting:sites:create "$ID" --project "$ID"; quiet fb deploy --only hosting --project "$ID"; } || stop "Sayfalar yüklenemedi."; echo "https://$ID.web.app/privacy.html"; echo "https://$ID.web.app/delete.html"
 KEY=$(fb apps:sdkconfig WEB --project "$ID" 2>> "$LOG" | grep -o 'AIza[0-9A-Za-z_-]\{20,\}' | head -n 1); [ -n "$KEY" ] || stop "Anahtar okunamadı."
 
 say "7/7 Deneme: bir oyuncu gelir, tabloya bakar, gider"

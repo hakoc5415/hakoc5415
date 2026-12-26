@@ -37,10 +37,10 @@ export class Card {
     this.m = menu; this.inside = !!globalThis.claude?.use; if (this.inside) globalThis.claude.use('downloads').then((d) => { this.saver = d; this.buttons(); }, () => 0);   // on the preview page the phone's menu is closed to us, and files go through the page's own hands
     $('sharebtn').addEventListener('click', () => this.open()); $('cmain').addEventListener('click', () => this.can ? this.share() : this.save()); $('csave').addEventListener('click', () => this.save()); $('ccopy').addEventListener('click', () => this.copy());
   }
-  get can() { if (this.inside || this.barred || !this.file) return false; try { return !!navigator.canShare?.({ files: [this.file] }); } catch { return false; } }
-  get saves() { return !this.inside || !!this.saver; }
+  get can() { if (this.inside || this.barred || !this.file) return false; if (globalThis.NATIVE) return true; try { return !!navigator.canShare?.({ files: [this.file] }); } catch { return false; } }
+  get saves() { return !globalThis.NATIVE && (!this.inside || !!this.saver); }   // in the app the phone's own menu can save, too
   get sheet() { const u = navigator.userAgent; return this.inside && /iP(hone|ad|od)/.test(u) && !/Safari\//.test(u); }   // in the Claude app on an iPhone saving opens the phone's own menu: it is sharing
-  buttons() { const b = !this.file, s = this.can, k = this.saves; $('cmain').disabled = b; $('cmain').textContent = b ? T.busy : s || this.sheet ? T.sharet : T.savet; $('cmain').hidden = !b && !s && !k; $('csave').hidden = b || !s || !k; $('ccopy').hidden = b || !globalThis.ClipboardItem || !navigator.clipboard?.write || !!this.nocopy; $('chold').hidden = b || s || this.sheet; }
+  buttons() { const b = !this.file, s = this.can, k = this.saves; $('cmain').disabled = b; $('cmain').textContent = b ? T.busy : s || this.sheet ? T.sharet : T.savet; $('cmain').hidden = !b && !s && !k; $('csave').hidden = b || !s || !k; $('ccopy').hidden = b || !!globalThis.NATIVE || !globalThis.ClipboardItem || !navigator.clipboard?.write || !!this.nocopy; $('chold').hidden = b || s || this.sheet; }
   /** What the last journey was; the picture is only made when somebody asks for it. */
   set(d) { this.d = d; this.file = null; }
   async open() {
@@ -48,7 +48,7 @@ export class Card {
     try { this.canvas = await draw({ ...d, name: me?.name, land: me?.land }); if (d !== this.d) return; const b = await pack(this.canvas, 'image/jpeg', .92); this.name = (me?.name || '') + me?.land; this.file = new File([b], `ro-${d.score}.jpg`, { type: 'image/jpeg' }); if (this.url) URL.revokeObjectURL(this.url); this.url = URL.createObjectURL(b); $('cpic').src = this.url; again($('cpic'), 'in'); } catch (e) { console.warn('card', e); this.m.close(); this.m.say(T.cardno); return; } this.buttons();
   }
   get text() { return fill(T.sharesay, { n: num(this.d.score), place: this.d.day ? `${T.dailyt}, ${dayName(this.d.day)}` : W[CHAPTERS[this.d.ch].id][0] }) + (HOME ? ' ' + HOME : ''); }
-  async share() { try { await navigator.share({ files: [this.file], text: this.text }); } catch (e) { if (e.name === 'AbortError') return; console.warn('share', e.message); this.barred = true; this.buttons(); this.m.say(T.shareno); } }   // changed their mind, or this phone will not
+  async share() { try { if (globalThis.NATIVE) await NATIVE.share(this.file, this.text); else await navigator.share({ files: [this.file], text: this.text }); } catch (e) { if (e.name === 'AbortError') return; console.warn('share', e.message); this.barred = true; this.buttons(); this.m.say(T.shareno); } }   // changed their mind, or this phone will not
   async save() {
     if (!this.inside) { const a = document.createElement('a'); a.href = this.url; a.download = this.file.name; document.body.append(a); a.click(); a.remove(); return this.m.say(T.savedt); }
     try { await this.saver.save({ filename: this.file.name, data: this.file }); if (!this.sheet) this.m.say(T.savedt); } catch (e) { if (e.code === 'declined' || e.code === 'rate_limited') return; console.warn('save', e.code, e.message); this.saver = null; this.buttons(); $('chold').hidden = false; this.m.say(T.holdt); }
