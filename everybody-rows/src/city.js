@@ -1,6 +1,6 @@
 // Manhattan: buildings with their evening light already computed, LED screens, sky, and a wet road that mirrors all of it.
 import * as THREE from 'three';
-import { LIGHT, ENV_GLSL, bin, loadTexture } from './light.js';
+import { LIGHT, ENV_GLSL, bin, loadTexture, breathe } from './light.js';
 export const BLOCK = 112, GAP = 15, FIRST = 42;                 // metres per street block, width of a junction, first street number
 export const TYPES = ['walkup', 'prewar', 'castiron', 'glass', 'brown'];
 export const streetAt = (s) => FIRST + Math.max(0, Math.floor(s / BLOCK));
@@ -72,11 +72,11 @@ void main() { vec3 d = normalize(vD); float y = max(abs(d.y), 0.); vec3 c = mix(
 export class City {
   static async load(base, renderer) {
     const c = new City(); c.renderer = renderer; c.group = new THREE.Group(); c.b = {}; c.time = { value: 0 }; c.beat = { value: 0 }; c.power = { value: 1 }; c.shout = { value: 0 }; c.hull = { value: 2.3 };
-    const [asph, pave, scr] = await Promise.all([loadTexture(base + 'asphalt.webp', false, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8, premultiplyAlpha: false }), loadTexture(base + 'paving.webp', false, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8, premultiplyAlpha: false }), loadTexture(base + 'screens.webp', false),
+    const [asph, pave, scr] = await Promise.all([loadTexture(base + 'asphalt.webp', false, { plain: true, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8, premultiplyAlpha: false }), loadTexture(base + 'paving.webp', false, { plain: true, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8, premultiplyAlpha: false }), loadTexture(base + 'screens.webp', false, { plain: true }),
       ...TYPES.map(async (k) => { const [m, map] = await Promise.all([bin(base + 'city_' + k + '.bin'), loadTexture(base + 'city_' + k + '.webp', false, { premultiplyAlpha: false, anisotropy: 8 })]); const n = new DataView(m).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(m, 4, n))); let o = 4 + n; const take = (T, q) => { const a = new T(m.slice(o, o + q * T.BYTES_PER_ELEMENT)); o += q * T.BYTES_PER_ELEMENT; return a; };
         const g = new THREE.InstancedBufferGeometry(); g.setAttribute('pos', new THREE.BufferAttribute(take(Float32Array, h.verts * 3), 3)); g.setAttribute('nor', new THREE.BufferAttribute(take(Int8Array, h.verts * 4), 4, true)); g.setAttribute('uv0', new THREE.BufferAttribute(take(Uint16Array, h.verts * 2), 2, true)); g.setIndex(new THREE.BufferAttribute(take(Uint16Array, h.idx), 1));
         const at = new THREE.InstancedBufferAttribute(new Float32Array(20 * 4), 4); at.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iB', at); const mesh = new THREE.Mesh(g, raw(bVert, bFrag, { uMap: { value: map } }, { side: THREE.DoubleSide })); mesh.frustumCulled = false; c.group.add(mesh); c.b[k] = { W: h.W, H: h.H, g, at, n: 0 }; })]);
-    // screens
+    await breathe();   // screens
     const sg = new THREE.InstancedBufferGeometry(), box = new THREE.BoxGeometry(1, 1, 1); sg.setAttribute('position', box.attributes.position); sg.setIndex(box.index); c.sAt = {}; for (const [k, n] of [['iPos', 4], ['iRect', 4], ['iSize', 3]]) { c.sAt[k] = new THREE.InstancedBufferAttribute(new Float32Array(90 * n), n); c.sAt[k].setUsage(THREE.DynamicDrawUsage); sg.setAttribute(k, c.sAt[k]); }
     c.sg = sg; c.screens = new THREE.Mesh(sg, raw(sVert, sFrag, { uMap: { value: scr }, uTime: c.time, uBeat: c.beat, uPower: c.power, uShout: c.shout })); c.screens.frustumCulled = false; c.group.add(c.screens);
     c.sky = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 4), raw(kVert, kFrag, { uTime: c.time }, { side: THREE.BackSide, depthWrite: false, depthTest: true })); c.sky.frustumCulled = false; c.sky.renderOrder = 9; c.group.add(c.sky);

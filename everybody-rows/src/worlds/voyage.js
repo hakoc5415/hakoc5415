@@ -1,6 +1,6 @@
 // Chapter 1. Three longships leave a harbour in a Norwegian fjord and row across the Atlantic to New York.
 import * as THREE from 'three';
-import { LIGHT } from '../light.js';
+import { LIGHT, breathe } from '../light.js';
 import { Sea, SEAS } from './sea.js';
 import { Sets } from '../set.js';
 import { Matte } from '../matte.js';
@@ -18,7 +18,7 @@ export class Voyage {
     const c = new Voyage(), B = G.base; c.id = 'voyage'; [c.sea, c.ships, c.town, c.fjord, c.whale] = await Promise.all([Sea.load(B, G.renderer, ['fjord', 'ocean']), Ships.load(B), Sets.load(B, { village: 'sea/village' }), Matte.load(B, 'sea/fjord'), Carving.load(B, 'sea/whale', 2, { dyn: true, gloss: .5, wet: 60 })]);
     // the rest of the ocean arrives while you row out of the fjord
     c.later = Promise.all([c.sea.sky('storm'), c.sea.sky('ice'), c.sea.sky('coast'), Promise.all(['spire', 'table', 'arch', 'bit', 'bit2'].map((k) => Carving.load(B, 'sea/ice_' + k, 8, { wet: 1.2, gloss: .35 }).then((q) => [k, q]))).then((l) => { c.ice = Object.fromEntries(l); for (const [, q] of l) q.u.uTone.value.setRGB(.60, .64, .70); }), Carving.load(B, 'sea/liberty', 1, { gloss: .1 }).then((q) => { c.lady = q; }), Matte.load(B, 'sea/nyc').then((m) => { c.nyc = m; m.u.uAir.value = .20; m.u.uShift.value.x = 215; })]).then(() => { c.whole = true; if (c.on) c.rest(); });
-    c.gulls = gulls(26); c.flags = new Flags(40); c.rain = rain(1500); c.waterfall = falls(c.fjord.h.falls || [], c.sea.u.uFoam.value, c.fjord.u.uS, c.sea.u.uTime); return c;
+    c.gulls = gulls(26); await breathe(); c.flags = new Flags(40); c.rain = rain(1500); c.waterfall = falls(c.fjord.h.falls || [], c.sea.u.uFoam.value, c.fjord.u.uS, c.sea.u.uTime); return c;
   }
   enter() { this.on = true; const s = G.scene; s.add(this.sea.group, this.rain, this.fjord.mesh, this.waterfall); this.sea.vcam.layers.enable(2); this.ships.enter(); this.houses = add(this.town.pool('village', 1), 0); for (const p of [this.gulls, this.flags, this.whale]) add(p, p === this.whale ? 0 : 1); G.mirror = true; if (this.whole) this.rest(); this.go('fjord'); this.S = 0; this.S0 = G.S; this.bolt = 0; this.breach = -99; }
   rest() { if (this.full) return; this.full = true; for (const k in this.ice) add(this.ice[k], 0); add(this.lady, 0); G.scene.add(this.nyc.mesh); this.scene(this.here); }

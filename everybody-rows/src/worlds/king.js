@@ -1,6 +1,6 @@
 // Chapter 3. Oslo, the middle of the night. Everybody sits down in front of the palace; every RO wakes another window, and at last the King.
 import * as THREE from 'three';
-import { LIGHT } from '../light.js';
+import { LIGHT, breathe } from '../light.js';
 import { Sets } from '../set.js';
 import { Sky } from './sea.js';
 import { Flags, FLAG } from '../flags.js';
@@ -14,7 +14,7 @@ function moon() { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new TH
   void main() { float r = length(vU), R = .118; vec2 q = vU / R; float d = smoothstep(R, R - .006, r), shade = smoothstep(1.12, .25, length(q - vec2(.42, -.24))), sea = smoothstep(.42, .62, n(q * 2.1 + 3.) * .65 + n(q * 5.3) * .35); vec3 c = vec3(.96, .95, .88) * (.30 + .75 * shade) * (1. - .32 * sea) * d; float g = exp(-r * 9.) * .30 + exp(-r * 3.4) * .085; c += vec3(.55, .68, 1.) * g * smoothstep(1., .55, r) * (1. - d); o = vec4(c * uK, 0.); }` })); m.frustumCulled = false; m.renderOrder = -1; m.layers.set(1); return m; }
 export class King {
   static async load() {
-    const c = new King(), B = G.base; c.id = 'king'; [c.sets, c.sky, c.kind] = await Promise.all([Sets.load(B, { palace: 'king/palace' }), Sky.load(B, 'oslo'), G.crowd.then((f) => f.cast(B, 'king'))]); c.flags = new Flags(6); c.glow = glows(24); c.moon = moon();
+    const c = new King(), B = G.base; c.id = 'king'; [c.sets, c.sky, c.kind] = await Promise.all([Sets.load(B, { palace: 'king/palace' }), Sky.load(B, 'oslo'), G.crowd.then((f) => f.cast(B, 'king'))]); await breathe(); c.flags = new Flags(6); c.glow = glows(24); c.moon = moon();
     // the windows wake from the outer ends towards the middle, ground floor first; the balcony door is the last of all
     const at = (i) => { const w = i - 2, b = Math.floor(w / 3), f = w % 3, x = b < 6 ? b - 9 : b < 12 ? b - 2 : b - 15; return [x, f]; }; c.order = Array.from({ length: 57 }, (_, i) => i + 2).filter((g) => g !== DOOR).sort((p, q) => { const [a, f] = at(p), [b, h] = at(q); return (9 - Math.abs(a)) + f * 1.4 + rnd(p) * 3.5 - ((9 - Math.abs(b)) + h * 1.4 + rnd(q) * 3.5); }); { const up = c.order.filter((g) => { const [x, f] = at(g); return f > 0 && Math.abs(x) > 1 && Math.abs(x) < 5; }).sort((p, q) => rnd(p * 3.3) - rnd(q * 3.3)).slice(0, ON); c.order = [...up, ...c.order.filter((g) => !up.includes(g))]; } return c;
   }

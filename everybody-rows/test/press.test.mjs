@@ -1,0 +1,4 @@
+// The numbers of the picture format (ASTC): the steps between two colours and the sizes a colour can have, as the format defines them
+import test from 'node:test'; import assert from 'node:assert/strict'; import { W12, W6, E48 } from '../src/press.js';
+test('steps between two colours are those of the format, and the same from both ends', () => { assert.deepEqual(W12.map((q) => q[0]), [0, 5, 11, 17, 23, 28, 36, 41, 47, 53, 59, 64]); assert.deepEqual(W6.map((q) => q[0]), [0, 12, 25, 39, 52, 64]); for (const L of [W12, W6]) L.forEach((q, i) => assert.equal(q[0] + L.at(-1 - i)[0], 64)); });
+test('forty-eight sizes of a colour, every code once, from black to white', () => { assert.equal(E48.length, 48); assert.equal(new Set(E48.map((q) => q[1])).size, 48); assert.equal(E48[0][0], 0); assert.equal(E48.at(-1)[0], 255); for (let i = 1; i < 48; i++) { const d = E48[i][0] - E48[i - 1][0]; assert.ok(d >= 4 && d <= 7, String(d)); } });

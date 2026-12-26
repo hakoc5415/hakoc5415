@@ -1,6 +1,6 @@
 // Chapter 5. Somebody sits down on the avenue and starts to row. The better you keep the beat, the more of New York sits down too.
 import * as THREE from 'three';
-import { LIGHT, loadTexture } from '../light.js';
+import { LIGHT, loadTexture, breathe } from '../light.js';
 import { City, BLOCK, GAP, timesSquare } from '../city.js';
 import { Ball, DOWN } from './ball.js';
 import { G, add, remove, drummer, rings, spray, confetti, person, phase, toShip, rnd, lerp, clamp, smooth, bump, setLight } from '../stage.js';
@@ -11,7 +11,7 @@ const SEDAN = [[.5, .52, .56], [.05, .05, .06], [.55, .04, .04], [.06, .12, .3],
 const LAMP = { uSunDir: [-.28, .26, -.92], uSun: [5.2, 3.1, 1.5], uSky: [.62, .72, .95], uGround: [.36, .26, .19], uFill: [1.05, .92, .86], uFogC: [.80, .50, .36], uFogK: .0074, uFogE: 2.1, uFogSky: 0, uEnvMax: 16 };
 export class Square {
   static async load() {
-    const c = new Square(), B = G.base; c.id = 'square'; [c.env, c.city] = await Promise.all([loadTexture(B + 'env.webp', false, { wrapS: THREE.RepeatWrapping }), City.load(B, G.renderer)]); c.ball = new Ball(); c.crew = []; c.leaving = []; c.flying = []; c.traffic = new Map(); c.spirit = new Map(); c.nextId = 3; c.pace = 0; c.rows = 4; c.hull = 1.6; c.flood = 0; c.warmth = 0; c.up = 0; c.end = -1; return c;
+    const c = new Square(), B = G.base; c.id = 'square'; [c.env, c.city] = await Promise.all([loadTexture(B + 'env.webp', false, { plain: true, wrapS: THREE.RepeatWrapping }), City.load(B, G.renderer)]); await breathe(); c.ball = new Ball(); await breathe(); c.crew = []; c.leaving = []; c.flying = []; c.traffic = new Map(); c.spirit = new Map(); c.nextId = 3; c.pace = 0; c.rows = 4; c.hull = 1.6; c.flood = 0; c.warmth = 0; c.up = 0; c.end = -1; return c;
   }
   enter() {
     G.scene.add(this.city.group); this.city.vcam.layers.enable(2); setLight({ ...LAMP, uEnv: this.env }); G.mirror = true; G.scene.add(this.ball.group); this.ball.reset(); this.own = []; this.P = {}; const pool = (k, M, lo, layer) => { const p = add(G.props.pool(k, M, lo), layer); this.own.push(p); return p; };

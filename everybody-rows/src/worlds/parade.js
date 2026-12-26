@@ -1,6 +1,6 @@
 // Chapter 8. Karl Johans gate in the sun: one open bus, one drum, a hundred thousand people, and the palace at the end of the street.
 import * as THREE from 'three';
-import { loadTexture } from '../light.js';
+import { loadTexture, breathe } from '../light.js';
 import { Sets } from '../set.js';
 import { Sky } from './sea.js';
 import { Crowd } from '../crowd.js';
@@ -11,8 +11,8 @@ import { G, add, remove, people, one, drummer, confetti, person, seeded, phase, 
 const V1 = new THREE.Vector3(), BUS = 3.05, L = 16, TILE = 32, FRONT = 12.2, FAR = 172, NEAR = 50, WAY = 330, LEFT = ['k1', 'k3', 'k2', 'k1', 'uni', 'k3', 'k2'], RIGHT = ['k2', 'k1', 'k3', 'uni', 'k2', 'k3', 'k1'];
 export class Parade {
   static async load() {
-    const c = new Parade(), B = G.base; c.id = 'parade'; [c.sets, c.sky, c.tree] = await Promise.all([Sets.load(B, { k1: 'parade/k1', k2: 'parade/k2', k3: 'parade/k3', uni: 'parade/uni', bus: 'parade/bus', street: 'parade/street', palace: 'parade/palace_day' }), Sky.load(B, 'oslo'), loadTexture(B + 'parade/tree.webp', false, { premultiplyAlpha: false, anisotropy: 4 }), G.crowd.then((f) => Promise.all([f.cast(B, 'player', KIT), f.cast(B, 'king')]))]);
-    c.flags = new Flags(44, 14); c.bunting = new Flags(190, 7); c.trees = cards(40, c.tree, 2, 1.45, .9); const K = c.crowd = new Crowd(6400); for (let k = 0; k < 5; k++) { let s = 1; for (let i = 0; i < 58; i++) for (const sd of [-1, 1]) for (let j = 0; j < 12; j++) { s++; if (rnd(s * 1.3) < .04) continue; const x = sd * (2.95 + j * .62 + (rnd(s * 2.1) - .5) * .25), z = 14 - k * TILE - (i + .5 + (rnd(s) - .5) * .6) * TILE / 58; K.put(x, Math.abs(x) > 4.4 ? .13 : 0, z, s, 1, [.7, .02, .05], 1 - .015 * j); } } K.done(); return c;
+    const c = new Parade(), B = G.base; c.id = 'parade'; [c.sets, c.sky, c.tree] = await Promise.all([Sets.load(B, { k1: 'parade/k1', k2: 'parade/k2', k3: 'parade/k3', uni: 'parade/uni', bus: 'parade/bus', street: 'parade/street', palace: 'parade/palace_day' }), Sky.load(B, 'oslo'), loadTexture(B + 'parade/tree.webp', false, { plain: true, premultiplyAlpha: false, anisotropy: 4 }), G.crowd.then((f) => Promise.all([f.cast(B, 'player', KIT), f.cast(B, 'king')]))]);
+    await breathe(); c.flags = new Flags(44, 14); await breathe(); c.bunting = new Flags(190, 7); c.trees = cards(40, c.tree, 2, 1.45, .9); const K = c.crowd = new Crowd(6400); for (let k = 0; k < 5; k++) { let s = 1; for (let i = 0; i < 58; i++) for (const sd of [-1, 1]) for (let j = 0; j < 12; j++) { s++; if (rnd(s * 1.3) < .04) continue; const x = sd * (2.95 + j * .62 + (rnd(s * 2.1) - .5) * .25), z = 14 - k * TILE - (i + .5 + (rnd(s) - .5) * .6) * TILE / 58; K.put(x, Math.abs(x) > 4.4 ? .13 : 0, z, s, 1, [.7, .02, .05], 1 - .015 * j); } } K.done(); return c;
   }
   enter() {
     make(G.props, 'cup', 'jet'); const sun = [-.50, .66, .56]; setLight({ uSunDir: sun, uSun: [4.9, 4.4, 3.6], uSky: [.66, .84, 1.16], uGround: [.36, .31, .27], uFill: [.46, .46, .48], uFogC: [.62, .76, .96], uFogK: .0026, uFogE: 1.5, uFogSky: 0, uEnv: this.sky.env, uEnvMax: this.sky.info.envMax }); this.crowd.paint(.20, .62); G.scene.add(this.sky.mesh, this.crowd.mesh); this.own = []; this.P = {}; for (const [k, n] of [['k1', 5], ['k2', 5], ['k3', 5], ['uni', 5], ['bus', 1], ['street', 7], ['palace', 1]]) { const p = add(this.sets.pool(k, n)); this.own.push(p); this.P[k] = p; if (k[0] === 'k') { const f = add(this.sets.pool(k, 7, {}, true)); this.own.push(f); this.P[k + '-'] = f; } }

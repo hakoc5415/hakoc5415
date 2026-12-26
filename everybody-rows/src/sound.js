@@ -39,7 +39,7 @@ export class Sound {
   get latency() { return this.ctx ? Math.min(.25, this.ctx.outputLatency || this.ctx.baseLatency || 0) : 0; }
   begin(t = 0) { if (!this.ctx) return; this.T0 = this.ctx.currentTime - t + .06; this.bed.gain.setTargetAtTime(.46, this.ctx.currentTime, .02); }
   air(name, again) {
-    if (name === this.want && !again) return; this.want = name; const C = this.ctx; if (!C) return; const old = this.blow, t = C.currentTime; this.blow = null; if (old) { old.g.gain.setTargetAtTime(0, t, .45); old.s.stop(t + 2.5); } if (!name) return;
+    if (name === this.want && !again) return; if (name !== this.want) for (const k in this.airs) if (k !== name && k !== this.want) delete this.airs[k]; /* five megabytes each: this one and the one before it are enough */ this.want = name; const C = this.ctx; if (!C) return; const old = this.blow, t = C.currentTime; this.blow = null; if (old) { old.g.gain.setTargetAtTime(0, t, .45); old.s.stop(t + 2.5); } if (!name) return;
     (this.airs[name] ??= this.get('amb/' + name + '.mp3').then(this.decode)).then((b) => { if (this.want !== name || this.ctx !== C) return; const s = C.createBufferSource(), g = C.createGain(); s.buffer = b; s.loop = true; s.loopStart = .25; s.loopEnd = 14.25; g.gain.value = 0; g.gain.setTargetAtTime(AIR[name] || .62, C.currentTime, .7); s.connect(g); g.connect(this.wind); s.start(C.currentTime, .25 + Math.random() * 10); this.blow = { s, g }; }).catch(() => { this.airs[name] = null; });
   }
   // boom, boom: how a drum from the shop sounds

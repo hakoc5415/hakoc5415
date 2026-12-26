@@ -1,5 +1,5 @@
 // One evening for everything: the same sun, sky, street glow, haze and film curve in every shader.
-import * as THREE from 'three'; import { aside, picture, grab } from './aside.js';
+import * as THREE from 'three'; import { aside, picture, grab } from './aside.js'; import { pack, able, strips, over } from './press.js';
 export const LIGHT = {
   uSunDir: { value: new THREE.Vector3(-.28, .26, -.92).normalize() }, uSun: { value: new THREE.Color(5.2, 3.1, 1.5) },
   uSky: { value: new THREE.Color(.62, .72, .95) }, uGround: { value: new THREE.Color(.36, .26, .19) }, uFill: { value: new THREE.Color(1.05, .92, .86) },
@@ -29,8 +29,10 @@ export async function bin(url, now = false) { const rest = now ? () => 0 : breat
   const s = (raw.byteLength ? new TextDecoder().decode(raw) : await (await fetch(url.replace('.bin', '.txt'))).text()).trim(); if (Uint8Array.fromBase64) { await rest(); return got(Uint8Array.fromBase64(s).buffer); }
   const u = new Uint8Array(Math.floor(s.length * 3 / 4) - (s.endsWith('==') ? 2 : s.endsWith('=') ? 1 : 0)), N = 1 << 18; for (let i = 0, o = 0; i < s.length; i += N) { await rest(); const q = atob(s.slice(i, i + N)); for (let j = 0; j < q.length; j++) u[o++] = q.charCodeAt(j); } return got(u.buffer);
 }
-export async function loadTexture(url, srgb, opts = {}) {
+// plain: a picture that packing would change more than an eye forgives, or that is looked at point by point
+export async function loadTexture(url, srgb, { plain = false, ...opts } = {}) {
   let img = await picture(url); if (!img) { img = new Image(); img.src = url; await img.decode(); } got();
+  if (img.width * img.height >= 1 << 18 && (plain ? strips() && img.close && !opts.minFilter : able())) { const t = await pack({ plain, w: img.width, h: img.height, srgb: !!srgb, wrapS: opts.wrapS, wrapT: opts.wrapT, anisotropy: opts.anisotropy ?? 4, cut: !!img.close, put: over(img) }, breathe); if (t) { img.close?.(); return t; } }
   const t = new THREE.Texture(img); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; Object.assign(t, opts); t.needsUpdate = true; if (img.close) t.onUpdate = () => { img.close(); t.onUpdate = null; }; return t;
 }
 

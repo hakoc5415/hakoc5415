@@ -1,6 +1,6 @@
 // Chapter 6. The stand is one long ship. Quarter-final, semi-final, final: while everybody holds their breath somebody walks up to the spot, and the big RO takes the penalty.
 import * as THREE from 'three';
-import { LIGHT, ENV_GLSL, loadTexture } from '../light.js';
+import { LIGHT, ENV_GLSL, loadTexture, breathe } from '../light.js';
 import { Sets } from '../set.js';
 import { Flags, FLAG } from '../flags.js';
 import { glows, signs, label } from '../glass.js';
@@ -46,8 +46,8 @@ function net() {   // the net hangs in the goal and swallows the ball
 }
 export class Stadium {
   static async load() {
-    const c = new Stadium(), B = G.base; c.id = 'stadium'; [c.sets, c.env] = await Promise.all([Sets.load(B, { stand: 'stadium/stand', pitch: 'stadium/pitch' }), loadTexture(B + 'stadium/env.webp', false, { wrapS: THREE.RepeatWrapping }), G.crowd.then((f) => f.cast(B, 'player', KIT))]); c.glow = glows(60); c.flags = new Flags(40); c.net = net(); c.tv = screen(); c.cloth = cloth();
-    c.board = signs(16, 2, 4, 1024, 160, [label('#0b1a44', '#fbfaf7', 'EVERYBODY ROWS   RO!   EVERYBODY ROWS   RO!', .62), label('#c8102e', '#fbfaf7', 'RO!  RO!  RO!  RO!  RO!  RO!  RO!', .72), label('#0b1a44', '#f0b545', '1/4', .8), label('#0b1a44', '#f0b545', '1/2', .8), label('#0b1a44', '#f0b545', 'FINAL', .8), label('#c8102e', '#fbfaf7', 'GOAL!  GOAL!  GOAL!  GOAL!', .74), label('#f0b545', '#0b1a44', 'CHAMPIONS   CHAMPIONS   CHAMPIONS', .66)]);
+    const c = new Stadium(), B = G.base; c.id = 'stadium'; [c.sets, c.env] = await Promise.all([Sets.load(B, { stand: 'stadium/stand', pitch: 'stadium/pitch' }), loadTexture(B + 'stadium/env.webp', false, { wrapS: THREE.RepeatWrapping }), G.crowd.then((f) => f.cast(B, 'player', KIT))]); c.glow = glows(60); await breathe(); c.flags = new Flags(40); c.net = net(); c.tv = screen(); c.cloth = cloth();
+    c.board = await signs(16, 2, 4, 1024, 160, [label('#0b1a44', '#fbfaf7', 'EVERYBODY ROWS   RO!   EVERYBODY ROWS   RO!', .62), label('#c8102e', '#fbfaf7', 'RO!  RO!  RO!  RO!  RO!  RO!  RO!', .72), label('#0b1a44', '#f0b545', '1/4', .8), label('#0b1a44', '#f0b545', '1/2', .8), label('#0b1a44', '#f0b545', 'FINAL', .8), label('#c8102e', '#fbfaf7', 'GOAL!  GOAL!  GOAL!  GOAL!', .74), label('#f0b545', '#0b1a44', 'CHAMPIONS   CHAMPIONS   CHAMPIONS', .66)]);
     // everybody has a place; and a card, that together make the flag
     const K = c.crowd = new Crowd(5600), RED = [.74, .03, .06], WH = [.92, .92, .90], BL = [.02, .05, .26], flag = (x, r) => { const u = 8 / 22 + x / 46, v = r / (N1 + N2), a = Math.abs(u - 8 / 22) * 22, b = Math.abs(v - .5) * 16; return a < 1 || b < 1 ? BL : a < 2 || b < 2 ? WH : RED; };
     let s = 1; for (let i = 0; i < N1 + N2; i++) { const low = i < N1, j = low ? i : i - N1, z = -((low ? Y1 + j * D1 : Y2 + j * D2) + .42), y = low ? Z1 + j * S1 : Z2 + j * S2; for (let x = -33; x <= 33; x += .60) { const X = x + (rnd(s) - .5) * .12; s++; if (AISLE.some((a) => Math.abs(X - a) < .72) || rnd(s * 1.7) < .02) continue; if (low && i < NEAR && Math.abs(X) < 8) continue; K.put(X, y, z, s, 1, flag(X, i), low ? 1 : .82 - .006 * j); } } K.done(); return c;

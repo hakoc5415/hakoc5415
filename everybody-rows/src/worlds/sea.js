@@ -64,7 +64,7 @@ export class Sky {
 export class Sea {
   static async load(base, renderer, names = Object.keys(SEAS)) {
     const c = new Sea(); c.renderer = renderer; c.group = new THREE.Group(); const rep = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8 };
-    const [sea, slope, chop, foam, info] = await Promise.all([volume(base + 'sea/sea.webp'), volume(base + 'sea/slope.webp'), loadTexture(base + 'sea/chop.webp', false, rep), loadTexture(base + 'sea/foam.webp', false, rep), fetch(base + 'sea/skies.json').then((r) => r.json())]); c.seaT = sea; c.info = info; c.base = base; c.skies = {}; await Promise.all(names.map((n) => c.sky(SEAS[n].sky)));
+    const [sea, slope, chop, foam, info] = await Promise.all([volume(base + 'sea/sea.webp'), volume(base + 'sea/slope.webp'), loadTexture(base + 'sea/chop.webp', false, { ...rep, plain: true }), loadTexture(base + 'sea/foam.webp', false, { ...rep, plain: true }), fetch(base + 'sea/skies.json').then((r) => r.json())]); c.seaT = sea; c.info = info; c.base = base; c.skies = {}; await Promise.all(names.map((n) => c.sky(SEAS[n].sky)));
     c.rt = new THREE.WebGLRenderTarget(256, 512, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); c.vcam = new THREE.PerspectiveCamera(); c.mirror = new THREE.Matrix4(); const V = (v) => ({ value: v });
     c.u = { uSea: V(sea), uSlope: V(slope), uChop: V(chop), uFoam: V(foam), uRefl: V(c.rt.texture), uMirror: V(c.mirror), uTime: V(0), uS: V(0), uAmp: V(.4), uSwell: V(.4), uSide: V(.55), uRipple: V(.06), uWhite: V(.6), uGlass: V(.2), uDeep: V(new THREE.Color()), uGlow: V(new THREE.Color()), uWake: V(.5), uRain: V(0), uShips: V(1), uEdge: V(60) };
     // a net that is fine under your nose and wide at the horizon

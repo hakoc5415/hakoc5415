@@ -1,6 +1,6 @@
 // Chapter 4. The parliament votes: shall the whole country get the day off? The gavel falls, güm, güm, and one by one 169 members give in.
 import * as THREE from 'three';
-import { loadTexture } from '../light.js';
+import { loadTexture, breathe } from '../light.js';
 import { Sets } from '../set.js';
 import { Flags, FLAG } from '../flags.js';
 import { glows } from '../glass.js';
@@ -11,7 +11,7 @@ const SEATS = []; ROWS.forEach(([r, n], k) => { for (let i = 0; i < n; i++) { co
 const SUIT = [[.9, 1.3, 2.9], [3.4, 3.4, 3.6], [3.0, 1.9, 1.2], [1.6, 1.7, 1.9], [5.5, 5.2, 4.6]], DRESS = [[15, .9, 1.3], [.9, 2.0, 5.5], [1.2, 5.2, 3.4], [16, 14, 11], [9.5, 6.5, 1.2]];
 export class Storting {
   static async load() {
-    const c = new Storting(), B = G.base; c.id = 'storting'; [c.sets, c.env] = await Promise.all([Sets.load(B, { hall: 'storting/hall' }), loadTexture(B + 'storting/env.webp', false, { wrapS: THREE.RepeatWrapping }), G.crowd.then((f) => Promise.all([f.cast(B, 'mpm', SUIT), f.cast(B, 'mpw', DRESS)]))]); c.glow = glows(200); c.flags = new Flags(24);
+    const c = new Storting(), B = G.base; c.id = 'storting'; [c.sets, c.env] = await Promise.all([Sets.load(B, { hall: 'storting/hall' }, {}, true), loadTexture(B + 'storting/env.webp', false, { wrapS: THREE.RepeatWrapping }), G.crowd.then((f) => Promise.all([f.cast(B, 'mpm', SUIT), f.cast(B, 'mpw', DRESS)]))]); c.glow = glows(200); await breathe(); c.flags = new Flags(24);
     c.m = SEATS.map((s, i) => { const f = rnd(i * 5.3) < .46; return { ...s, f, kind: f ? 'mpw' : 'mpm', q: { seed: i, ph: rnd(i * 2.3), lag: rnd(i * 9.1), side: s.x < 0 ? -1 : 1 }, scale: .96 + rnd(i * 3.7) * .08, suit: Math.floor(rnd(i * 6.1) * 6), skin: Math.floor(rnd(i * 7.7) * 5) / 5 * (rnd(i * 1.9) < .3 ? 1 : .15), yes: 0, t: -99 }; }); c.order = c.m.map((_, i) => i).sort((p, q) => { const f = (i) => Math.abs(c.m[i].a) * 1.2 + c.m[i].k * .10 + rnd(i * 4.4) * 1.5; return f(p) - f(q); }); return c;
   }
   enter() { make(G.props, 'gavel'); this.own = [add(this.sets.pool('hall', 1)), add(this.glow), add(this.flags), this.gavel = add(G.props.pool('gavel', 1))]; this.P = { mpm: people('mpm', [8, 20, 60, 100, 0]), mpw: people('mpw', [8, 20, 60, 100, 0]) }; this.n = 0; for (const m of this.m) { m.yes = 0; m.t = -99; }
