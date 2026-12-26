@@ -63,5 +63,5 @@ export class Players {
   async remove(pass) { const me = this.me; await this.driver.remove(me, pass); clearTimeout(this.timer); this.timer = 0; this.career.wipe(me.id); this.remember(null); this.career.open(); }
   later() { if (!this.me || !this.online) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), this.driver.wait || 4000); }
   flush() { if (!this.timer) return; clearTimeout(this.timer); this.timer = 0; const me = this.me; if (me) this.driver.push(me, this.career.d, this.looks?.()).catch(() => { /* no network: it goes along with the next change */ }); }
-  async wake() { if (!this.me || !this.online) return; try { const s = await this.driver.pull(this.me); if (s) this.career.blend(s); } catch (e) { if (e.code === 'gone') this.logout(); } }   // played on another phone meanwhile
+  async wake() { if (!this.me || !this.online) return; try { const s = await this.driver.pull(this.me); if (s) this.career.blend(s); } catch (e) { if (e.code === 'gone' || e.code === 'none') this.logout(); /* deleted on another phone; the ticket here would be good for an hour yet */ } }   // played on another phone meanwhile
 }

@@ -22,7 +22,7 @@ import { WORLDS } from './worlds/index.js';
 import { Me } from './me.js'; import { take as shoot, lit, model_, Backdrop } from './studio.js'; import { small as poster_ } from './menu.js';
 
 const HOOK = /[?&]test/.test(location.search), TEST = HOOK && !/test=live/.test(location.search);
-const server = SERVER || HOOK && window.__SERVER || null;   // the tests bring their own
+const server = HOOK ? window.__SERVER || null : SERVER;   // the tests bring their own and never touch the real one
 const canvas = document.getElementById('view'), store = safeStore(), career = new Career(store), players = new Players(store, career, server ? new Server(server, store) : new Device(store)), sound = guard(new Sound(G.base)), ui = new UI(career, players); Object.assign(G, { career, sound, ui, test: TEST, land: () => players.me?.land });
 function safeStore() { try { localStorage.getItem('x'); return localStorage; } catch { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem(k, v) { m.set(k, String(v)); }, removeItem(k) { m.delete(k); } }; } }
 
