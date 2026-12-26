@@ -1,5 +1,5 @@
 // The score table on the screen: two lists, people and countries, and your own place always in sight.
-import { $, esc, flag, landName, again } from './menu.js';
+import { $, esc, flag, landName, again, TROPHY } from './menu.js';
 import { T, num, fill } from './text.js';
 import { top, would } from './scores.js';
 import { faces, tag } from './faces.js';
@@ -25,5 +25,5 @@ export class Board {
     else if (me) b.innerHTML = `${flag(me.land)}<span>${esc(D ? T.dnotyet : T.norowed)}</span>`; else b.innerHTML = `<span>${esc(best ? fill(T.wouldbe, { n: would(t.people, best) }) : T.guestboard)}<small>${esc(T.namefirst)}</small></span><svg viewBox="0 0 24 24"><path d="M9.500 5.500L16 12l-6.500 6.500"/></svg>`;
   }
   // after a journey: which place is it
-  async told(score, day) { const e = $('orank'), n = this.q = (this.q || 0) + 1; e.hidden = true; try { await this.s.push(); const all = await this.s.pull(), t = day ? all.today : all; if (n !== this.q || document.body.dataset.screen !== 'over') return; this.tab = day ? 'today' : 'people'; const o = t.own; $('orankt').textContent = o ? fill(day ? T.todayare : T.youare, { n: o.n }) : fill(T.wouldbe, { n: would(t.people, Math.max(score, day ? 0 : top(this.m.c.d))) }); $('orankl').innerHTML = o ? `${flag(o.land)} ${esc(landName(o.land))}: ${fill(T.placen, { n: o.home })}` : esc(T.namefirst); e.hidden = false; again(e, 'in'); } catch { /* no table now */ } }
+  async told(score, day) { const e = $('orank'), n = this.q = (this.q || 0) + 1; e.hidden = true; try { await this.s.push(); const all = await this.s.pull(), t = day ? all.today : all; if (n !== this.q || document.body.dataset.screen !== 'over') return; this.tab = day ? 'today' : 'people'; const o = t.own; const n1 = o ? o.n : would(t.people, Math.max(score, day ? 0 : top(this.m.c.d))); e.innerHTML = `${TROPHY}<b>${fill(T.rankn, { n: n1 })}</b>`; e.setAttribute('aria-label', o ? fill(day ? T.todayare : T.youare, { n: n1 }) : fill(T.wouldbe, { n: n1 }) + '. ' + T.namefirst); e.classList.toggle('first', !!o && n1 === 1); e.classList.toggle('not', !o); /* whoever has no name yet does not stand in the table: a frame, not a filled sign */ e.hidden = false; again(e, 'in'); } catch { /* no table now */ } }
 }
