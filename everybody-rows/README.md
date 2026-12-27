@@ -120,4 +120,5 @@ A test of the app on real phones, building the iOS shell on a Mac, purchases or 
 - Android: `cd android && ./gradlew assembleDebug` for one to try, which sits beside the one from the store; `bundleRelease` for the store, signed with `app/imzala.cmd`
 - iOS: open `ios/App/App.xcodeproj` on a Mac. Never built so far
 - Raise `versionCode`/`versionName` in `android/app/build.gradle` and `CURRENT_PROJECT_VERSION`/`MARKETING_VERSION` in the Xcode project for each upload
+- `store/yukle.sh`: one line in Google's Cloud Shell signs the package and puts it into Google Play (test, 20 %, everyone, stop); `store/play.mjs` talks to the Play Developer API
 - `store/`: texts and pictures for the stores. `server/site.src.mjs`: the public pages for privacy and deleting an account
