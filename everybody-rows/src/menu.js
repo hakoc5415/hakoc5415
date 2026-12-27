@@ -1,4 +1,5 @@
 // Everything around the game: the title screen, accounts, the home screen with its four pages, settings.
+import { G } from './stage.js';
 import { text } from './goals.js';
 import { MEDALS, medal, DAY, WEEK, rise } from './quests.js';
 import { wanted, wish, GOODS, MINE, PRIZES, wonAt } from './goods.js'; import { pic, nameOf } from './shop.js'; import { plan, goals as cupsOf, left as untilNew, TRIES, CUPS } from './daily.js'; import { dayKey } from './goals.js';
@@ -7,7 +8,7 @@ import { LANG, LANGS, LOCALE, T, W, num, fill, speak } from './text.js';
 import { LAND } from './lands.js';
 import { Leaves } from './leaf.js';
 import { badName, badPass, strength } from './account.js';
-import { face, ready } from './faces.js'; import { soon } from './chase.js'; import { top } from './scores.js'; import { who } from './look.js'; import { Maker } from './maker.js';
+import { face, ready } from './faces.js'; import { top } from './scores.js'; import { who } from './look.js'; import { Maker } from './maker.js';
 import { S as press } from './press.js';
 export const $ = (id) => document.getElementById(id), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), again = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 export const COIN = '<svg class="coin" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.500"/><circle cx="10" cy="10" r="3"/></svg>', CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.600 4.600L19 7.500"/></svg>', LOCK = '<svg class="lock" viewBox="0 0 24 24"><rect x="5.500" y="10.500" width="13" height="9.500" rx="2"/><path d="M8.500 10.500V8a3.500 3.500 0 017 0v2.500"/></svg>';
@@ -51,16 +52,11 @@ export class Menu {
   // ---------- windows on top of each other
   part(id) { if (id === 'maps') this.grid(); if (id === 'crew') this.shop(); if (id === 'goals') this.goals(); if (id === 'profile') this.profile(); if (id === 'dailys') this.daily(); }
   // while nobody touches anything the sheets are made ready, one at a time
-  // the faces of those one may overtake next are painted here, one at a time, while nobody touches anything: during a journey there is no time for it
-  async rivals() {
-    const S = this.board.s, n = this.riv = (this.riv || 0) + 1, on = () => n === this.riv && document.body.dataset.screen === 'menu'; try { await S.pull(240000); } catch { return; } if (!on()) return; const P = this.c.day(), L = [...soon(S.seen(null) || [], top(this.c.d)), ...soon(S.seen({ key: P.k }) || [], P.best)].filter((r) => !ready(r.who, r.land)), box = $('prep'); box.replaceChildren();
-    const go = () => { if (!on() || !L.length) return; if (this.still) { const r = L.shift(), i = new Image(); box.append(i); face(i, r.who, r.land); } setTimeout(go, 500); }; go();
-  }
-  ahead() { clearTimeout(this.ahead_); const L = ['crew', 'maps', 'goals', 'profile'], go = () => { if (document.body.dataset.screen !== 'menu') return; if (!L.length) return this.rivals(); if (this.still) this.part(L.shift()); this.ahead_ = setTimeout(go, 160); }; this.ahead_ = setTimeout(go, 1100); }
+  ahead() { clearTimeout(this.ahead_); const L = ['crew', 'maps', 'goals', 'profile'], go = () => { if (document.body.dataset.screen !== 'menu') return; if (!L.length) return; if (this.still) this.part(L.shift()); this.ahead_ = setTimeout(go, 160); }; this.ahead_ = setTimeout(go, 1100); }
   open(id) { const e = $(id); if (!e || this.stack.includes(id)) return; if (id === 'board') setTimeout(() => this.board.open()); e.style.zIndex = 5 + this.stack.length; e.hidden = false; this.stack.push(id); document.body.classList.add('sheeted'); this.part(id); this.back = this.back || document.activeElement; const s = e.querySelector('.scroll'); if (s) s.scrollTop = 0; if (id === 'langs') $('langlist').innerHTML = Object.entries(LANGS).map(([c, n]) => `<li><button data-c="${c}" lang="${c}" ${c === LANG ? 'aria-current="true"' : ''}><span>${n}</span>${c === LANG ? CHECK : ''}</button></li>`).join(''); if (id === 'how') { $('rules').innerHTML = T.rules.map(([a, b], n) => `<li>${RULE[n]}<div><b>${esc(a)}</b>${esc(b)}</div></li>`).join(''); $('howlist').innerHTML = [...T.howl, T.dailyhow, T.masterhow].map((s) => `<li>${esc(s)}</li>`).join(''); } if (id === 'privacy') $('privtext').innerHTML = T.priv.map((s, i) => i === 1 && this.board.s.shared ? T.privboard : s).filter((_, i) => i !== (this.p.online ? 1 : 2)).map((s) => `<p>${esc(s)}</p>`).join(''); if (id === 'settings') this.switches(); if (id === 'leave') { $('lwhat').textContent = fill(T.removewhat, { n: this.p.me?.name || '' }); $('lname').value = this.p.me?.name || ''; $('lpass').value = ''; $('elpass').textContent = ''; } }
   close() { const id = this.stack.pop(); if (!id) return; if (!this.stack.length) document.body.classList.remove('sheeted'); if (document.activeElement?.tagName === 'INPUT') document.activeElement.blur(); $(id).hidden = true; $(id).querySelector('.sheet').style.transform = ''; if (id === 'auth') $('apass').value = ''; if (id === 'maker') this.maker.closed(); if (!this.stack.length) { this.back?.focus?.({ preventScroll: true }); this.back = null; } }
   shut() { while (this.stack.length) this.close(); }
-  switches() { /* global VERSION */ $('version').textContent = fill(T.version, { n: (typeof VERSION === 'undefined' ? '–' : VERSION) + (press.on ? ' ✓' : '') /* pictures are packed on this phone */ }); const d = this.c.d; for (const [id, on] of [['sound', d.sound], ['buzz', d.buzz !== false]]) { $(id).setAttribute('aria-checked', !!on); $(id).setAttribute('aria-label', T[id] + ': ' + (on ? T.on : T.off2)); } $('buzzrow').hidden = !navigator.vibrate && !globalThis.NATIVE; $('slang').textContent = LANGS[LANG]; }
+  switches() { /* global VERSION */ $('version').textContent = fill(T.version, { n: (typeof VERSION === 'undefined' ? '–' : VERSION) + (press.on ? ' ✓' : '') /* pictures are packed on this phone */ }); if (globalThis.NATIVE?.test) $('version').textContent += '\n' + G.speed(); const d = this.c.d; for (const [id, on] of [['sound', d.sound], ['buzz', d.buzz !== false]]) { $(id).setAttribute('aria-checked', !!on); $(id).setAttribute('aria-label', T[id] + ': ' + (on ? T.on : T.off2)); } $('buzzrow').hidden = !navigator.vibrate && !globalThis.NATIVE; $('slang').textContent = LANGS[LANG]; }
   // ---------- the title screen: three doors, and which is the widest depends on who comes
   gate() { document.body.dataset.screen = 'gate'; this.shut(); this.door(0); for (const id of ['cover', 'mark']) $(id).className = ''; }
   // from the cover into the game: the crew comes towards you

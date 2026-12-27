@@ -1,5 +1,5 @@
-// Who is just ahead of you. All scores of the table and of the game's own people make a ladder; while you row you climb it, and one at a time is shown:
-// the face, and how many points are missing. Plain data, no screen in here.
+// Whom you leave behind. All scores of the table and of the game's own people make a ladder; while you row you climb it. It counts for a medal; nothing of it is shown.
+// Plain data, no screen in here.
 export const CAST = [['lars', 5000], ['ingrid', 14000], ['bjorn', 28000], ['player', 50000], ['mpw', 85000], ['viking', 140000], ['king', 220000], ['odin', 350000]];
 // on the journey of the day the same eight stand at a share of what can be had that day
 export const SHARE = [.05, .10, .17, .26, .38, .52, .68, .86];
@@ -11,8 +11,6 @@ export function ladder({ rows = [], mine = 0, top = mine, lead = '', par = 0 }) 
   // below the own record nobody needs to be counted one by one
   const out = []; for (const r of L) { const p = out[out.length - 1]; if (r.kind !== 'me' && r.score < (r.kind === 'player' ? top : mine) && p && (r.score - p.score < Math.max(2500, r.score * .16) || near(r.score, mine, .06))) continue; out.push(r); } return out;
 }
-/** Whom I am most likely to meet: the nearest above my best, and a few below. people: the table, best first. */
-export const soon = (people, best, up = 5, down = 3) => { const L = people.filter((r) => !r.me), i = L.filter((r) => r.best > best).length; return L.slice(Math.max(0, i - up), i + down); };
 export class Chase {
   constructor(L) { this.L = L; this.i = 0; }
   get next() { return this.L[this.i] || null; }

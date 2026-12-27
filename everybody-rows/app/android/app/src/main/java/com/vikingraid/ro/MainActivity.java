@@ -61,6 +61,7 @@ public class MainActivity extends BridgeActivity {
         });
         if (bridge != null) bridge.getWebView().setOverScrollMode(View.OVER_SCROLL_NEVER);
         alone();
+        steady();
     }
 
     @Override
@@ -71,6 +72,26 @@ public class MainActivity extends BridgeActivity {
 
     private void tell() {
         if (bridge != null && bridge.getWebView() != null && !safe.isEmpty()) bridge.getWebView().evaluateJavascript(safe, null);
+    }
+
+    // An even 60 pictures a second. Many phones jump between 60, 90 and 120 whenever a finger touches the screen: that costs up to twice the work and looks uneven
+    private void steady() {
+        try {
+            android.view.Display d = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ? getDisplay() : getWindowManager().getDefaultDisplay();
+            if (d == null) return;
+            android.view.Display.Mode now = d.getMode(), best = null;
+            for (android.view.Display.Mode m : d.getSupportedModes()) {
+                boolean same = m.getPhysicalWidth() == now.getPhysicalWidth() && m.getPhysicalHeight() == now.getPhysicalHeight();
+                if (same && Math.abs(m.getRefreshRate() - 60f) < 1.5f) best = m;
+            }
+            if (best == null) return;
+            WindowManager.LayoutParams p = getWindow().getAttributes();
+            p.preferredRefreshRate = best.getRefreshRate();
+            p.preferredDisplayModeId = best.getModeId();
+            getWindow().setAttributes(p);
+        } catch (RuntimeException e) {
+            // then the phone decides
+        }
     }
 
     private void alone() {

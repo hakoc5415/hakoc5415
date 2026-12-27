@@ -4,7 +4,7 @@ import { SplashScreen } from '@capacitor/splash-screen'; import { KeepAwake } fr
 const quiet = (p) => Promise.resolve(p).catch(() => {}), text = (file) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => no(r.error); r.readAsDataURL(file); });
 if (Capacitor.isNativePlatform()) {
   let awake = false; window.NATIVE = {
-    os: Capacitor.getPlatform(),
+    os: Capacitor.getPlatform(), test: !!Capacitor.DEBUG,   // test: not the one from the store. Its settings tell how fast this phone draws
     /** A tap one can feel. ms: how long a phone would hum; iPhones have three strengths instead. */
     buzz(ms) { const n = Array.isArray(ms) ? Math.max(...ms) : +ms || 0; if (!n) return; if (this.os === 'android') quiet(Haptics.vibrate({ duration: Math.min(400, n) })); else if (n > 80) quiet(Haptics.notification({ type: NotificationType.Success })); else quiet(Haptics.impact({ style: n > 50 ? ImpactStyle.Heavy : n > 18 ? ImpactStyle.Medium : ImpactStyle.Light })); },
     /** The phone's own menu for sending a picture. -> false: changed his mind */
