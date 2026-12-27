@@ -1,6 +1,6 @@
 // Vehicles, obstacles, street furniture, pickups and the longship.
 // No textures: colour, finish and contact shading are stored in every corner point.
-import * as THREE from 'three'; import { Flock, tight } from './sight.js';
+import * as THREE from 'three'; import { Flock, tight, nearFirst } from './sight.js';
 import { LIGHT, ENV_GLSL, DECK_GLSL, bin } from './light.js';
 
 const vert = /* glsl */`
@@ -46,7 +46,7 @@ export class Props {
         p.geo[k] = { pos: new THREE.BufferAttribute(take(Float32Array, 3), 3), nor: new THREE.BufferAttribute(take(Int8Array, 4), 4, true), col: new THREE.BufferAttribute(take(Uint8Array, 4), 4, true), fin: new THREE.BufferAttribute(take(Uint8Array, 4), 4, true), idx: new THREE.BufferAttribute(new Uint16Array(b.slice(q, q + i.idx * 2)), 1), box: i.box, lo: i.lo && new THREE.BufferAttribute(new Uint16Array(b.slice(o + i.lo[0], o + i.lo[0] + i.lo[1] * 2)), 1) }; }
     }
     { const a = p.geo.oar.pos.array; for (let i = 0; i < a.length; i += 3) if (a[i] < .2) { a[i + 1] *= .58; a[i + 2] *= .58; } }   // an oar gets thinner towards the end one holds, so that fingers close around it
-    p.mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag, uniforms: LIGHT, side: THREE.DoubleSide }); return p;
+    nearFirst(p.geo.drum.idx, p.geo.drum.pos, undefined, 2); p.mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vert, fragmentShader: frag, uniforms: LIGHT, side: THREE.DoubleSide }); return p;
   }
   pool(name, max, lo) {
     const G = this.geo[name], g = new THREE.InstancedBufferGeometry(); const own = { pos: G.pos, nor: G.nor, col: G.col, fin: G.fin }, shape = lo && G.lo ? G.short ??= tight(own, G.lo) : { at: own, idx: G.idx }; for (const k in shape.at) g.setAttribute(k, shape.at[k]); g.setIndex(shape.idx);

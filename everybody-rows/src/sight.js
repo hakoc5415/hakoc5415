@@ -20,3 +20,10 @@ export class Flock {
 // A simpler version of a shape uses few of its corner points, scattered over the whole list, and some phones walk through all that lies between.
 // Give it a short list of its own: the same corners, in the order in which they are needed
 export function tight(at, idx) { const I = idx.array, all = Object.values(at)[0].count, to = new Int32Array(all).fill(-1), from = []; const J = new (all > 65535 ? Uint32Array : Uint16Array)(I.length); for (let i = 0; i < I.length; i++) { const v = I[i]; if (to[v] < 0) { to[v] = from.length; from.push(v); } J[i] = to[v]; } if (from.length > all * .85) return { at, idx }; const o = {}; for (const k in at) { const { array: a, itemSize: s, normalized } = at[k], b = new a.constructor(from.length * s); for (let i = 0, j = 0; i < from.length; i++) { const v = from[i] * s; for (let c = 0; c < s; c++) b[j++] = a[v + c]; } o[k] = new THREE.BufferAttribute(b, s, normalized); } const short = from.length < 65536 ? Uint16Array.from(J) : J; return { at: o, idx: new THREE.BufferAttribute(short, 1) }; }
+// A thing is painted in the order of its list of triangles. A wall that comes after the wall behind it is painted twice, and most Android phones really do that.
+// So the list is laid out once, from the front to the back (and a little from above, as the eye is), in small bunches, which keep the corners they share. size: how large the box is
+export function nearFirst(idx, pos, size = [1, 1, 1], bunch = 16) {
+  const I = idx.array, n = I.length / 3, m = Math.ceil(n / bunch), key = new Float32Array(m), ord = new Uint32Array(m), a = pos.array, w = pos.itemSize, y = size[1] * .3, z = size[2];
+  for (let b = 0, i = 0; b < m; b++) { const e = Math.min(I.length, (b + 1) * bunch * 3), c = e - i; let s = 0; for (; i < e; i++) { const v = I[i] * w; s += a[v + 1] * y + a[v + 2] * z; } key[b] = s / c; ord[b] = b; }
+  ord.sort((f, g) => key[g] - key[f] || f - g); const o = new I.constructor(I.length); let at = 0; for (let b = 0; b < m; b++) { const s = ord[b] * bunch * 3, part = I.subarray(s, Math.min(I.length, s + bunch * 3)); o.set(part, at); at += part.length; } idx.array = o; return idx;
+}
