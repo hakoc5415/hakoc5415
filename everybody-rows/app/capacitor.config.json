@@ -3,11 +3,9 @@
   "appName": "Everybody Rows",
   "webDir": "www",
   "backgroundColor": "#0a122a",
-  "loggingBehavior": "none",
   "android": {
     "backgroundColor": "#0a122a",
     "allowMixedContent": false,
-    "webContentsDebuggingEnabled": false,
     "minWebViewVersion": 92
   },
   "ios": {

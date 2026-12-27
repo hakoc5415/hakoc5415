@@ -16,6 +16,7 @@ import java.util.Locale;
 /** The whole screen belongs to the game: no bars, up to the very edge and around the camera. The page hears where the notch is (--safe-top ...). */
 public class MainActivity extends BridgeActivity {
 
+    private static long gone = 0;
     private String safe = "";
 
     @Override
@@ -47,6 +48,16 @@ public class MainActivity extends BridgeActivity {
         if (bridge != null) bridge.addWebViewListener(new com.getcapacitor.WebViewListener() {
             @Override
             public void onPageLoaded(android.webkit.WebView view) { tell(); }
+
+            // Android may take the picture away from a game in the background when memory runs short. Then the game opens anew instead of falling over
+            @Override
+            public boolean onRenderProcessGone(android.webkit.WebView view, android.webkit.RenderProcessGoneDetail how) {
+                long now = android.os.SystemClock.elapsedRealtime();
+                if (gone != 0 && now - gone < 60000) return false;
+                gone = now;
+                getWindow().getDecorView().post(MainActivity.this::recreate);
+                return true;
+            }
         });
         if (bridge != null) bridge.getWebView().setOverScrollMode(View.OVER_SCROLL_NEVER);
         alone();

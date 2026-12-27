@@ -110,4 +110,13 @@ Everything is modelled and lit by the scripts in `tools/blender/` (Blender as a 
 Sources: MakeHuman community assets (CC0), CMU Graphics Lab Motion Capture Database, Poly Haven and ambientCG (CC0), field recordings from freesound.org (CC0), the crowd's "RO!" from the first game, Protest Strike and Archivo (OFL), three.js (MIT), country-flag-icons (MIT). Trees: "Oak Trees" and "Pine Tree" by LOLIPOP (sketchfab.com/lolipop_1707), CC BY 4.0; they must stay credited in the game (Drummer, Credits).
 
 ## Not there yet
-A test of the online version on real phones, purchases or ads, app icons and the iOS/Android shells.
+A test of the app on real phones, building the iOS shell on a Mac, purchases or ads.
+
+## The app
+
+`app/` holds the shells for Android and iOS (Capacitor, `com.vikingraid.ro`, the id of the old game, so that it is an update). `cd app && npm install && ./build.sh` builds the game, adds the bridge (`app/src/native.js`: taps one can feel, sharing, the button back, the screen that stays on) and puts both into the shells.
+
+- Android: `cd android && ./gradlew assembleDebug` for one to try, which sits beside the one from the store; `bundleRelease` for the store, signed with `app/imzala.cmd`
+- iOS: open `ios/App/App.xcodeproj` on a Mac. Never built so far
+- Raise `versionCode`/`versionName` in `android/app/build.gradle` and `CURRENT_PROJECT_VERSION`/`MARKETING_VERSION` in the Xcode project for each upload
+- `store/`: texts and pictures for the stores. `server/site.src.mjs`: the public pages for privacy and deleting an account
