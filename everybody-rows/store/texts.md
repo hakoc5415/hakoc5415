@@ -27,7 +27,7 @@ EASY TO START, HARD TO PUT DOWN
 ROW AGAINST THE WORLD
 • One table for all players and one for the countries
 • The Journey of the Day: the same for everyone, three tries
-• See the one just ahead of you while you row, and pass them
+• A thunderstorm at sea, a goal in the last minute, a king on his balcony: the big RO decides
 • Every score is counted again by the server, so the table is honest
 
 MAKE YOUR OWN DRUMMER
@@ -62,7 +62,7 @@ BAŞLAMASI KOLAY, BIRAKMASI ZOR
 DÜNYAYA KARŞI KÜREK ÇEK
 • Bütün oyuncular için tek tablo, bir de ülkeler tablosu
 • Günün Yolculuğu: herkese aynı, üç hak
-• Oynarken hemen önündekini gör ve geç
+• Denizde fırtına, son dakikada gol, balkonda kral: büyük RO belirler
 • Her puanı sunucu yeniden sayar, tablo dürüsttür
 
 KENDİ DAVULCUNU YAP
@@ -97,7 +97,7 @@ LETT Å BEGYNNE, VANSKELIG Å LEGGE FRA SEG
 RO MOT HELE VERDEN
 • Én tavle for alle spillere og én for landene
 • Dagens reise: lik for alle, tre forsøk
-• Se den som ligger rett foran deg mens du ror, og ro forbi
+• Storm til havs, mål i siste minutt, kongen på balkongen: den store RO-en avgjør
 • Serveren teller hver poengsum på nytt, så tavla er ærlig
 
 LAG DIN EGEN TROMMIS
