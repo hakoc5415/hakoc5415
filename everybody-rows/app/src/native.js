@@ -14,6 +14,8 @@ if (Capacitor.isNativePlatform()) {
     /** The button that goes back (Android). f: true when there was something to go back from; otherwise the game is put away. */
     back(f) { App.addListener('backButton', () => { if (!f()) quiet(App.minimizeApp()); }); },
   };
-// the phone's own picture of the start goes as soon as ours is painted; whatever happens, it does not stay for ever
+// the phone's own picture of the start shows the studio's words, too: ours begin at the very same size
+  const st = document.getElementById('studio'), w = st?.querySelector('svg').clientWidth; if (w) st.style.setProperty('--from', (Capacitor.getPlatform() === 'android' ? 160 : .245 * Math.max(innerWidth, innerHeight)) / w);
+  // the phone's own picture of the start goes as soon as ours is painted; whatever happens, it does not stay for ever
   const shown = () => requestAnimationFrame(() => requestAnimationFrame(() => quiet(SplashScreen.hide({ fadeOutDuration: 200 })))); if (document.readyState === 'complete') shown(); else addEventListener('load', shown); setTimeout(shown, 4000);
 }

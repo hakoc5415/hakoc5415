@@ -2,14 +2,14 @@
   "appId": "com.vikingraid.ro",
   "appName": "Everybody Rows",
   "webDir": "www",
-  "backgroundColor": "#0a122a",
+  "backgroundColor": "#07090d",
   "android": {
-    "backgroundColor": "#0a122a",
+    "backgroundColor": "#07090d",
     "allowMixedContent": false,
     "minWebViewVersion": 92
   },
   "ios": {
-    "backgroundColor": "#0a122a",
+    "backgroundColor": "#07090d",
     "contentInset": "never",
     "scrollEnabled": false,
     "preferredContentMode": "mobile"
@@ -18,7 +18,7 @@
     "SplashScreen": {
       "launchShowDuration": 8000,
       "launchAutoHide": false,
-      "backgroundColor": "#0a122a",
+      "backgroundColor": "#07090d",
       "showSpinner": false
     },
     "SystemBars": {

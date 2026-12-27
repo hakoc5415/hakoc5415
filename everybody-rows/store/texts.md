@@ -108,6 +108,12 @@ Spill som gjest, eller lag en konto med navn og passord: ingen e-post, ikke noe 
 **Nytt (2.0)**
 Et helt nytt spill! Én tromme, ni steder i 3D, din egen trommis, Dagens reise og en verdenstavle.
 
+## Addresses
+
+Developer: Norient Studio, NORIENT INNOVATION AND DEVELOPMENT AS, norientinndev@gmail.com, https://norientinndev.com/studio
+Privacy: https://everybody-rows-9j0ep.web.app/privacy.html
+Deleting an account: https://everybody-rows-9j0ep.web.app/delete.html
+
 ## For the reviewers
 
 The game can be played without an account ("Play as a guest"). To try accounts: name `reviewdemo`, password as entered in Play Console and App Store Connect.
