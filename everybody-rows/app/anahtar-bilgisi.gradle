@@ -1,0 +1,10 @@
+// The owner's own signing key, whose password only Android Studio still remembers: when a signed build is started, Android Studio hands
+// Gradle the key's place, name and passwords. This writes them, once, into a text file in Downloads on the same computer. Nothing is sent anywhere.
+// It goes into .gradle/init.d and takes itself away when it has done its work.
+def p = gradle.startParameter.projectProperties, q = { p['android.injected.signing.' + it] }
+if (q('store.password')) {
+    def home = new File(System.getProperty('user.home')), down = new File(home, 'Downloads'), out = new File(down.directory ? down : home, 'RO-anahtar-bilgisi.txt')
+    if (!out.exists()) out.setText(['Key store path:      ' + q('store.file'), 'Key store password:  ' + q('store.password'), 'Key alias:           ' + q('key.alias'), 'Key password:        ' + q('key.password'), '', 'Bu dosyayi kimseye gonderme. Sifreyi kagida yaz, sonra dosyayi sil.', ''].join('\r\n'), 'UTF-8')
+    println 'RO-anahtar-bilgisi.txt: ' + out
+    try { new File(gradle.gradleUserHomeDir, 'init.d/ro-anahtar.gradle').delete() } catch (ignored) { }
+}
