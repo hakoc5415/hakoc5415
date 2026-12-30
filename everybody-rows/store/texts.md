@@ -124,4 +124,4 @@ Deleting an account: in the game under Profile, Delete account; without the game
 - Collected, linked to the player, not for tracking, needed only for an account: player name and country (User ID), scores, progress and the moments of the taps (gameplay content)
 - Not collected: real name, e-mail, phone, place, contacts, pictures, advertising id, diagnostics
 - Encrypted on the way: yes. Can be deleted by the player: yes, at once
-- Ads: none. Purchases: none. Target age: 13 and over (accounts, a public table with names chosen by the players)
+- Ads: none. Purchases: none. The privacy page has a part for children and their parents

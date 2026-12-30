@@ -24,6 +24,8 @@ ID=$(cat "$NOTE" 2> /dev/null)
 if [ -z "$ID" ]; then ID=everybody-rows-$(tr -dc a-z0-9 < /dev/urandom | head -c 5); quiet fb projects:create "$ID" --display-name "Everybody Rows" || stop "Proje açılamadı."; echo "$ID" > "$NOTE"; fi
 [[ $ID == everybody-rows-* ]] || stop "Beklenmeyen proje: $ID"
 echo "Proje: $ID"
+# kur.sh site: only the public pages (privacy, delete an account), nothing else is touched
+if [ "$1" = site ]; then say "Sayfalar"; quiet fb deploy --only hosting --project "$ID" || stop "Sayfalar yüklenemedi."; printf '\n\033[1;32mBİTTİ.\033[0m Sayfalar yenilendi:\n  https://%s.web.app/privacy.html\n  https://%s.web.app/delete.html\n' "$ID" "$ID"; exit 0; fi
 
 say "2/7 Ödeme hesabı (Blaze planı)"
 if [ "$(gcloud billing projects describe "$ID" --format='value(billingEnabled)' 2>> "$LOG")" != "True" ]; then
