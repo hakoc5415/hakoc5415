@@ -23,5 +23,5 @@ say "4/5 Hazırlanıyor (birkaç dakika sürebilir)"
 npm install --no-audit --no-fund >> "$LOG" 2>&1 || stop "Parçalar indirilemedi."
 cd everybody-rows/app && npm install --no-audit --no-fund >> "$LOG" 2>&1 || stop "Uygulama parçaları indirilemedi."
 ./build.sh >> "$LOG" 2>&1 || stop "Oyun hazırlanamadı."; [ -f ios/App/App/public/game.js ] || stop "Oyun uygulamaya girmedi."
-say "5/5 Xcode açılıyor"; [ -n "$TRY" ] || open ios/App/App.xcodeproj
+say "5/5 Xcode açılıyor"; [ -n "$TRY$NOOPEN" ] || open ios/App/App.xcodeproj
 printf '\n\033[1;32mBİTTİ.\033[0m Şimdi Xcode penceresinde:\n  1. Solda en üstteki mavi App simgesine, sonra Signing & Capabilities sekmesine bas.\n  2. Team yanında kendi hesabını seç.\n  3. iPhone'"'"'u kabloyla bağla, üstte cihaz olarak onu seç.\n  4. Sol üstteki ▶ düğmesine bas.\n'
