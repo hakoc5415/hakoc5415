@@ -1,0 +1,62 @@
+name: iPhone store
+# Does what stands in everybody-rows/store/apple.do, in this order: any of  team check upload page age send
+#   upload: builds the app and gives it to TestFlight.  page: words and pictures.  send: hands the version to Apple's reviewers (only when the owner has said so).
+# Needs three secrets (Settings > Secrets and variables > Actions), made in App Store Connect > Users and Access > Integrations > App Store Connect API:
+#   ASC_KEY (the whole .p8 file), ASC_KEY_ID, ASC_ISSUER_ID
+on:
+  push:
+    branches: [claude/readme-documentation-review-nuq4gx]
+    paths: ['everybody-rows/store/apple.do']
+permissions:
+  contents: read
+concurrency:
+  group: iphone-store
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      upload: ${{ steps.do.outputs.upload }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: everybody-rows/store }
+      - id: do
+        run: grep -v '^#' everybody-rows/store/apple.do; grep -qx upload everybody-rows/store/apple.do && echo "upload=yes" >> "$GITHUB_OUTPUT" || true
+  upload:
+    needs: plan
+    if: needs.plan.outputs.upload == 'yes'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      ASC_KEY: ${{ secrets.ASC_KEY }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, filter: 'blob:none' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node everybody-rows/store/apple.mjs check
+      - run: npm install --no-audit --no-fund && cd everybody-rows/app && npm install --no-audit --no-fund && ./build.sh
+      - name: Build, sign, send to TestFlight
+        run: |
+          cd everybody-rows/app/ios/App; TEAM=$(node ../../../store/apple.mjs team); K=$RUNNER_TEMP/key.p8; (umask 077; printf '%s\n' "$ASC_KEY" > "$K"); trap 'rm -f "$K"' EXIT
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/App.xcarchive" DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/archive.log" 2>&1 || { grep -E 'error:|FAILED' "$RUNNER_TEMP/archive.log" | head -20; exit 1; }
+          cat > "$RUNNER_TEMP/how.plist" <<P
+          <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>teamID</key><string>$TEAM</string><key>signingStyle</key><string>automatic</string><key>uploadSymbols</key><true/><key>manageAppVersionAndBuildNumber</key><false/></dict></plist>
+          P
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportPath "$RUNNER_TEMP/out" -exportOptionsPlist "$RUNNER_TEMP/how.plist" "${AUTH[@]}" 2>&1 | grep -vE '^\s*$' | tail -n 40; exit "${PIPESTATUS[0]}"
+  rest:
+    needs: [plan, upload]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.upload.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ASC_KEY: ${{ secrets.ASC_KEY }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: everybody-rows }
+      - run: |
+          cd everybody-rows/store; for w in $(grep -v '^#' apple.do | grep -vx upload); do case $w in team|check|page|age|send) echo "== $w"; node apple.mjs "$w";; *) echo "not known: $w"; exit 1;; esac; done
