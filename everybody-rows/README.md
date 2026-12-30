@@ -111,7 +111,7 @@ Everything is modelled and lit by the scripts in `tools/blender/` (Blender as a 
 Sources: MakeHuman community assets (CC0), CMU Graphics Lab Motion Capture Database, Poly Haven and ambientCG (CC0), field recordings from freesound.org (CC0), the crowd's "RO!" from the first game, Protest Strike and Archivo (OFL), three.js (MIT), country-flag-icons (MIT). Trees: "Oak Trees" and "Pine Tree" by LOLIPOP (sketchfab.com/lolipop_1707), CC BY 4.0; they must stay credited in the game (Drummer, Credits).
 
 ## Not there yet
-A test of the app on real phones, building the iOS shell on a Mac, purchases or ads.
+Building the iOS shell on a Mac. No purchases, no ads.
 
 ## The app
 
@@ -119,7 +119,7 @@ A test of the app on real phones, building the iOS shell on a Mac, purchases or 
 
 - Android: `cd android && ./gradlew assembleDebug` for one to try, which sits beside the one from the store; `bundleRelease` for the store, signed with `app/imzala.cmd`
 - iOS: open `ios/App/App.xcodeproj` on a Mac. Never built so far
-- Raise `versionCode`/`versionName` in `android/app/build.gradle` and `CURRENT_PROJECT_VERSION`/`MARKETING_VERSION` in the Xcode project for each upload
+- `app/version.sh 2.1.0` gives both shells the number of the next upload. **How an update is made, and what must not break for players who do not update, stands in `RELEASE.md`**
 - `app/studio.sh out`: the Android project as one folder of its own, to be opened and signed in Android Studio
 - `store/yukle.sh`: one line in Google's Cloud Shell signs the package and puts it into Google Play (test, 20 %, everyone, stop); `store/play.mjs` talks to the Play Developer API
 - `store/`: texts and pictures for the stores. `server/site.src.mjs`: the public pages for privacy and deleting an account
