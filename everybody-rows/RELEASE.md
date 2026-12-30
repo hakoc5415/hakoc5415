@@ -6,7 +6,7 @@ For whoever makes it. What the game is and how it is built stands in `README.md`
 | | Version | From |
 |---|---|---|
 | Google Play | 2.0.0 (200), December 2026, an update of the old game under the same id | game files of commit `dbffccb` |
-| App Store | still the old game, 1.1 (2) | the iOS shell in `app/ios` is ready but was never built on a Mac |
+| App Store | still the old game, 1.1 (2) | 2.0.0 (200) builds on GitHub's Macs with Xcode 26 and rowed through all nine places in a simulated iPhone without an error (December 2026); not yet on a real one |
 | Server and public pages | `server/`, Firebase, europe-west1 | set up by `server/kur.sh` |
 
 ## What must not break
@@ -28,11 +28,19 @@ Not everybody updates. A phone with 2.0.0 goes on talking to the same server.
 
 `store/yukle.sh` can do 6 and 7 from Google's Cloud Shell instead, and stop a release; it has only been rehearsed with a stand-in for Google Play.
 
+## The iPhone
+Nobody needs a Mac for it. `.github/workflows/iphone.yml` builds the app and rows it through in a simulated iPhone (`test/iphone.sh`) whenever the shell changes. `.github/workflows/iphone-store.yml` does what stands in `store/apple.do`, one word a line, when that file is pushed:
+1. `check` what App Store Connect has; `upload` builds, signs and gives the app to TestFlight.
+2. The owner tries it on an iPhone and answers App Privacy, which has no door for programs.
+3. `page` words, pictures (`store/pictures/apple`, 1290 x 2796), reviewer's account as in the version before; `age` lists the answers about age that are missing.
+4. `send`, only after the owner has said so. The version is released by hand after Apple's yes.
+
+It needs the secrets ASC_KEY, ASC_KEY_ID and ASC_ISSUER_ID. `store/apple.mjs` has been held against Apple's own description of the API with a stand-in; the signing has not run yet. `app/mac.sh` is the other way, with Xcode on one's own Mac; the line has been run on a real one.
+
 ## A new machine
 Android SDK command line tools with `platforms;android-36`, `platform-tools` and `build-tools;35.0.0` or newer, `ANDROID_HOME` set, JDK 21; `npm install` in `everybody-rows/` and in `app/`. Browser tests need Playwright (`PLAYWRIGHT` is the path to it). If Maven Central answers 429, a Gradle init script can put Google's mirror of it first.
 
 ## Open
-- The iPhone: `app/mac.sh` fetches, builds and opens Xcode on a Mac; pictures in Apple's size come from `store/shots.cjs`.
 - The stadium: the flag handed over the heads can for a moment show only blue, white and red without the cross, and then looks like another country's.
 - The page for children says that they may play; the audience chosen in Play Console decides whether Google's stricter rules for families apply.
 - The opening picture in the game and the cover in the store are two different pictures.

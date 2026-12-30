@@ -111,14 +111,14 @@ Everything is modelled and lit by the scripts in `tools/blender/` (Blender as a 
 Sources: MakeHuman community assets (CC0), CMU Graphics Lab Motion Capture Database, Poly Haven and ambientCG (CC0), field recordings from freesound.org (CC0), the crowd's "RO!" from the first game, Protest Strike and Archivo (OFL), three.js (MIT), country-flag-icons (MIT). Trees: "Oak Trees" and "Pine Tree" by LOLIPOP (sketchfab.com/lolipop_1707), CC BY 4.0; they must stay credited in the game (Drummer, Credits).
 
 ## Not there yet
-Building the iOS shell on a Mac. No purchases, no ads.
+The app on a real iPhone. No purchases, no ads.
 
 ## The app
 
 `app/` holds the shells for Android and iOS (Capacitor, `com.vikingraid.ro`, the id of the old game, so that it is an update). `cd app && npm install && ./build.sh` builds the game, adds the bridge (`app/src/native.js`: taps one can feel, sharing, the button back, the screen that stays on) and puts both into the shells.
 
 - Android: `cd android && ./gradlew assembleDebug` for one to try, which sits beside the one from the store; `bundleRelease` for the store, signed with `app/imzala.cmd`
-- iOS: open `ios/App/App.xcodeproj` on a Mac. Never built so far
+- iOS: built and rowed through on GitHub's Macs, see `RELEASE.md`; or `ios/App/App.xcodeproj` on a Mac
 - `app/version.sh 2.1.0` gives both shells the number of the next upload. **How an update is made, and what must not break for players who do not update, stands in `RELEASE.md`**
 - `app/studio.sh out`: the Android project as one folder of its own, to be opened and signed in Android Studio
 - `store/yukle.sh`: one line in Google's Cloud Shell signs the package and puts it into Google Play (test, 20 %, everyone, stop); `store/play.mjs` talks to the Play Developer API
