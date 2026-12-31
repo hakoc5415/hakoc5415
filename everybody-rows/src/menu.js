@@ -86,6 +86,8 @@ export class Menu {
   }
   get covers() { return this.leaves.covers; }   // a picture lies over the scene
   get since() { return performance.now() - (this.touched || 0); }
+  /** A finger is on the glass, or was a moment ago: whatever keeps the phone busy steps back. Not while somebody makes a drummer: there one waits for the pieces. */
+  get leafing() { return !this.maker.on && (this.down || this.since < (this.stack.length ? 260 : 900)); }
   get still() { return !this.down && !this.stack.length && this.since > 900; }   // nobody touches anything: the only moment for work
   get busy3d() { return this.stack.length > 0 || this.leaves.moving || this.since < 320; }   // something slides or a sheet lies on top: the scene behind it keeps its last picture
   ready(i) { if (i === this.from) this.leaves.fade(); }   // the real place is on the screen now

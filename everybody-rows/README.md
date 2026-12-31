@@ -64,6 +64,7 @@ A game about the RO, the rowing chant of Norway's football fans. You stand at th
     node --test test/figures.test.mjs   # everybody has two whole hands
     node test/over.cjs               # the last screen: everything can be read, on short, narrow and wide phones
     node test/flow.cjs               # around a journey: stopping, leaving, coming back, a net that breaks
+    node test/packed.cjs             # the menu with pictures packed for the chip, as on phones (?test leaves that out): a sheet must never hold its own pieces back
     node test/maker.cjs              # making a drummer: after the account, as a guest, paying, leaving, every size of phone
     node test/waste.cjs 0 1 2 …      # how often every point of the screen is painted before the picture is done, and by whom: most Android phones really paint what is hidden later
     node test/daily.cjs              # the journey of the day over forty nights, masters, prizes, rivals, by touching them

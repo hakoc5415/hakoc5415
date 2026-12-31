@@ -1,11 +1,11 @@
 // Your own drummer, put together on the phone from small pieces: a body the game has anyway, one of twelve faces, hair, a beard, a hat.
 // Only what is worn is fetched. Skin, hair and eyes are coloured here, the flag is painted on the cheeks, and name and number are printed on the back.
 import * as THREE from 'three';
-import { bin, loadTexture } from './light.js'; import { moves } from './fans.js'; import { image, letters, soon } from './aside.js'; import { LAND } from './lands.js';
+import { bin, loadTexture } from './light.js'; import { moves } from './fans.js'; import { image, letters } from './aside.js'; import { LAND } from './lands.js';
 import { BODY, SKINS, TINTS, HATS, BEARDS, BARE, ARM, PRINT, same } from './look.js';
 const lin = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2), css = (v) => `rgb(${v.map((x) => Math.round(255 * Math.min(1, Math.max(0, x)) ** (1 / 2.2))).join(',')})`, LIGHT_SKIN = lin('#f6d6c0');
 const TYPE = { uv0: [Uint16Array, 2, true], si: [Uint8Array, 4, false], sw: [Uint8Array, 4, true], ex: [Uint8Array, 4, true], mo: [Uint16Array, 1, false] }, FACE = [768, 896], HEAD = 768;
-export const kept = new Map(); const once = (k, f) => { let p = kept.get(k); if (!p) { p = soon(f(), 30000, k); kept.set(k, p); p.catch(() => kept.delete(k)); } return p; };
+export const kept = new Map(); const once = (k, f) => { let p = kept.get(k); if (!p) { p = f(); kept.set(k, p); p.catch(() => kept.delete(k)); } return p; };
 const picture = (url) => once(url, () => image(url));
 const skin = (url) => once(url, () => loadTexture(url, true, { premultiplyAlpha: false }));
 /** One file of pieces: corners as whole numbers, unfolded once. shape(k): the same corners for another face. */

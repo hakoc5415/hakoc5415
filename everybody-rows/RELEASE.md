@@ -19,7 +19,7 @@ Not everybody updates. A phone with 2.0.0 goes on talking to the same server.
 ## The way
 1. Make the change; show it on the preview page (`./build.sh text`) before anything that looks different goes further. Optimise without touching the picture (`test/same.cjs`).
 2. `./app/version.sh 2.1.0`, then the release texts under "What is new" in `store/texts.md`.
-3. Tests: `node --test test/*.test.mjs`, then in a browser `menu flow daily over net card app teach tough`, `soak` from 0 and from 5, `monkey`, `smooth` and `waste` for every place that was touched.
+3. Tests: `node --test test/*.test.mjs`, then in a browser `packed menu maker flow daily over net card app teach tough`, `soak` from 0 and from 5, `monkey`, `smooth` and `waste` for every place that was touched.
 4. Server first, if it changed. Everything: the line at the top of `server/kur.sh`. Only the public pages: the same line with `site` behind it.
 5. `./app/build.sh`, then a debug APK for the owner's phone (`./gradlew assembleDebug`; it sits beside the one from the store as "RO test").
 6. `./app/studio.sh out` and zip `out/EverybodyRows`. The owner unpacks it **over** the folder of the last update, so that Android Studio still fills in key and password: Build, Generate Signed App Bundle, Next, release, Create.
