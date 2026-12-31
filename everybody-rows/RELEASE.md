@@ -5,8 +5,8 @@ For whoever makes it. What the game is and how it is built stands in `README.md`
 ## What players have now
 | | Version | From |
 |---|---|---|
-| Google Play | 2.0.0 (200), December 2026, an update of the old game under the same id | game files of commit `dbffccb` |
-| App Store | still the old game, 1.5 | 2.0.0 (200) builds on GitHub's Macs with Xcode 26 and rowed through all nine places in a simulated iPhone without an error (December 2026); not yet on a real one |
+| Google Play | 2.0.0 (200), December 2026, an update of the old game under the same id. **The screen for making a drummer hangs in it**; 2.0.1 (202) mends that and is with the owner for signing | game files of commit `dbffccb`; 2.0.1: `2db5a04` |
+| App Store | the old game, 1.5, until Apple says yes: 2.0.0 (201) waits for review since 31 December 2026 and goes out by itself afterwards | game files of commit `af15917` |
 | Server and public pages | `server/`, Firebase, europe-west1 | set up by `server/kur.sh` |
 
 ## What must not break
@@ -33,7 +33,7 @@ Nobody needs a Mac for it. `.github/workflows/iphone.yml` builds the app and row
 1. `check` what App Store Connect has; `upload` builds, signs and gives the app to TestFlight, `test` puts the owner into a group there and waits for Apple.
 2. The owner tries it on an iPhone and answers App Privacy, which has no door for programs.
 3. `page` words, pictures (`store/pictures/apple`, 1290 x 2796), reviewer's account as in the version before; `age` lists the answers about age that are missing.
-4. `send`, only after the owner has said so. The version is released by hand after Apple's yes.
+4. `send`, only after the owner has said so. The version is then released by hand after Apple's yes; with `auto` before it, by itself.
 
 It needs the secrets ASC_KEY, ASC_KEY_ID and ASC_ISSUER_ID. `store/apple.mjs` has been held against Apple's own description of the API with a stand-in. Signing and upload worked at the first go (31 December 2026, Xcode 26). **From April 2027 Apple wants Xcode 27:** then change `macos-26` in both workflows. `app/mac.sh` is the other way, with Xcode on one's own Mac; the line has been run on a real one.
 
