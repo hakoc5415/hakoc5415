@@ -5,7 +5,7 @@ For whoever makes it. What the game is and how it is built stands in `README.md`
 ## What players have now
 | | Version | From |
 |---|---|---|
-| Google Play | 2.0.0 (200), December 2026, an update of the old game under the same id. **The screen for making a drummer hangs in it**; 2.0.1 (202) mends that and is with the owner for signing | game files of commit `dbffccb`; 2.0.1: `2db5a04` |
+| Google Play | 2.0.0 (200), December 2026, an update of the old game under the same id. **The screen for making a drummer hangs in it**; 2.0.1 (202) mends that and was uploaded by the owner on 31 December 2026 | game files of commit `dbffccb`; 2.0.1: `2db5a04` |
 | App Store | the old game, 1.5, until Apple says yes: 2.0.0 (201) waits for review since 31 December 2026 and goes out by itself afterwards | game files of commit `af15917` |
 | Server and public pages | `server/`, Firebase, europe-west1 | set up by `server/kur.sh` |
 
