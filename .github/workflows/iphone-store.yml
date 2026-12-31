@@ -39,7 +39,7 @@ jobs:
       - run: npm install --no-audit --no-fund && cd everybody-rows/app && npm install --no-audit --no-fund && ./build.sh
       - name: Build, sign, send to TestFlight
         run: |
-          cd everybody-rows/app/ios/App; TEAM=$(node ../../../store/apple.mjs team); K=$RUNNER_TEMP/key.p8; (umask 077; printf '%s\n' "$ASC_KEY" > "$K"); trap 'rm -f "$K"' EXIT
+          cd everybody-rows/app/ios/App; TEAM=$(node ../../../store/apple.mjs team); K=$RUNNER_TEMP/key.p8; (umask 077; node ../../../store/apple.mjs pem > "$K"); trap 'rm -f "$K"' EXIT
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
           xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination generic/platform=iOS -archivePath "$RUNNER_TEMP/App.xcarchive" DEVELOPMENT_TEAM="$TEAM" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/archive.log" 2>&1 || { grep -E 'error:|FAILED' "$RUNNER_TEMP/archive.log" | head -20; exit 1; }
           cat > "$RUNNER_TEMP/how.plist" <<P
