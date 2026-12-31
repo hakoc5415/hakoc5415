@@ -1,5 +1,6 @@
 name: iPhone store
-# Does what stands in everybody-rows/store/apple.do, in this order: any of  wait team check upload page age send
+# Does what stands in everybody-rows/store/apple.do, in this order: any of  wait team check upload test page age send
+#   test: a TestFlight group with the owner of the account in it, then waits until Apple has worked through the build
 #   wait: until Apple has noticed that an agreement was accepted
 #   upload: builds the app and gives it to TestFlight.  page: words and pictures.  send: hands the version to Apple's reviewers (only when the owner has said so).
 # Needs three secrets (Settings > Secrets and variables > Actions), made in App Store Connect > Users and Access > Integrations > App Store Connect API:
@@ -66,4 +67,4 @@ jobs:
       - uses: actions/checkout@v4
         with: { sparse-checkout: everybody-rows }
       - run: |
-          cd everybody-rows/store; for w in $(grep -v '^#' apple.do | grep -vxE 'upload|wait'); do case $w in team|check|page|age|send) echo "== $w"; node apple.mjs "$w";; *) echo "not known: $w"; exit 1;; esac; done
+          cd everybody-rows/store; for w in $(grep -v '^#' apple.do | grep -vxE 'upload|wait'); do case $w in team|check|test|page|age|send) echo "== $w"; node apple.mjs "$w";; *) echo "not known: $w"; exit 1;; esac; done
