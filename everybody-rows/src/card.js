@@ -1,12 +1,10 @@
 // A picture to show to friends: the place you reached, your drummer in your own shirt, the score, and the question whether they can do better.
 // It is drawn on the phone itself, nothing is sent anywhere. Then the phone's own menu takes over; where a page may not open it, one can save, copy, or hold the picture.
-import { G, dressed } from './stage.js'; import { portrait } from './studio.js'; import { blob } from './aside.js';
+import { G, dressed } from './stage.js'; import { portrait } from './studio.js'; import { image, letters } from './aside.js';
 import { $, again } from './menu.js'; import { T, W, num, fill, LOCALE } from './text.js'; import { CHAPTERS } from './journey.js'; import { FIRES } from './dial.js'; import { worn } from './goods.js'; import { LAND } from './lands.js'; import { HOME } from './server.js';
 const dayName = (k) => new Date(Math.floor(k / 1e4), Math.floor(k / 100) % 100 - 1, k % 100).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' });
 const WI = 1080, HE = 1350, FACE = 'Strike, Archivo, system-ui, sans-serif', NAVY = '#101a3a', SNOW = '#fbfaf7', GOLD = '#ffd23f';
 const HORN = 'M3 4.200L9.600 2.500c.6 6.700 4.600 11.300 12.400 14.200C13.600 21 3.200 17.200 3 4.200z';
-// a file of ours as something that can be painted, whatever the browser thinks of where it comes from
-async function image(url) { const u = URL.createObjectURL(await blob(url)); try { const i = new Image(); i.src = u; await i.decode(); return i; } finally { setTimeout(() => URL.revokeObjectURL(u), 9000); } }
 // letters as in the game: an edge, and the block behind them. They become smaller until they fit
 function words(g, s, x, y, size, { max = WI - 90, fill: c = SNOW, edge = '#e0183c', side = '#b30f30', deep = '#7d0820', block = 1, align = 'center', turn = 0 } = {}) {
   g.font = `${size}px ${FACE}`; const w0 = g.measureText(s).width; if (w0 > max) { size *= max / w0; g.font = `${size}px ${FACE}`; } g.save(); g.translate(x, y); g.rotate(turn); g.textAlign = align; g.lineJoin = 'round'; g.lineWidth = size * (block ? .09 : .16);
@@ -14,7 +12,7 @@ function words(g, s, x, y, size, { max = WI - 90, fill: c = SNOW, edge = '#e0183
 }
 /** card: { ch, score, horns, combo, beat, record, name, land } -> a canvas of 1080 x 1350 */
 export async function draw(d) {
-  const [back, logo, flags] = await Promise.all([image(`assets/ch/${CHAPTERS[d.ch].id}_t.webp`), image('assets/ui/ro.webp'), d.land ? image('assets/ui/flags.webp') : null, document.fonts?.load(`90px Strike`, 'AİğşŞıçøå0' + (d.name || '')).catch(() => 0), document.fonts?.load('700 30px Archivo', 'Aİğşøå').catch(() => 0)]);
+  const [back, logo, flags] = await Promise.all([image(`assets/ch/${CHAPTERS[d.ch].id}_t.webp`), image('assets/ui/ro.webp'), d.land ? image('assets/ui/flags.webp') : null, letters(['90px Strike', 'AİğşŞıçøå0' + (d.name || '')], ['700 30px Archivo', 'Aİğşøå'])]);
   let who; try { who = portrait('arms', 1000); } catch (e) { console.warn('portrait', e.message); who = await image(`assets/ui/bust_${dressed()[0] === 'me' ? 'lars' : dressed()[0]}.webp`); }
   const c = document.createElement('canvas'); c.width = WI; c.height = HE; const g = c.getContext('2d'), fire = FIRES[worn(G.career.d, 'flame')].w; g.imageSmoothingQuality = 'high';
   g.drawImage(back, 0, 300, 1080, 1350, 0, 0, WI, HE); let s = g.createLinearGradient(0, 0, 0, HE); for (const [a, q] of [[0, '#0a122ab0'], [.22, '#0a122a30'], [.42, '#0a122a10'], [.62, '#0a122ad8'], [.74, '#0a122af5'], [1, '#0a122a']]) s.addColorStop(a, q); g.fillStyle = s; g.fillRect(0, 0, WI, HE);

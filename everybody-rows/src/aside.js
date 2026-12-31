@@ -22,8 +22,16 @@ export async function aside(job, data, move = []) {
 // what was fetched ahead of time while somebody looked at the picture of a place
 const kept = new Map(); export const keep = (url, b) => kept.set(url, b), drop = () => kept.clear(), has = (url) => kept.has(url), grab = async (url) => { const b = kept.get(url); if (b) { kept.delete(url); return new Response(b); } return fetch(url); };
 export const blob = async (url) => { const r = await grab(url); if (!r.ok) throw new Error(url); return r.blob(); };
+/** Some phones never answer (iPhones: letters that are asked for, pictures that are opened as an address of their own). Nothing is waited for without end. */
+export const soon = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error('late: ' + what)), ms); })]).finally(() => clearTimeout(t)); };
+export const letters = (...L) => soon(Promise.all(L.map(([font, text]) => document.fonts?.load(font, text))), 2500, 'letters').catch(() => 0);
 // iPhones before iOS 17 and Firefox before 98 open such pictures wrongly or slowly
 const UA = typeof navigator === 'undefined' ? '' : navigator.userAgent, ios = /iP(hone|ad|od).*OS (\d+)_/.exec(UA), saf = /Version\/(\d+).*Safari/.exec(UA), fox = /Firefox\/(\d+)/.exec(UA);
 const bitmaps = typeof createImageBitmap !== 'undefined' && !(ios && +ios[2] < 17) && !(saf && !/Chrome|Android/.test(UA) && +saf[1] < 17) && !(fox && +fox[1] < 98); let fine = bitmaps;
 // a picture ready for the graphics chip, opened away from the game; close() it as soon as it is there
 export async function picture(url) { if (!fine) return null; try { return await createImageBitmap(await blob(url), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch (e) { fine = false; console.warn('picture', e.message); return null; } }
+/** A picture to paint with on a canvas. */
+export async function image(url) {
+  const b = await soon(blob(url), 15000, url); if (bitmaps) try { return await soon(createImageBitmap(b), 6000, url); } catch (e) { console.warn('image', e.message); }
+  const u = URL.createObjectURL(b), i = new Image(); try { await soon(new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(new Error(url)); i.src = u; }), 8000, url); return i; } finally { setTimeout(() => URL.revokeObjectURL(u), 9000); }
+}

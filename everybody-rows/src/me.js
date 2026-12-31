@@ -1,12 +1,12 @@
 // Your own drummer, put together on the phone from small pieces: a body the game has anyway, one of twelve faces, hair, a beard, a hat.
 // Only what is worn is fetched. Skin, hair and eyes are coloured here, the flag is painted on the cheeks, and name and number are printed on the back.
 import * as THREE from 'three';
-import { bin, loadTexture } from './light.js'; import { moves } from './fans.js'; import { blob } from './aside.js'; import { LAND } from './lands.js';
+import { bin, loadTexture } from './light.js'; import { moves } from './fans.js'; import { image, letters, soon } from './aside.js'; import { LAND } from './lands.js';
 import { BODY, SKINS, TINTS, HATS, BEARDS, BARE, ARM, PRINT, same } from './look.js';
 const lin = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2), css = (v) => `rgb(${v.map((x) => Math.round(255 * Math.min(1, Math.max(0, x)) ** (1 / 2.2))).join(',')})`, LIGHT_SKIN = lin('#f6d6c0');
 const TYPE = { uv0: [Uint16Array, 2, true], si: [Uint8Array, 4, false], sw: [Uint8Array, 4, true], ex: [Uint8Array, 4, true], mo: [Uint16Array, 1, false] }, FACE = [768, 896], HEAD = 768;
-export const kept = new Map(); const once = (k, f) => { let p = kept.get(k); if (!p) { p = f(); kept.set(k, p); p.catch(() => kept.delete(k)); } return p; };
-const picture = (url) => once(url, async () => { const u = URL.createObjectURL(await blob(url)); try { const i = new Image(); i.src = u; await i.decode(); return i; } finally { setTimeout(() => URL.revokeObjectURL(u), 9000); } });
+export const kept = new Map(); const once = (k, f) => { let p = kept.get(k); if (!p) { p = soon(f(), 30000, k); kept.set(k, p); p.catch(() => kept.delete(k)); } return p; };
+const picture = (url) => once(url, () => image(url));
 const skin = (url) => once(url, () => loadTexture(url, true, { premultiplyAlpha: false }));
 /** One file of pieces: corners as whole numbers, unfolded once. shape(k): the same corners for another face. */
 const pieces = (url) => once(url, async () => {
@@ -31,7 +31,7 @@ export class Me {
   files(l) { const b = l.face[0], hat = HATS[l.hat], own = hat && !hat.of, hair = !BARE.includes(l.hair), beard = b === 'm' && BEARDS[l.beard]?.mesh, U = (f) => this.url(f); return [[pieces, U(`head_${b}.bin`)], [skin, U('bits.webp')], [picture, U(`skin_${l.face}.webp`)], [picture, U(`scalp_${b}.webp`)], hair && [pieces, U(`hair_${b}_${l.hair}.bin`)], hair && [skin, U(`hair_${l.hair}.webp`)], beard && [pieces, U(`beard_${l.beard}.bin`)], beard && [skin, U('beard.webp')], b === 'm' && l.beard !== 'none' && [picture, U('stubble.webp')], own && [pieces, U(`hat_${l.hat}.bin`)], own && [skin, U((hat.sheet || 'hats') + '.webp')], [picture, this.b + 'ui/flags.webp'], [picture, U(`back_${b}.webp`)]]; }
   wants(l) { return this.files(l).filter(Boolean).map((q) => q[1]); }
   /** Everything a look needs, fetched beforehand; nothing on the screen changes yet. */
-  fetch(l) { return Promise.all([...this.files(l).map((q) => q ? q[0](q[1]) : null), document.fonts?.load('900 90px Archivo', 'Aİğ09').catch(() => 0)]); }
+  fetch(l) { return Promise.all([...this.files(l).map((q) => q ? q[0](q[1]) : null), letters(['900 90px Archivo', 'Aİğ09'])]); }
   /** Put it on. The last call wins, however long the files take. */
   async wear(l) {
     const n = this.n = (this.n || 0) + 1, got = await this.fetch(l); if (n !== this.n) return false; const [head, bits, face, scalp, hairG, hairT, beardG, beardT, stub, hatG, hatT, flags, back] = got, was = this.look, b = l.face[0], K = this.f.kinds[BODY[b]], shape = +l.face[1] - 1, tint = TINTS[l.tint].map((x) => x / .30), tone = lin(SKINS[l.skin]); this.look = { ...l }; this.head = head;

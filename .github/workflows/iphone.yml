@@ -27,7 +27,7 @@ jobs:
           grep -E 'warning:' /tmp/iphone/archive.log | sort -u | head -12 || true
           A=/tmp/App.xcarchive/Products/Applications/App.app; du -sh $A; /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' -c 'Print CFBundleShortVersionString' -c 'Print CFBundleVersion' -c 'Print DTSDKName' -c 'Print MinimumOSVersion' $A/Info.plist; ls $A | head -40; test -f $A/public/game.js; test -f $A/PrivacyInfo.xcprivacy
       - name: Rowed through in a simulated iPhone
-        run: OUT=/tmp/iphone "$HOME/EverybodyRows/everybody-rows/test/iphone.sh" "iPhone 17 Pro"
+        run: ONLY=$(cat "$HOME/EverybodyRows/everybody-rows/test/iphone.only" 2>/dev/null) OUT=/tmp/iphone "$HOME/EverybodyRows/everybody-rows/test/iphone.sh" "iPhone 17 Pro"
       - name: Pictures
         if: always()
         run: rm -rf /tmp/iphone/dd

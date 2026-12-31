@@ -1,8 +1,9 @@
 #!/bin/bash
 # The app inside a simulated iPhone, on a Mac with Xcode: does it start, does every place come up, is there any error? Pictures and the log go to $OUT.
+# ONLY=maker: just the screen for making a drummer and one place
 # test/iphone.sh "iPhone 17 Pro" [folder of the built game]     after app/mac.sh or app/build.sh
 set -e; NAME=${1:-iPhone 17 Pro}; OUT=${OUT:-/tmp/iphone}; mkdir -p "$OUT"; cd "$(dirname "$0")/../app/ios/App"; HERE=$(cd ../../../test && pwd)
-cp "$HERE/iphone.js" App/public/iphone.js; perl -pi -e 's#<script src="native.js">#<script src="iphone.js"></script><script src="native.js">#' App/public/index.html; grep -q iphone.js App/public/index.html
+{ echo "window.ONLY = '$ONLY';"; cat "$HERE/iphone.js"; } > App/public/iphone.js; perl -pi -e 's#<script src="native.js">#<script src="iphone.js"></script><script src="native.js">#' App/public/index.html; grep -q iphone.js App/public/index.html
 undo() { rm -f App/public/iphone.js; perl -pi -e 's#<script src="iphone.js"></script>##' App/public/index.html; }; trap undo EXIT
 xcodebuild -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$OUT/dd" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build > "$OUT/build.log" 2>&1 || { grep -E 'error:|BUILD FAILED' "$OUT/build.log" | head -20; exit 1; }; echo "simulator build ok"
 ID=$(xcrun simctl list devices available | grep -F "$NAME (" | tail -n 1 | grep -oE '[0-9A-F-]{36}'); [ -n "$ID" ] || { echo "no $NAME"; xcrun simctl list devices available | head -40; exit 1; }
