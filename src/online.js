@@ -103,6 +103,10 @@ export async function submitNight(score, km, place) {
   const { fns, fnM } = await ensureInit()
   return (await fnM.httpsCallable(fns, 'submitNight')({ score, km, place })).data }
 
+/** the night of the day: everybody flies the same one */
+export async function submitDay(score, day) { const { fns, fnM } = await ensureInit(); return (await fnM.httpsCallable(fns, 'submitDay')({ score, day })).data }
+export const fetchDay = async (day) => (await top('days/' + day + '/nights', 's')).map((v) => ({ uid: v.id, name: v.name, country: v.country, s: v.s }))
+
 const top = async (name, field) => { const { db, fsM } = await ensureInit(); const s = await fsM.getDocsFromServer(fsM.query(fsM.collection(db, name), fsM.orderBy(field, 'desc'), fsM.limit(100))); const r = []; s.forEach((d) => r.push({ id: d.id, ...d.data() })); return r }
 export const fetchNights = async () => (await top('players', 'night')).filter((v) => v.night > 0).map((v) => ({ uid: v.id, name: v.name, country: v.country, s: v.night, km: v.km || 0 }))
 export const fetchLands = async () => (await top('lands', 'top')).map((v) => ({ country: v.id, s: v.top || 0, n: v.n || 0 }))

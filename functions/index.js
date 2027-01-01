@@ -74,6 +74,16 @@ exports.submitNight = onCall({ region: REGION }, async (req) => {
   });
 });
 
+// the night of the day: days/{yyyymmdd}/nights/{uid}: s, name, country. Only today (or the day just before and after, for other time zones)
+exports.submitDay = onCall({ region: REGION }, async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'login required');
+  const { score, day } = req.data || {}, near = [-1, 0, 1].map((o) => new Date(Date.now() + o * 864e5).toISOString().slice(0, 10).replace(/-/g, ''));
+  if (!Number.isInteger(score) || score <= 0 || score > MAX_NIGHT || !near.includes(day)) throw new HttpsError('invalid-argument', 'bad day');
+  const p = (await db.doc('players/' + req.auth.uid).get()).data(); if (!p) throw new HttpsError('failed-precondition', 'no profile');
+  const ref = db.doc(`days/${day}/nights/${req.auth.uid}`), was = ((await ref.get()).data() || {}).s || 0; if (score > was) await ref.set({ s: score, name: p.name, country: p.country || '', at: FieldValue.serverTimestamp() });
+  return { s: Math.max(score, was) };
+});
+
 exports.deleteAccount = onCall({ region: REGION }, async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'login required');
   const uid = req.auth.uid;
@@ -90,6 +100,8 @@ exports.deleteAccount = onCall({ region: REGION }, async (req) => {
     }
     await ref.delete();
   }
+  // nights of the last days
+  for (const o of [-2, -1, 0, 1]) { const d = new Date(Date.now() + o * 864e5).toISOString().slice(0, 10).replace(/-/g, ''); try { await db.doc(`days/${d}/nights/${uid}`).delete(); } catch (e) {} }
   await getAuth().deleteUser(uid);
   return { ok: true };
 });

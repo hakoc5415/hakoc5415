@@ -34,6 +34,11 @@ service cloud.firestore {
       allow read: if true;
       allow write: if false;
     }
+    // Günün gecesi: herkes okur, yalnız Cloud Function yazar.
+    match /days/{day}/nights/{uid} {
+      allow read: if true;
+      allow write: if false;
+    }
     // Ülke sıralaması: herkes okur, yalnız Cloud Function yazar.
     match /countries/{code} {
       allow read: if true;

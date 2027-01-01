@@ -67,7 +67,7 @@ export class Game {
       if (k === 'halo' || k === 'miss') e[1].at = this.t
       if (k === 'halo') { st.spray.stars(s.x, s.y, s.vx, e[2] ? 14 : 7); this.flash = e[2] ? .8 : .4 }
       else if (k === 'spark') st.sparks.got(e[1], this.t)
-      else if (k === 'arc') this.flash = 1.3
+      else if (k === 'arc') { this.flash = 1.3; const id = PLACES[this.q(n.k).p].id + ':arc'; this.signs[id] = (this.signs[id] || 0) + 1 }
       else if (k === 'land') { st.spray.burst(s.x, s.y, s.vx, e[3]); st.fox.st.land = e[3] === 2 ? .45 : e[3] ? .7 : 1.1; if (!e[3]) st.shake = .5 }
       else if (k === 'splash') { st.spray.splash(s.x, s.vx); st.shake = .35 }
       else if (k === 'bounce') { st.spray.splash(s.x - 4, s.vx, -3); st.spray.splash(s.x + 3, s.vx, 3); st.fox.st.leap = 1; this.flash = 1.4; st.shake = .3 }
@@ -79,7 +79,7 @@ export class Game {
       else if (k === 'swept') { st.spray.burst(s.x, s.y, s.vx, 0); st.shake = 1.2 }
       else if (k === 'saved' || k === 'power' || k === 'revive') { st.spray.stars(s.x, s.y, s.vx, 50); this.flash = 1.6 }
       else if (k === 'storm') { st.spray.stars(s.x, s.y, s.vx, 120); this.flash = 2.4; st.shake = .5 }
-      else if (k === 'sign') { const id = PLACES[this.q(n.k).p].id; this.signs[id] = (this.signs[id] || 0) + 1 }
+      else if (k === 'sign') { const id = PLACES[this.q(n.k).p].id + ':' + e[1]; this.signs[id] = (this.signs[id] || 0) + 1 }
       else if (k === 'place') this.mark(e[1])
       this.hear(k, e, n); if (k === 'out') { if (this.ask?.()) { this.mode = 'ask'; this.hold = false; this.tell('ask') } else this.rest() } else this.tell(k, e, n) }
     n.ev.length = 0 }
@@ -105,7 +105,7 @@ export class Game {
     const run = this.mode === 'run', storm = run && n.storm > 0 ? ss(0, .9, n.storm) : 0; this.stormK += (storm - this.stormK) * (1 - Math.exp(-dt * 4)); this.cometK += ((run && n.has.comet > 0 ? 1 : 0) - this.cometK) * (1 - Math.exp(-dt * 6)); U.uStorm.value = this.stormK; if (st.post) st.post.last.uniforms.uStorm.value = this.stormK
     const den = q.cave && v.x > q.cave.x0 - 10 && v.x < q.cave.x1 - 4 ? 1 : 0; this.denK = (this.denK || 0) + (den - (this.denK || 0)) * (1 - Math.exp(-dt * 2.5)); if (run) st.cave.set(q.cave ? q : way.at(k + 1), (x) => way.y(x)); else st.cave.set(null)
     this.chainK += (ss(1, 10, n.chain) - this.chainK) * (1 - Math.exp(-dt * .9)); U.uSkyK.value = st.skyK * (run ? .60 + .95 * this.chainK + 1.1 * this.stormK : .95) * (1 - this.dark * .75); U.uExp.value *= 1 - this.dark * .34; this.flash = Math.max(0, this.flash - dt * 2.6); U.uGlow.value = (.42 + .90 * lit + this.flash * .35 + this.stormK * .9 + this.cometK * .6 + this.denK * .5) * (1 - this.dark * .65)
-    st.life.step(dt, v, (w, x) => { this.hear(w, x, n); this.seen[w] = (this.seen[w] || 0) + 1; if (w === 'blow') st.spray.splash(x, 0, -6); if (w === 'crash') { st.spray.splash(x, 4, -6); st.spray.splash(x + 2, 4, -8) } })
+    st.life.step(dt, v, (w, x) => { this.hear(w, x, n); this.seen[w] = (this.seen[w] || 0) + 1; if (w === 'deer') { const id = PLACES[this.q(k).p].id + ':deer'; this.signs[id] = (this.signs[id] || 0) + 1 } if (w === 'blow') st.spray.splash(x, 0, -6); if (w === 'crash') { st.spray.splash(x, 4, -6); st.spray.splash(x + 2, 4, -8) } })
     st.fox.pose(dt || 1e-4, { x: v.x, y: v.y, vx: v.vx, vy: v.vy, on, hold: this.hold, slope: this.mode === 'title' || s.pf ? 0 : way.slope(v.x) * (1 - this.lie * .5), light: lit + this.stormK * .8 + this.cometK * .5, flash: this.flash * .5, t: this.t, sit: this.sit, lie: this.lie, up: this.mode === 'title' ? .55 : 0 }); st.spray.flush()
     if (run || this.mode === 'ask') {
       this.gather(k); const N = this.near; for (const c of N.clouds) if (c.dr) c.y = cloudY(c, v.x); st.halo.set(N.halos, v.x); st.cloud.set(N.clouds, v.x, n.in, this.t); st.falls.set(N.falls, v.x, fallAt); st.powers.set(N.powers, this.t); const pull = n.has.magnet > 0 || n.storm > 0 ? 1 : 0; st.sparks.pull.value += (pull - st.sparks.pull.value) * Math.min(1, dt * 5)
