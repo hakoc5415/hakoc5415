@@ -55,6 +55,13 @@ export class Sound {
     else if (k === 'climb') this.hit('leap', .5, .8, 0, 0, .3) ; else if (k === 'lamp') { const C = this.chord(0, 74, 3); this.from(S, 's', C[0] + 12, .5, 0, 0, 0, .7); this.buzz(8) } else if (k === 'vault') { this.hit('rush', .7); this.buzz([20, 30, 20]) }
     else if (k === 'land') { const how = e[3], pf = e[5]?.kind; if (how === 0) { this.hit('hard', .8); this.buzz(34) } else if (pf) this.hit(pf === 'ship' || pf === 'roof' ? 'deck' : pf === 'bridge' || pf === 'train' ? 'iron' : pf === 'floe' ? 'crack' : 'soft1', .55, 1, 0, 0, .4); else if ((e[4] || 0) > .35) this.hit('soft' + (R() * 4 | 0), .42, .92 + R() * .16, 0, 0, .25) }
     else if (k === 'leap' || k === 'beat') { this.hit('leap', k === 'beat' ? .34 : .42, k === 'beat' ? 1.3 : 1, 0, 0, .18); if (k === 'beat') this.buzz(6) }
+    else if (k === 'blow') { this.hit('rush', .50, 1.9, 0, 0, 0, .10); this.buzz(9) }
+    else if (k === 'kill') { const C = this.chord(0, 66, 8), i = Math.min(7, e[2] - 1); this.now = this.now.filter((a) => a.w > 2); this.hit('burst', .30, 1.5 + .05 * Math.min(8, e[2]), .1, 0, .05, .16); this.note(C[i], .62, .01, .5); if (e[2] > 2) this.from(S, 's', C[i] + 12, .30, .05, 0, 0, .3); this.buzz(Math.min(30, 12 + e[2] * 2)) }
+    else if (k === 'flock') { const C = this.chord(.1, 66, 3); [C[0], C[2], C[0] + 12].forEach((m, i) => this.note(m, .5, .10 + i * .075, 1)); this.buzz([10, 24, 16]) }
+    else if (k === 'peck' || k === 'thorn') { this.hit('hard', .8, k === 'thorn' ? .9 : 1.15); this.low(.45, .5); this.buzz([30, 20, 30]) } else if (k === 'crush') this.hit('crack', .45, 1.2, 0, 0, .2)
+    else if (k === 'caw') this.hit('wings', .6, .8, .2, 0, 1) ; else if (k === 'shot') this.hit('wings', .22, 1.7, .2, 0, .2, .2) ; else if (k === 'spouts') this.hit('splash', .5, .7, .2, .25, 1)
+    else if (k === 'boss') { this.hit(e[1].kind === 'worm' ? 'whale1' : 'storm', .9, e[1].kind === 'worm' ? .72 : .8); this.low(.3, 1.4); this.buzz([40, 60, 60]) } else if (k === 'wound') { this.hit('meteor', .8, 1.1); this.note(this.chord(0, 62, 3)[0], .7, .04, 1.2); this.low(.5, .4); this.buzz([20, 20, 50]) } else if (k === 'slain') { this.hit('blaze', .95, 1.05); this.low(.2, 1); this.buzz([30, 30, 40, 30, 80]) }
+    else if (k === 'gate') { this.hit('power', .7); const C = this.chord(.05, 66, 4); C.forEach((m, i) => this.note(m, .36, .05 + i * .06, .9)); this.buzz([8, 20, 14]) } else if (k === 'nova') this.hit('shield', .5, 1.2, 0, 0, .5) ; else if (k === 'again') { this.hit('blaze', .7); this.buzz([20, 40, 40]) } else if (k === 'mate') this.hit('wings', .25, 2, .1, 0, .4, .15)
     else if (k === 'splash') { this.hit('splash', .8); this.buzz(30) } else if (k === 'skim') this.hit('skim', .45, 1, 0, 0, .6)
     else if (k === 'cloud') { this.hit('storm', .9); this.low(.35, 1.2); this.buzz([24, 40, 34]) } else if (k === 'near') this.hit('far', .45, 1.1, 0, 0, 2)
     else if (k === 'burst') { this.hit('burst', .6, 1, 0, 0, .5); this.buzz(18) } else if (k === 'bump') { this.hit('crack', .7, 1, 0, 0, .5); this.buzz(20) }
@@ -72,14 +79,14 @@ export class Sound {
     const kit = ((g.first || 0) + (run || rest ? Math.floor(k / 4) : 0)) % 4
     if (kit !== this.kit) { if (this.kit >= 0 && t - this.since > 6) { const old = this.kits.get(this.kit); if (old && !this.leaving) { this.leaving = true; to(old.g.gain, 0, .45) } } this.open(kit); const Q = this.kits.get(kit)
       if (Q?.ok && (this.kit < 0 || (this.leaving && part !== this.part))) { this.leaving = false; this.since = t; this.kit = kit; for (const [i, q] of this.kits) to(q.g.gain, i === kit ? 1 : 0, i === kit ? .5 : .1); clearTimeout(this.tidy); this.tidy = setTimeout(() => { for (const i of [...this.kits.keys()]) if (i !== this.kit) this.close(i) }, 5000) } }
-    this.part = part; const q = this.kits.get(this.kit), blaze = run && n.storm > 0
+    this.part = part; const q = this.kits.get(this.kit), blaze = run && n.storm > 0, foe = run && !!n.boss && !blaze
     // strings and their tune; in a storm of light the orchestra instead of them, never on top
-    if (q) { to(q.pad.gain, blaze ? 0 : rest ? .7 : .8, blaze ? .25 : 1.2); to(q.song.gain, blaze || rest ? 0 : .7, blaze ? .25 : 1.2); to(q.high.gain, blaze ? .95 : 0, blaze ? .3 : .9) }
+    if (q) { to(q.pad.gain, blaze ? 0 : rest ? .7 : .8, blaze ? .25 : 1.2); to(q.song.gain, blaze || rest || foe ? 0 : .7, blaze ? .25 : 1.2); to(q.high.gain, blaze ? .95 : foe ? .62 : 0, blaze ? .3 : .9) }
     to(this.tone.frequency, hush ? 900 : run ? n.in ? 420 : 1400 + 9500 * clamp(L * 1.6) ** 1.4 : rest ? 3000 : 9000, n.in ? .08 : .6)
     // one kind of weather at a time: what is nearest wins, the others make room
     const B = this.L, up = clamp((s.y - g.way.y(s.x)) / 40), wet = g.way.water(s.x) && s.y < 16, den = q0.cave && s.x > q0.cave.x0 - 6 && s.x < q0.cave.x1
     let d = 0, side = 0; if (run && g.near) { for (const u of g.near.clouds) { if (u.gone || u.x < s.x - 26 || u.x > s.x + 52) continue; const e = clamp(1 - (Math.hypot(u.x - s.x, u.y - s.y) - u.r) / 34) ** 1.8; if (e > d) { d = e; side = clamp((u.x - s.x) / 30, -.6, .6) } } if (n.in) { d = 1.1; side = 0 } }
-    const ava = run && n.ava ? .35 + .6 * clamp(1 - n.ava.lag / 46) : 0, want = { dread: hush ? 0 : d * .9, slide: hush ? 0 : ava, cave: den && !hush ? .7 : 0, sea: !hush && wet ? .32 : 0, snow: !hush && run && s.on && !s.ice && !s.pf ? .10 + .16 * clamp(v / 38) : 0 }, other = Math.max(want.dread, want.slide, want.cave, want.sea, want.snow)
+    if (run && !hush) d = Math.max(d, clamp((.42 - L) / .42) ** 1.2 * .8); const ava = run && n.ava ? .35 + .6 * clamp(1 - n.ava.lag / 46) : 0, want = { dread: hush ? 0 : d * .9, slide: hush ? 0 : ava, cave: den && !hush ? .7 : 0, sea: !hush && wet ? .32 : 0, snow: !hush && run && s.on && !s.ice && !s.pf ? .10 + .16 * clamp(v / 38) : 0 }, other = Math.max(want.dread, want.slide, want.cave, want.sea, want.snow)
     want.wind = hush ? .03 : (run ? .10 + .16 * up : .12) * (1 - clamp(other * 2.2)); if (want.slide > .3 || want.dread > .45) { want.sea *= .3; want.cave *= .4; want.snow *= .4 } if (want.slide) want.dread *= .5
     for (const w in want) to(B[w].gain, want[w], w === 'snow' ? .07 : w === 'dread' ? n.in ? .05 : .16 : .45); if (this.side.pan) to(this.side.pan, side, .1)
     // the steamer calls once when the fox comes near; the fireworks are far away

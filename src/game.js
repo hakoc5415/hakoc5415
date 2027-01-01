@@ -1,7 +1,7 @@
 // The night as it is lived: title, flight, rest. Joins the rules with everything that can be seen and heard.
 import { Stage } from './world/stage.js'
 import { U } from './world/glsl.js'
-import { Way, Night, DT, cloudY, fallAt, pace } from './rules.js'
+import { Way, Night, DT, cloudY, fallAt, pace, GATES } from './rules.js'
 import { PLACES, FOXES, route, look } from './journey.js'
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }, NONE = []
 
@@ -19,8 +19,8 @@ export class Game {
   async begin(first, o = {}) {
     const seed = o.seed ?? (Math.random() * 2 ** 31 | 0), way = this.way = new Way(this.J, this.forced || route(seed, first, o)); this.first = first; this.seed = seed; this.daily = !!o.daily; await this.ground(0); this.ground(1)
     const q0 = way.at(0), r1 = Math.min(330, q0.x1 - 90); let x = 90, top = -1; for (let q = 60; q < r1; q++) { const y = way.y(q); if (y > top + .02 && !way.water(q)) { top = y; x = q } else if (top > 2.5 && y < top - 2) break } q0.seat = x
-    const n = this.night = new Night(way, { x, y: 0, far: first * 160, sliced: true, shield: o.shield, len: o.len, kind: o.kind }), s = n.s; s.x = x + .5; s.y = way.y(s.x) + 1.08; s.on = true; s.vx = 0
-    Object.assign(this, { mode: 'title', sit: 1, lie: 0, dark: 0, shown: -1, runT: 0, restT: 0, acc: 0, hold: false, held: false, cut: true, startX: s.x, cloudX: s.x, dry: 0, seen: {}, signs: {}, px: s.x, py: s.y, moments: new Map(), marks: new Map([[0, 0]]), look: 0, near: null, nearK: '' })
+    const n = this.night = new Night(way, { x, y: 0, far: first * 160, sliced: true, shield: o.shield, len: o.len, kind: o.kind, tal: o.tal }), s = n.s; s.x = x + .5; s.y = way.y(s.x) + 1.08; s.on = true; s.vx = 0
+    Object.assign(this, { mode: 'title', sit: 1, lie: 0, dark: 0, shown: -1, runT: 0, restT: 0, acc: 0, hold: false, held: false, cut: true, startX: s.x, cloudX: s.x, dry: 0, seen: {}, signs: {}, px: s.x, py: s.y, moments: new Map(), marks: new Map([[0, 0]]), look: 0, near: null, nearK: '', stop: 0, slowT: 0, from: null })
     this.st.coat(true); this.st.rib.clear(s.x, s.y); this.st.q = null; this.st.life.whale.at = null; this.st.life.clear(); this.around() }
 
   /** which scenes lie around the fox; the next ones are fetched in time */
@@ -58,7 +58,7 @@ export class Game {
 
   /** everything that hangs in the air of this scene and the next, put together once and not in every picture */
   gather(k) {
-    const n = this.night, a = n.parts.get(k), b = n.parts.get(k + 1), key = k + (b ? '+' : ''); if (this.nearK === key) return; this.nearK = key; const all = (w) => b ? a[w].concat(b[w]) : a[w]; this.near = { halos: all('halos'), clouds: all('clouds'), falls: all('falls'), powers: all('powers'), lamps: all('lamps') }; this.st.lamps.load(this.near.lamps)
+    const n = this.night, a = n.parts.get(k), b = n.parts.get(k + 1), key = k + (b ? '+' : ''); if (this.nearK === key) return; this.nearK = key; const all = (w) => b ? a[w].concat(b[w]) : a[w]; this.near = { halos: all('halos'), clouds: all('clouds'), falls: all('falls'), powers: all('powers'), lamps: all('lamps'), birds: all('birds'), thorns: all('thorns') }; this.st.lamps.load(this.near.lamps)
     this.st.sparks.load(all('sparks')); this.st.drafts.load(b ? a.q.drafts.concat(b.q.drafts) : a.q.drafts, (x) => this.way.y(x)); this.st.works.load(all('works')) }
 
   events() {
@@ -84,6 +84,18 @@ export class Game {
       else if (k === 'climb') { st.spray.kick(s.x, s.y, 4); st.fox.st.leap = .4 }
       else if (k === 'lamp') { e[1].at = this.t; st.spray.stars(s.x + 1, s.y, s.vx, 16); this.flash = Math.max(this.flash, .6) }
       else if (k === 'vault') { st.spray.burst(s.x, s.y, s.vx, 2); st.spray.stars(s.x, s.y, s.vx, 40); this.flash = 1.2 }
+      else if (k === 'blow') { const T = e[1]; st.fox.st.leap = .9; this.from = [e[2], e[3]]; st.punch = Math.max(st.punch || 0, .35) }
+      else if (k === 'kill') { const [, T, c, by, x, y] = e; T.gone = this.t; st.spray.pop(x, y, 1.3, s.vx * .5); st.spray.stars(x, y, s.vx * .6, by === 'blow' ? 22 : 12); st.foe.ring(x, y, 3.4 + Math.min(c, 10) * .22, this.t); if (by === 'blow') { st.foe.stroke(this.from?.[0] ?? s.x - 8, this.from?.[1] ?? s.y, x, y, this.t); this.stop = .045 + Math.min(.03, c * .004); st.punch = .55 + Math.min(.5, c * .05); st.shake = Math.max(st.shake, .20); this.from = [x, y] } else if (by === 'bolt' || by === 'mate') st.foe.stroke(...(by === 'bolt' ? [s.x, s.y] : [s.x - 1, s.y + 2.5]), x, y, this.t); this.flash = Math.max(this.flash, .8) }
+      else if (k === 'flock') { st.spray.stars(e[2], e[3], s.vx, 46); this.flash = 1.5; this.stop = .09 }
+      else if (k === 'wound') { const [, T, x, y] = e; st.foe.stroke(this.from?.[0] ?? s.x, this.from?.[1] ?? s.y, x - 2, y - 1, this.t); st.foe.ring(x - 2, y - 1, 8, this.t, true); st.foe.wound(); st.spray.pop(x - 2, y - 1, 3, s.vx, true); st.spray.stars(x - 2, y - 1, s.vx, 60); this.stop = .13; st.punch = 1.2; st.shake = .8; this.flash = 1.6 }
+      else if (k === 'slain') { const [, T, x, y] = e; for (let i = 0; i < 4; i++) st.spray.pop(x + (i - 1.5) * 2, y + (i % 2) * 2, 4, s.vx, true); st.spray.stars(x, y, s.vx, 200); st.foe.ring(x, y, 22, this.t, true); st.foe.ring(x, y, 12, this.t); this.stop = .16; this.slowT = .9; st.shake = 1.5; this.flash = 2.6 }
+      else if (k === 'nova') { st.foe.ring(s.x, s.y, e[1], this.t, true); this.flash = 1.2; st.punch = .7 }
+      else if (k === 'peck') { st.foe.ouch(); st.shake = .9; this.stop = .07; st.spray.pop(e[2], e[3], 1.4, s.vx) }
+      else if (k === 'thorn') { st.foe.ouch(); st.shake = 1; this.stop = .07; st.spray.burst(s.x, s.y, s.vx, 0) }
+      else if (k === 'crush') { const q = e[1], x = (q.x0 + q.x1) / 2; q.gone = this.t; st.spray.pop(x, this.way.y(x) + 1, 1.6, s.vx) }
+      else if (k === 'again') { st.spray.stars(s.x, s.y, s.vx, 120); this.flash = 2.4; this.slowT = .6 }
+      else if (k === 'gate') { const g = e[1]; st.foe.ring(g.x, GATES[e[2]], 7, this.t, true); st.spray.stars(s.x, s.y, s.vx, 70); this.flash = 1.8; st.punch = .8 }
+      else if (k === 'boss') { st.shake = .8 }
       else if (k === 'sign') { const id = PLACES[this.q(n.k).p].id + ':' + e[1]; this.signs[id] = (this.signs[id] || 0) + 1 }
       else if (k === 'place') this.mark(e[1])
       this.hear(k, e, n); if (k === 'out') { if (this.ask?.()) { this.mode = 'ask'; this.hold = false; this.tell('ask') } else this.rest() } else this.tell(k, e, n) }
@@ -91,7 +103,7 @@ export class Game {
 
   step(dt) {
     if (this.mode === 'pause') return
-    const { st, night: n, way } = this, s = n.s, v = this.v; if (this.mode === 'ask') dt *= .12; n.ahead(1.2); const slow = n.has.slow > 0 && this.mode === 'run'; this.slowK = (this.slowK || 0) + ((slow ? 1 : 0) - (this.slowK || 0)) * Math.min(1, dt * 6); this.calmK = (this.calmK || 0) + ((this.calm && this.mode === 'run' ? 1 : 0) - (this.calmK || 0)) * Math.min(1, dt * 7); const fast = dt * (1 - .42 * this.slowK) * (1 - .34 * this.calmK); if (this.calm) n.light = Math.max(n.light, .85); this.t += fast; U.uTime.value = this.t; let ground, on = s.on, lit = n.light
+    const { st, night: n, way } = this, s = n.s, v = this.v; if (this.mode === 'ask') dt *= .12; n.ahead(1.2); const slow = n.has.slow > 0 && this.mode === 'run'; this.slowK = (this.slowK || 0) + ((slow ? 1 : 0) - (this.slowK || 0)) * Math.min(1, dt * 6); this.calmK = (this.calmK || 0) + ((this.calm && this.mode === 'run' ? 1 : 0) - (this.calmK || 0)) * Math.min(1, dt * 7); const G = n.gate, choose = this.mode === 'run' && G && G.x - s.x < 66 ? 1 : 0; this.chooseK = (this.chooseK || 0) + (choose - (this.chooseK || 0)) * Math.min(1, dt * (choose ? 5 : 9)); let fast = dt * (1 - .42 * this.slowK) * (1 - .34 * this.calmK) * (1 - .46 * this.chooseK); if (this.stop > 0) { this.stop -= dt; fast *= .06 } else if (this.still && this.mode === 'run') fast *= .09; if (this.slowT > 0) { this.slowT -= dt; fast *= .38 } if (this.calm) n.light = Math.max(n.light, .85); this.t += fast; U.uTime.value = this.t; let ground, on = s.on, lit = n.light
     if (this.mode === 'run') {
       this.runT += dt; this.sit = Math.max(0, this.sit - dt * 2.6); this.acc += fast; while (this.acc >= DT && !n.over) { this.acc -= DT; if (this.held && (!this.hold || this.touch || this.runT > .35)) this.held = false; this.px = s.x; this.py = s.y; n.step((this.hold || this.least > 0) && !this.held, this.touch); this.touch = false; if (this.least > 0) this.least-- }
       this.events(); if (this.mode !== 'run') return this.step(0); on = s.on
@@ -114,8 +126,8 @@ export class Game {
     st.fox.pose(dt || 1e-4, { x: v.x, y: v.y, vx: v.vx, vy: v.vy, on, hold: this.hold, slope: this.mode === 'title' || s.pf ? 0 : way.slope(v.x) * (1 - this.lie * .5), light: lit + this.stormK * .8 + this.cometK * .5, flash: this.flash * .5, t: this.t, sit: this.sit, lie: this.lie, doze: this.mode === 'rest' ? ss(this.restD + 2.6, this.restD + 5.2, this.restT) : 0, up: this.mode === 'title' ? .55 : 0 }); st.spray.flush()
     if (run || this.mode === 'ask') {
       this.gather(k); const N = this.near; for (const c of N.clouds) if (c.dr) c.y = cloudY(c, v.x); st.halo.set(N.halos, v.x); st.cloud.set(N.clouds, v.x, n.in, this.t); st.falls.set(N.falls, v.x, fallAt); st.powers.set(N.powers, this.t); st.lamps.mark(this.t); const pull = n.has.magnet > 0 || n.storm > 0 ? 1 : 0; st.sparks.pull.value += (pull - st.sparks.pull.value) * Math.min(1, dt * 5)
-      const a = n.ava; this.avaK = (this.avaK || 0) + ((a ? 1 : 0) - (this.avaK || 0)) * (1 - Math.exp(-dt * 2.2)); if (a) { this.avaX = st.wide < 1 ? v.x - 11 - a.lag * .34 : v.x - 4 - a.lag * .42; if (a.lag < 26) st.shake = Math.max(st.shake, .22 * (1 - a.lag / 26)) } else if (this.avaK > .01) this.avaX += pace(v.x) * .7 * dt; st.slide.at(this.avaX || 0, way.y(this.avaX || 0), this.avaK)
-    } else if (this.near) { this.near = null; this.nearK = ''; st.halo.set(NONE, 0); st.cloud.set(NONE, 0); st.falls.set(NONE, 0, fallAt); st.powers.set(NONE, 0); st.lamps.load(NONE); st.sparks.load(NONE); st.drafts.load(NONE, () => 0); st.works.load(NONE); st.slide.at(0, 0, 0) }
+      const a = n.ava; this.avaK = (this.avaK || 0) + ((a ? 1 : 0) - (this.avaK || 0)) * (1 - Math.exp(-dt * 2.2)); if (a) { this.avaX = st.wide < 1 ? v.x - 11 - a.lag * .34 : v.x - 4 - a.lag * .42; if (a.lag < 26) st.shake = Math.max(st.shake, .22 * (1 - a.lag / 26)) } else if (this.avaK > .01) this.avaX += pace(v.x) * .7 * dt; st.slide.at(this.avaX || 0, way.y(this.avaX || 0), this.avaK); st.foe.step(n, N, v, dt, this.t, (x) => way.y(x), n.light)
+    } else if (this.near) { this.near = null; this.nearK = ''; st.halo.set(NONE, 0); st.cloud.set(NONE, 0); st.falls.set(NONE, 0, fallAt); st.powers.set(NONE, 0); st.lamps.load(NONE); st.sparks.load(NONE); st.drafts.load(NONE, () => 0); st.works.load(NONE); st.slide.at(0, 0, 0); st.foe.clear() }
     st.frame(v, dt, { back: way.y(v.x - 22), lead: (way.y(v.x - 4) + way.y(v.x + 6) + way.y(v.x + 16) + way.y(v.x + 26)) / 4, ground: this.mode === 'run' && s.pf ? Math.max(ground, s.pf.y(Math.min(v.x, s.pf.x1 - .1)) * .6) : ground, cut: this.cut, mode: this.mode, rest: this.restT, title: this.mode === 'title' ? 1 : Math.max(0, 1 - this.runT / 1.15), wide: this.stormK + this.cometK * 1.2, ava: run ? this.avaK || 0 : 0 }); this.cut = false }
   draw(force) { this.st.draw(force) }
 }

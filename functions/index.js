@@ -55,7 +55,7 @@ exports.submitScore = onCall({ region: REGION }, async (req) => {
 
 // POLARA 2: a night. Kept apart from the scores of the first game (best / countries), which stay as they are:
 //   players/{uid}: night, km, place, nightAt      lands/{country}: top, topName, n
-const MAX_NIGHT = 3000000, MAX_KM = 6000;
+const MAX_NIGHT = 20000000, MAX_KM = 6000;
 exports.submitNight = onCall({ region: REGION }, async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'login required');
   const { score, km, place } = req.data || {};

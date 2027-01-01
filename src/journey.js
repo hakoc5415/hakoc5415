@@ -24,12 +24,12 @@ export const TAILS = [
 // frost: silver in the tips of the hair (with its strength); soul: made of light. cost in sparks, or need: what has to be done first
 export const FOXES = [
   { id: 'red', k: 'fRed', cost: 0, base: [.74, .185, .030], back: [.46, .085, .016], pale: [.88, .82, .74], dark: [.022, .017, .016] },
-  { id: 'arctic', k: 'fArctic', cost: 600, base: [.60, .60, .64], back: [.55, .57, .64], pale: [.68, .68, .70], dark: [.36, .35, .39] },
-  { id: 'cross', k: 'fCross', cost: 1200, base: [.56, .155, .034], back: [.032, .024, .022], pale: [.50, .36, .25], dark: [.018, .015, .015], frost: [.50, .36, .22, .18], wide: .56 },
-  { id: 'blue', k: 'fBlue', cost: 2000, base: [.115, .130, .168], back: [.070, .080, .112], pale: [.19, .21, .26], dark: [.040, .044, .058], frost: [.45, .52, .66, .16] },
-  { id: 'silver', k: 'fSilver', cost: 3200, base: [.030, .031, .038], back: [.016, .016, .021], pale: [.040, .042, .050], dark: [.012, .012, .015], frost: [.72, .78, .90, .42] },
-  { id: 'platinum', k: 'fPlatinum', cost: 5000, base: [.46, .50, .58], back: [.25, .29, .37], pale: [.94, .94, .95], dark: [.14, .15, .19], frost: [.80, .86, .96, .30], wide: .68 },
-  { id: 'soul', k: 'fSoul', cost: 0, need: 24, base: [.2, .5, .4], back: [.2, .4, .5], pale: [.8, .9, .9], dark: [.1, .2, .3], soul: 1 }
+  { id: 'arctic', k: 'fArctic', cost: 600, tal: ['guard'], base: [.60, .60, .64], back: [.55, .57, .64], pale: [.68, .68, .70], dark: [.36, .35, .39] },
+  { id: 'cross', k: 'fCross', cost: 1200, tal: ['reach'], base: [.56, .155, .034], back: [.032, .024, .022], pale: [.50, .36, .25], dark: [.018, .015, .015], frost: [.50, .36, .22, .18], wide: .56 },
+  { id: 'blue', k: 'fBlue', cost: 2000, tal: ['pull', 'rich'], base: [.115, .130, .168], back: [.070, .080, .112], pale: [.19, .21, .26], dark: [.040, .044, .058], frost: [.45, .52, .66, .16] },
+  { id: 'silver', k: 'fSilver', cost: 3200, tal: ['dust', 'call'], base: [.030, .031, .038], back: [.016, .016, .021], pale: [.040, .042, .050], dark: [.012, .012, .015], frost: [.72, .78, .90, .42] },
+  { id: 'platinum', k: 'fPlatinum', cost: 5000, tal: ['mate', 'reach'], base: [.46, .50, .58], back: [.25, .29, .37], pale: [.94, .94, .95], dark: [.14, .15, .19], frost: [.80, .86, .96, .30], wide: .68 },
+  { id: 'soul', k: 'fSoul', cost: 0, need: 24, tal: ['again', 'bolt', 'mate'], base: [.2, .5, .4], back: [.2, .4, .5], pale: [.8, .9, .9], dark: [.1, .2, .3], soul: 1 }
 ]
 /** The night's way: places from south to north and round again, each time another piece of them, in another weather. seed: the same seed gives the
  *  same night. first: where it starts. tame: the very first night goes through the gentlest pieces */
