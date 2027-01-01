@@ -1,4 +1,4 @@
-// Texts of privacy.html, the same as in the game (src/ui/legal.js). Order: tr, en, no, fr, es, it.
+// Texts of privacy.html, the same as in the game (src/ui/legal.js); written by tools/privacy.mjs. Order: tr, en, no, fr, es, it.
 window.POLARA_I18N = {
  "LANGS": [
   {
@@ -42,12 +42,12 @@ window.POLARA_I18N = {
    "Informativa sulla privacy"
   ],
   "privUpdated": [
-   "Son güncelleme: 30 Temmuz 2026",
-   "Last updated: July 30, 2026",
-   "Sist oppdatert: 30. juli 2026",
-   "Dernière mise à jour : 30 juillet 2026",
-   "Última actualización: 30 de julio de 2026",
-   "Ultimo aggiornamento: 30 luglio 2026"
+   "Son güncelleme: 1 Ocak 2027",
+   "Last updated: January 1, 2027",
+   "Sist oppdatert: 1. januar 2027",
+   "Dernière mise à jour : 1er janvier 2027",
+   "Última actualización: 1 de enero de 2027",
+   "Ultimo aggiornamento: 1 gennaio 2027"
   ],
   "privH1": [
    "1. Kapsam ve Veri Sorumlusu",
@@ -58,12 +58,12 @@ window.POLARA_I18N = {
    "1. Ambito e titolare del trattamento"
   ],
   "privB1": [
-   "Bu Gizlilik Politikası, POLARA mobil oyununun (\"Uygulama\") kullanımı sırasında işlenen kişisel verileri kapsar. Veri sorumlusu POLARA geliştirici ekibidir. Uygulamayı kullanarak bu politikayı kabul etmiş sayılırsınız. Politika; KVKK, GDPR ve ilgili uluslararası veri koruma düzenlemeleri gözetilerek hazırlanmıştır.",
-   "This Privacy Policy covers the personal data processed in connection with your use of the POLARA mobile game (the \"App\"). The data controller is the POLARA development team. By using the App, you agree to this Policy. It has been prepared with regard to the GDPR and other applicable international data protection regulations.",
-   "Denne personvernerklæringen dekker personopplysninger som behandles i forbindelse med din bruk av mobilspillet POLARA (\"Appen\"). Behandlingsansvarlig er POLARAs utviklerteam. Ved å bruke Appen godtar du denne erklæringen. Den er utarbeidet i samsvar med GDPR og andre gjeldende internasjonale personvernregler.",
-   "La présente Politique de confidentialité couvre les données personnelles traitées dans le cadre de votre utilisation du jeu mobile POLARA (l'« Application »). Le responsable du traitement est l'équipe de développement de POLARA. En utilisant l'Application, vous acceptez la présente Politique, élaborée conformément au RGPD et aux autres réglementations internationales applicables.",
-   "La presente Política de privacidad cubre los datos personales tratados en relación con su uso del juego móvil POLARA (la \"Aplicación\"). El responsable del tratamiento es el equipo de desarrollo de POLARA. Al usar la Aplicación, usted acepta esta Política, elaborada conforme al RGPD y demás normativas internacionales aplicables.",
-   "La presente Informativa sulla privacy riguarda i dati personali trattati in relazione all'uso del gioco mobile POLARA (l'\"Applicazione\"). Il titolare del trattamento è il team di sviluppo di POLARA. Utilizzando l'Applicazione, l'utente accetta la presente Informativa, redatta in conformità al GDPR e alle altre normative internazionali applicabili."
+   "Bu Gizlilik Politikası, POLARA mobil oyununun (\"Uygulama\") kullanımı sırasında işlenen kişisel verileri kapsar. Veri sorumlusu, Norveç’in Oslo kentindeki Norient Innovation and Development AS’dir. Uygulamayı kullanarak bu politikayı kabul etmiş sayılırsınız. Politika; KVKK, GDPR ve ilgili uluslararası veri koruma düzenlemeleri gözetilerek hazırlanmıştır.",
+   "This Privacy Policy covers the personal data processed in connection with your use of the POLARA mobile game (the \"App\"). The data controller is Norient Innovation and Development AS, Oslo, Norway. By using the App, you agree to this Policy. It has been prepared with regard to the GDPR and other applicable international data protection regulations.",
+   "Denne personvernerklæringen dekker personopplysninger som behandles i forbindelse med din bruk av mobilspillet POLARA (\"Appen\"). Behandlingsansvarlig er Norient Innovation and Development AS, Oslo, Norge. Ved å bruke Appen godtar du denne erklæringen. Den er utarbeidet i samsvar med GDPR og andre gjeldende internasjonale personvernregler.",
+   "La présente Politique de confidentialité couvre les données personnelles traitées dans le cadre de votre utilisation du jeu mobile POLARA (l'« Application »). Le responsable du traitement est Norient Innovation and Development AS, Oslo, Norvège. En utilisant l'Application, vous acceptez la présente Politique, élaborée conformément au RGPD et aux autres réglementations internationales applicables.",
+   "La presente Política de privacidad cubre los datos personales tratados en relación con su uso del juego móvil POLARA (la \"Aplicación\"). El responsable del tratamiento es Norient Innovation and Development AS, Oslo, Noruega. Al usar la Aplicación, usted acepta esta Política, elaborada conforme al RGPD y demás normativas internacionales aplicables.",
+   "La presente Informativa sulla privacy riguarda i dati personali trattati in relazione all'uso del gioco mobile POLARA (l'\"Applicazione\"). Il titolare del trattamento è Norient Innovation and Development AS, Oslo, Norvegia. Utilizzando l'Applicazione, l'utente accetta la presente Informativa, redatta in conformità al GDPR e alle altre normative internazionali applicabili."
   ],
   "privH2": [
    "2. İşlenen Kişisel Veriler",
@@ -74,12 +74,12 @@ window.POLARA_I18N = {
    "2. Dati personali trattati"
   ],
   "privB2": [
-   "Hesap oluşturduğunuzda kullanıcı adınız ve şifreniz işlenir; şifreler geri döndürülemez biçimde şifrelenerek (hash) saklanır, hiçbir zaman düz metin olarak tutulmaz. Ayrıca küresel sıralamanın işletilmesi için ülkeniz ve oyun skorlarınız sunucularımızda saklanır. Başarımlar, kozmetikler ve oyun ilerlemesi yalnızca cihazınızda tutulur. E-posta, telefon numarası, konum veya rehber gibi veriler talep edilmez ve toplanmaz.",
-   "When you create an account, we process your username and password; passwords are stored using irreversible cryptographic hashing and are never kept in plain text. To operate the global leaderboard, your country and game scores are also stored on our servers. Achievements, cosmetics and game progress are kept only on your device. We do not request or collect email addresses, phone numbers, location data or contacts.",
-   "Når du oppretter en konto, behandler vi brukernavnet og passordet ditt; passord lagres med irreversibel kryptografisk hashing og oppbevares aldri i klartekst. For å drifte den globale rangeringen lagres også landet ditt og spillpoengene dine på våre servere. Prestasjoner, kosmetikk og spillfremgang lagres kun på enheten din. Vi ber ikke om og samler ikke inn e-postadresser, telefonnumre, posisjonsdata eller kontakter.",
-   "Lors de la création d'un compte, nous traitons votre nom d'utilisateur et votre mot de passe ; les mots de passe sont stockés au moyen d'un hachage cryptographique irréversible et ne sont jamais conservés en clair. Pour le fonctionnement du classement mondial, votre pays et vos scores de jeu sont également stockés sur nos serveurs. Les succès, cosmétiques et la progression restent uniquement sur votre appareil. Nous ne demandons ni ne collectons d'adresse e-mail, de numéro de téléphone, de données de localisation ou de contacts.",
-   "Al crear una cuenta, tratamos su nombre de usuario y contraseña; las contraseñas se almacenan mediante un hash criptográfico irreversible y nunca se guardan en texto plano. Para operar la clasificación global, también se almacenan en nuestros servidores su país y sus puntuaciones. Los logros, cosméticos y el progreso se conservan solo en su dispositivo. No solicitamos ni recopilamos correo electrónico, número de teléfono, datos de ubicación ni contactos.",
-   "Alla creazione di un account, trattiamo il nome utente e la password; le password sono memorizzate mediante hashing crittografico irreversibile e non sono mai conservate in chiaro. Per il funzionamento della classifica globale, sono inoltre salvati sui nostri server il paese e i punteggi di gioco. Obiettivi, cosmetici e progressi restano solo sul dispositivo. Non richiediamo né raccogliamo indirizzi email, numeri di telefono, dati di localizzazione o contatti."
+   "Hesap oluşturduğunuzda kullanıcı adınız ve şifreniz işlenir; şifreler geri döndürülemez biçimde şifrelenerek (hash) saklanır, hiçbir zaman düz metin olarak tutulmaz. Ayrıca küresel sıralamanın işletilmesi için ülkeniz ve oyun skorlarınız sunucularımızda saklanır. Başarımlar, kozmetikler ve oyun ilerlemesi yalnızca cihazınızda tutulur. E-posta, telefon numarası, konum veya rehber gibi veriler talep edilmez ve toplanmaz. Sunucuda tutulan skorlar en iyi geceniz ile günün gecesindeki sonucunuzdur; günlük sonuçlar birkaç gün sonra silinir. Kartpostallar cihazınızda kalır, yalnızca siz paylaşırsanız başkasına gider.",
+   "When you create an account, we process your username and password; passwords are stored using irreversible cryptographic hashing and are never kept in plain text. To operate the global leaderboard, your country and game scores are also stored on our servers. Achievements, cosmetics and game progress are kept only on your device. We do not request or collect email addresses, phone numbers, location data or contacts. The scores kept on our servers are your best night and your result in the night of the day; daily results are erased after a few days. Postcards stay on your device and reach others only when you share them.",
+   "Når du oppretter en konto, behandler vi brukernavnet og passordet ditt; passord lagres med irreversibel kryptografisk hashing og oppbevares aldri i klartekst. For å drifte den globale rangeringen lagres også landet ditt og spillpoengene dine på våre servere. Prestasjoner, kosmetikk og spillfremgang lagres kun på enheten din. Vi ber ikke om og samler ikke inn e-postadresser, telefonnumre, posisjonsdata eller kontakter. Poengene vi lagrer på serverne våre, er din beste natt og resultatet ditt i dagens natt; daglige resultater slettes etter noen dager. Postkort blir på enheten din og når andre bare når du deler dem.",
+   "Lors de la création d'un compte, nous traitons votre nom d'utilisateur et votre mot de passe ; les mots de passe sont stockés au moyen d'un hachage cryptographique irréversible et ne sont jamais conservés en clair. Pour le fonctionnement du classement mondial, votre pays et vos scores de jeu sont également stockés sur nos serveurs. Les succès, cosmétiques et la progression restent uniquement sur votre appareil. Nous ne demandons ni ne collectons d'adresse e-mail, de numéro de téléphone, de données de localisation ou de contacts. Les scores conservés sur nos serveurs sont votre meilleure nuit et votre résultat à la nuit du jour ; les résultats quotidiens sont effacés après quelques jours. Les cartes postales restent sur votre appareil et ne parviennent à d’autres que si vous les partagez.",
+   "Al crear una cuenta, tratamos su nombre de usuario y contraseña; las contraseñas se almacenan mediante un hash criptográfico irreversible y nunca se guardan en texto plano. Para operar la clasificación global, también se almacenan en nuestros servidores su país y sus puntuaciones. Los logros, cosméticos y el progreso se conservan solo en su dispositivo. No solicitamos ni recopilamos correo electrónico, número de teléfono, datos de ubicación ni contactos. Las puntuaciones guardadas en nuestros servidores son su mejor noche y su resultado en la noche del día; los resultados diarios se borran a los pocos días. Las postales se quedan en su dispositivo y solo llegan a otros si usted las comparte.",
+   "Alla creazione di un account, trattiamo il nome utente e la password; le password sono memorizzate mediante hashing crittografico irreversibile e non sono mai conservate in chiaro. Per il funzionamento della classifica globale, sono inoltre salvati sui nostri server il paese e i punteggi di gioco. Obiettivi, cosmetici e progressi restano solo sul dispositivo. Non richiediamo né raccogliamo indirizzi email, numeri di telefono, dati di localizzazione o contatti. I punteggi conservati sui nostri server sono la notte migliore dell’utente e il suo risultato nella notte del giorno; i risultati giornalieri vengono cancellati dopo pochi giorni. Le cartoline restano sul dispositivo e raggiungono altri solo se l’utente le condivide."
   ],
   "privH3": [
    "3. İşleme Amaçları ve Hukuki Dayanak",

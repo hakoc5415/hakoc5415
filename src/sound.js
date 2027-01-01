@@ -27,7 +27,7 @@ export class Sound {
   /** a loop that is always in step with all the others */
   play(buf, to, len) { const s = this.c.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = PRE; s.loopEnd = PRE + len; s.connect(to); const at = Math.max(this.c.currentTime + .03, this.t0); s.start(at, PRE + ((at - this.t0) % len)); return s }
   async open(k) {
-    if (this.kits.has(k)) return; const c = this.c, q = { g: c.createGain(), s: [], ok: false }; q.g.gain.value = 0; q.g.connect(this.tone); for (const n of LAYERS) { q[n] = c.createGain(); q[n].gain.value = 0; q[n].connect(q.g) } this.kits.set(k, q)
+    if (this.kits.has(k)) return; const c = this.c, q = { g: c.createGain(), s: [], ok: false }; q.g.gain.value = 0; q.g.connect(this.tone); for (const n of LAYERS) { q[n] = c.createGain(); q[n].gain.value = 0; q[n].connect(q.g) } this.kits.set(k, q); if (this.kits.size > 3) for (const i of [...this.kits.keys()]) if (i !== k && i !== this.kit && i !== this.next) this.close(i)
     try { for (const n of LAYERS) { const L = n === 'song' ? T * 2 : T, b = await this.get(n === 'drum' ? TRI[k] ? 'drum3' : 'drum' : `m${k}_${n}`, L); if (this.kits.get(k) !== q) return; q.s.push(this.play(b, q[n], L)); if (n === 'pad') q.ok = true } } catch (e) { console.warn('music', e); this.kits.delete(k) } }
   close(k) { const q = this.kits.get(k); if (!q) return; this.kits.delete(k); q.s.forEach((s) => s.stop()); q.g.disconnect() }
 

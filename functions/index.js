@@ -80,7 +80,9 @@ exports.submitDay = onCall({ region: REGION }, async (req) => {
   const { score, day } = req.data || {}, near = [-1, 0, 1].map((o) => new Date(Date.now() + o * 864e5).toISOString().slice(0, 10).replace(/-/g, ''));
   if (!Number.isInteger(score) || score <= 0 || score > MAX_NIGHT || !near.includes(day)) throw new HttpsError('invalid-argument', 'bad day');
   const p = (await db.doc('players/' + req.auth.uid).get()).data(); if (!p) throw new HttpsError('failed-precondition', 'no profile');
-  const ref = db.doc(`days/${day}/nights/${req.auth.uid}`), was = ((await ref.get()).data() || {}).s || 0; if (score > was) await ref.set({ s: score, name: p.name, country: p.country || '', at: FieldValue.serverTimestamp() });
+  const uid = req.auth.uid, at = (d) => db.doc(`days/${d}/nights/${uid}`), ref = at(day), was = ((await ref.get()).data() || {}).s || 0; if (score > was) await ref.set({ s: score, name: p.name, country: p.country || '', at: FieldValue.serverTimestamp() });
+  // nobody leaves more than the last days behind: what is older goes now, and the rest is known by name when the account is deleted
+  const kept = [...new Set([...(p.days || []), day])], old = kept.filter((d) => !near.includes(d)); if (old.length || kept.length !== (p.days || []).length) { await Promise.all(old.map((d) => at(d).delete())); await db.doc('players/' + uid).set({ days: kept.filter((d) => near.includes(d)) }, { merge: true }); }
   return { s: Math.max(score, was) };
 });
 
@@ -100,8 +102,8 @@ exports.deleteAccount = onCall({ region: REGION }, async (req) => {
     }
     await ref.delete();
   }
-  // nights of the last days
-  for (const o of [-2, -1, 0, 1]) { const d = new Date(Date.now() + o * 864e5).toISOString().slice(0, 10).replace(/-/g, ''); try { await db.doc(`days/${d}/nights/${uid}`).delete(); } catch (e) {} }
+  // the nights of the day, as far as there are any
+  for (const d of ((snap.data() || {}).days || [])) await db.doc(`days/${d}/nights/${uid}`).delete();
   await getAuth().deleteUser(uid);
   return { ok: true };
 });

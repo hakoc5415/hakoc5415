@@ -4,8 +4,10 @@ Finler kuzey ışığına *revontulet* der: tilki ateşi. Bir tilki gece karın 
 Bu oyunda o tilki sensin. Tek parmak: **basılı tut, yüksel; bırak, süzül.** Kar ışık verir, gökyüzü ışık harcar, buz haleleri puan kazandırır.
 
 - Sekiz gerçek yer: Reine, Trollfjord, Senja, Tromsø, Lyngen, Finnmarksvidda, Nordkapp, Svalbard. Dağlar Kartverket'in yükseklik verisinden, yıldızlar gerçek gökyüzünden.
-- Müzik katman katman çalar; her hale, o an çalan akora uyan bir kantele telidir.
-- Her gecenin en güzel anı bir kartpostala dönüşür. Defterde 24 iş ve beş kuyruk rengi vardır.
+- Yerler 24 kısa sahneye bölünmüş, her birinin üç görünümü var; her gece başka bir sıra, başka bir parkur. Çığ, balina, gemi, köprü, havai fişek, yıldız yağmuru, buz mağarası.
+- Kıvılcım toplanır, yedi tilki ve beş güç onunla açılır. Günün gecesi herkese aynıdır. Kar kristalleri, 40 iş, 16 rütbe, yedi günlük seri.
+- Müzik ve sesler gerçek çalgı ve gerçek hava kayıtlarından; müzik katman katman açılır, arp oyun sırasında çalınır, her hale o anki akora uyan bir teldir.
+- Her gecenin en güzel anı bir kartpostala dönüşür.
 - Altı dil (tr, en, no, fr, es, it), yatay ve dikey ekran, çevrimdışı oynanır. Hesap ve sıralama isteğe bağlıdır.
 
 ## Çalıştırma
@@ -21,9 +23,10 @@ npm run preview
 
 ```bash
 node test/pilots.mjs                     # yapay oyuncular: beş ustalık düzeyi ne kadar dayanıyor
-npx vite preview --port 5300 &
+npx vite preview --port 5300 &           # aşağıdakiler playwright ister
 node test/play.mjs night                 # derlenmiş oyunu baştan sona oynar
 node test/play.mjs rooms                 # bütün sayfaları açar
+node test/play.mjs meta                  # hediye, tilki, güç, günün gecesi, ikinci şans
 ```
 
 ## Nerede ne var
@@ -36,19 +39,21 @@ node test/play.mjs rooms                 # bütün sayfaları açar
 | `src/goals.js`, `src/store.js` | Defterdeki işler ve telefonda saklananlar (`polara2`) |
 | `src/world/` | Arazi, deniz, gökyüzü, şerit, tilki, köyler ve hayvanlar, efektler, kamera |
 | `src/ui/` | Yazılar, sayfalar, kartpostal, altı dil |
-| `src/sound.js` | Ses katmanları |
+| `src/sound.js` | Ne zaman neyin ne kadar duyulacağı. Kayıtları `tools/sound.py` hazırlar |
+| `src/native.js` | Yalnız uygulamada: titreşim, paylaşma, geri tuşu, ekranın açık kalması |
 | `src/online.js`, `functions/`, `firestore.rules` | Hesap ve sıralama (Firebase) |
 | `tools/` | Bütün malzemeyi üreten Python betikleri: arazi, yıldızlar, tilki, yapılar, ağaçlar, harita, sesler |
-| `public/privacy.html` | Mağazaların istediği gizlilik sayfası |
-| `android/`, `ios/` | Capacitor projeleri. **Dikkat:** hâlâ ilk POLARA'nın simge, yön ve sürüm ayarlarını taşıyor |
-| `docs/` | Yayın adımları ve mağaza metinleri (ilk POLARA için yazıldı, yayından önce yenilenecek) |
+| `public/privacy.html`, `delete-account.html` | Mağazaların istediği sayfalar. Metin `src/ui/legal.js` içinden gelir (`node tools/privacy.mjs`) |
+| `android/`, `ios/` | Capacitor 8 kabukları. `tools/app.sh 2.0.1` sürümü artırır, test APK'sını ve Android Studio klasörünü `out/` içine koyar |
+| `store/` | Mağaza metinleri, simge, resimler |
+| `docs/GOOGLE-PLAY.md` | Yayın adımları, tek tek |
 
-## Yayından önce yapılacaklar
+## Dikkat
 
-1. `firebase deploy --only firestore:rules,functions --project polara-b2258`: yeni sıralama (`submitNight`, `lands`) için gerekli. İlk oyunun puanlarına dokunmaz.
-2. Capacitor ve hedef Android sürümü yenilenecek, yatay kilit kaldırılacak, yeni simge ve açılış ekranı işlenecek.
-3. Mağaza resimleri ve metinleri yenilenecek.
+- Sunucu: `firebase deploy --only firestore:rules,functions --project polara-b2258`. `submitNight`, `submitDay`, `lands` ve `days` olmadan sıralama boş kalır, oyun yine çalışır.
+- `public/` içindeki adı değişmeyen bir dosya yenilenirse `public/sw.js` içindeki `CACHE` adı da değişmeli, yoksa tarayıcılar eskisini kullanır.
+- `main` dalına giren her şey canlı siteye çıkar.
 
 ## Kaynaklar
 
-Yükseklik verisi © Kartverket (CC BY 4.0), Terrain Tiles (AWS Open Data, Mapzen). Yıldızlar ve Samanyolu: d3-celestial © Olaf Frohn (BSD 3-Clause). Kar, kaya ve su yüzeyleri: Poly Haven, ambientCG (CC0). three.js (MIT). Yazılar: Schibsted Grotesk, Six Caps (SIL OFL 1.1).
+Yükseklik verisi © Kartverket (CC BY 4.0), Terrain Tiles (AWS Open Data, Mapzen). Yıldızlar ve Samanyolu: d3-celestial © Olaf Frohn (BSD 3-Clause). Kar, kaya ve su yüzeyleri: Poly Haven, ambientCG (CC0). Çalgılar: VSCO 2 CE ve VCSL, Versilian Studios (CC0). Doğa kayıtları: freesound.org katılımcıları (CC0; adlar `tools/sound.py` başında). three.js (MIT). Yazılar: Schibsted Grotesk, Six Caps (SIL OFL 1.1; Türkçe büyük harfler `tools/letters.py` ile eklendi).
