@@ -12,8 +12,8 @@ export async function sea(base = './') {
         vec3 c=sky(r); vec2 u=vec2(atan(r.x,-r.z)/3.6+.5,sqrt(clamp(r.y,0.,1.))); c+=texture2D(uSkyA,u).rgb*1.15;
         if(r.z<-.02){ float t=(150.+p.y)/-r.z; float x=vP.x+r.x*t, y=r.y*t; float h=ridge(x); float s=smoothstep(h+5.,h-4.,y); vec3 mt=(uMoonC*.12+uHor*.32)*(.35+.65*n2(vec2(x*.07,y*.16))); c=mix(c,mix(mt,sky(r),.25),s); }
         // the curtain in the mirror: meet the plane it hangs in
-        float d=max(uFox.x-vP.x,0.); float bz=rBack(d); float t=(bz-p.y)/r.z; if(r.z<0.?t>0.:false){ float x=vP.x+r.x*t; float e=uFox.x-3.4-x; if(e>-1.5&&e<420.){ float q=max(e,0.); vec4 b=rib(min(x,uFox.x-1.)); float y=r.y*t, y0=b.x+rRise(q), H=rHigh(q); float k=(y-y0)/H; float a=smoothstep(-.35,.05,k)*exp(-max(k,0.)*2.2); c+=mix(uA1,uA2,smoothstep(.3,1.2,k))*a*b.y*rFade(q+2.)*1.5; } }
+        float d=max(uFox.x-vP.x,0.); float bz=rBack(d); float t=(bz-p.y)/r.z; if(r.z<0.?t>0.:false){ float x=vP.x+r.x*t; float e=uFox.x-3.4-x; if(e>-1.5&&e<420.){ float q=max(e,0.); vec4 b=rib(min(x,uFox.x-1.)); float y=r.y*t, y0=b.x+rRise(q), H=rHigh(q); float k=(y-y0)/H; float a=smoothstep(-.35,.05,k)*exp(-max(k,0.)*2.2); c+=mix(uA1,uA2,smoothstep(.3,1.2,k))*a*b.y*rFade(q+2.)*smoothstep(-1.,26.,e)*.95; } }
         vec3 deep=uZen*.9+vec3(.001,.004,.006); vec3 o=mix(deep,c,f); o+=glow(vP,vec3(0.,1.,0.),.2)*.10; vec3 hv=normalize(uMoon-v); o+=uMoonC*pow(max(dot(n,hv),0.),420.)*1.6;
-        o=haze(o,vP); gl_FragColor=show(o,1.); }` })); m.scale.set(2400, 1, 1500); m.frustumCulled = false
+        o=haze(o,vP); gl_FragColor=show(o,1.); }` })); m.renderOrder = 4; m.scale.set(2400, 1, 1500); m.frustumCulled = false
   return { mesh: m, at(x) { m.position.set(x + 600, 0, -420) }, ridge(line, x0, len) { const d = rd.image.data, n = line.length; for (let i = 0; i < 1024; i++) { const t = i / 1023 * (n - 1), a = t | 0; d[i] = line[a] + (line[Math.min(n - 1, a + 1)] - line[a]) * (t - a) } rd.needsUpdate = true; rx.value.set(x0, len) } }
 }

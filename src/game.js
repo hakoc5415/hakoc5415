@@ -20,7 +20,7 @@ export class Game {
     const way = this.way = new Way(this.J, first); this.first = first; await this.ground(0); this.ground(1)
     let x = 0, top = -1; for (let q = 150; q < 420; q++) { const y = way.y(q); if (y > top + .02 && !way.water(q)) { top = y; x = q } else if (top > 2.5 && y < top - 2) break }
     const n = this.night = new Night(way, { x, y: 0, far: first * way.len * .3, sliced: true }), s = n.s; s.x = x + .5; s.y = way.y(s.x) + 1.08; s.on = true; s.vx = 0
-    Object.assign(this, { mode: 'title', sit: 1, lie: 0, dark: 0, shown: -1, runT: 0, restT: 0, acc: 0, hold: false, held: false, cut: true, startX: s.x, cloudX: s.x, dry: 0, seen: {}, moments: new Map(), marks: new Map([[0, 0]]), look: 0 })
+    Object.assign(this, { mode: 'title', sit: 1, lie: 0, dark: 0, shown: -1, runT: 0, restT: 0, acc: 0, hold: false, held: false, cut: true, startX: s.x, cloudX: s.x, dry: 0, seen: {}, v: { x: s.x, y: s.y, vx: 0, vy: 0 }, px: s.x, py: s.y, moments: new Map(), marks: new Map([[0, 0]]), look: 0 })
     this.st.rib.clear(s.x, s.y); this.st.q = null; this.st.life.whale.at = null; this.around() }
 
   /** which lands lie around the fox; the next ones are fetched in time */
@@ -71,24 +71,27 @@ export class Game {
   step(dt) {
     if (this.mode === 'pause') return
     this.night.ahead(1.5)
-    const { st, night: n, way } = this, s = n.s; this.t += dt; U.uTime.value = this.t; let ground = way.y(s.x), on = s.on, lit = n.light
+    const { st, night: n, way } = this, s = n.s, v = this.v; this.t += dt; U.uTime.value = this.t; let ground, on = s.on, lit = n.light
     if (this.mode === 'run') {
-      this.runT += dt; this.sit = Math.max(0, this.sit - dt * 2.6); this.acc += dt; while (this.acc >= DT && !n.over) { this.acc -= DT; if (this.held && !this.hold) this.held = false; n.step(this.hold && !this.held) }
-      this.events(); if (this.mode !== 'run') return this.step(0); ground = way.y(s.x); on = s.on; if ((this.look += dt) > .5) { this.look = 0; this.remember() }
-      st.rib.put(s.x, s.y + .15, .30 + .70 * n.light, 0); if (s.on && !s.ice) st.spray.run(s.x, s.y, way.slope(s.x), s.vx, Math.round(dt * 190), .35 * s.fresh); if (s.skim) st.spray.run(s.x, 1.5, 0, s.vx, Math.round(dt * 130), .8)
+      this.runT += dt; this.sit = Math.max(0, this.sit - dt * 2.6); this.acc += dt; while (this.acc >= DT && !n.over) { this.acc -= DT; if (this.held && !this.hold) this.held = false; this.px = s.x; this.py = s.y; n.step(this.hold && !this.held) }
+      this.events(); if (this.mode !== 'run') return this.step(0); on = s.on
+      // between two steps of the rules the picture stands between them too: that is what makes the land glide instead of tremble
+      const k = n.over ? 1 : this.acc / DT; v.x = this.px + (s.x - this.px) * k; v.y = this.py + (s.y - this.py) * k; v.vx = s.vx; v.vy = s.vy; ground = way.y(v.x); if ((this.look += dt) > .5) { this.look = 0; this.remember() }
+      st.rib.put(v.x, v.y + .15, .30 + .70 * n.light, 0); if (s.on && !s.ice) st.spray.run(s.x, s.y, way.slope(s.x), s.vx, Math.round(dt * 190), .35 * s.fresh); if (s.skim) st.spray.run(s.x, 1.5, 0, s.vx, Math.round(dt * 130), .8)
     } else if (this.mode === 'rest') {
       this.restT += dt; const t = clamp(this.restT / this.restD, 0, 1), e = 1 - (1 - t) ** 2.4; s.x = this.x0 + (this.stop - this.x0) * e; ground = Math.max(way.y(s.x), this.onIce ? .5 : 0); const gy = ground + 1.15
       s.y = gy + Math.max(0, this.y0 - way.y(this.x0) - 1.15) * (1 - ss(0, .72, t)); on = s.y < gy + .1; s.vx = this.v0 * (1 - t) ** 1.4 + .01; s.vy = on ? 0 : -6; this.lie = clamp((this.restT - this.restD + .5) / 1.5, 0, 1); this.dark = ss(.6, 4.5, this.restT); lit = .30 * (1 - this.dark * .7)
       st.rib.put(s.x, s.y + .15, .5 * (1 - t), 0); if (on && t < .9 && !this.onIce) st.spray.run(s.x, s.y, 0, s.vx, Math.round(dt * 160 * (1 - t)), 0); if (this.onIce) st.floe(this.stop, ss(.5, 1, t))
     } else if (this.mode === 'title') lit = .62 + .10 * Math.sin(this.t * .9)
+    if (this.mode !== 'run') { v.x = s.x; v.y = s.y; v.vx = s.vx; v.vy = s.vy; ground ??= way.y(s.x) }
     this.around()
     // one night turns into the next
     const k = way.seg(s.x), into = s.x - k * way.len, out = ss(way.len - 130, way.len + 60, into), come = into < 60 && k > 0 ? ss(-130, 60, into) : 1; if (come < 1) st.night(this.P(k - 1), this.P(k), come); else st.night(this.P(k), this.P(k + 1), out)
     this.chainK += (ss(1, 10, n.chain) - this.chainK) * (1 - Math.exp(-dt * .9)); U.uSkyK.value = st.skyK * (this.mode === 'run' ? .55 + 1.05 * this.chainK : .9) * (1 - this.dark * .75); U.uExp.value *= 1 - this.dark * .34; this.flash = Math.max(0, this.flash - dt * 2.6); U.uGlow.value = (.40 + .90 * lit + this.flash * .35) * (1 - this.dark * .65)
-    st.life.step(dt, s, (w, x) => { this.hear(w, x, n); this.seen[w] = (this.seen[w] || 0) + 1; if (w === 'blow') st.spray.splash(x, 0, -11); if (w === 'crash') { st.spray.splash(x, 4, -11); st.spray.splash(x + 2, 4, -12) } })
-    st.fox.pose(dt || 1e-4, { x: s.x, y: s.y, vx: s.vx, vy: s.vy, on, hold: this.hold, slope: this.mode === 'title' ? 0 : way.slope(s.x) * (1 - this.lie * .5), light: lit, flash: this.flash * .5, t: this.t, sit: this.sit, lie: this.lie, up: this.mode === 'title' ? .55 : 0 }); st.spray.flush()
+    st.life.step(dt, v, (w, x) => { this.hear(w, x, n); this.seen[w] = (this.seen[w] || 0) + 1; if (w === 'blow') st.spray.splash(x, 0, -11); if (w === 'crash') { st.spray.splash(x, 4, -11); st.spray.splash(x + 2, 4, -12) } })
+    st.fox.pose(dt || 1e-4, { x: v.x, y: v.y, vx: v.vx, vy: v.vy, on, hold: this.hold, slope: this.mode === 'title' ? 0 : way.slope(v.x) * (1 - this.lie * .5), light: lit, flash: this.flash * .5, t: this.t, sit: this.sit, lie: this.lie, up: this.mode === 'title' ? .55 : 0 }); st.spray.flush()
     if (this.mode === 'run') { const c = n.parts.get(k), d = n.parts.get(k + 1); st.halo.set(d && into > way.len - 320 ? c.halos.concat(d.halos) : c.halos, s.x); st.cloud.set(d && into > way.len - 440 ? c.clouds.concat(d.clouds) : c.clouds, s.x, n.in) } else { st.halo.set([], 0); st.cloud.set([], 0) }
-    st.frame(s, dt, { ground, cut: this.cut, mode: this.mode, rest: this.restT, title: this.mode === 'title' ? 1 : Math.max(0, 1 - this.runT / 2.4) }); this.cut = false }
+    st.frame(v, dt, { ground, cut: this.cut, mode: this.mode, rest: this.restT, title: this.mode === 'title' ? 1 : Math.max(0, 1 - this.runT / 2.4) }); this.cut = false }
   draw(force) { this.st.draw(force) }
 }
 /** the furthest place reached tonight, 0 to 7 */

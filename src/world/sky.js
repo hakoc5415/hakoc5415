@@ -4,20 +4,20 @@ const AW = 512, AH = 192
 export async function sky(base = './') {
   const g = new T.Group(); const milky = await img(base + 'sky/milky.webp'), rot = new T.Matrix3()
   const moonT = { value: 0 }
-  const dome = new T.Mesh(new T.SphereGeometry(1, 48, 24), mat({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: { uMilky: { value: milky }, uRot: { value: rot }, uDisc: moonT },
+  const dome = new T.Mesh(new T.SphereGeometry(1, 48, 24), mat({ side: T.BackSide, depthWrite: false, depthTest: true, depthFunc: T.LessEqualDepth, uniforms: { uMilky: { value: milky }, uRot: { value: rot }, uDisc: moonT },
     vertexShader: `varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*10.,1.); gl_Position=p.xyww; }`,
     fragmentShader: /* glsl */`uniform sampler2D uMilky; uniform mat3 uRot; uniform float uDisc; varying vec3 vD;
       void main(){ vec3 d=normalize(vD); vec3 c=sky(d); vec3 q=uRot*d; float ra=atan(q.y,q.x)/(2.*PI); float m=texture2D(uMilky,vec2(fract(ra),.5-asin(clamp(q.z,-1.,1.))/PI)).r; c+=vec3(.060,.066,.086)*m*m*smoothstep(.02,.35,d.y)*clamp(1.-uHor.b*1.4,0.,1.);
         if(d.y>-.02){ vec2 u=vec2(atan(d.x,-d.z)/3.6+.5,sqrt(clamp(d.y,0.,1.))); c+=texture2D(uSkyA,u).rgb*smoothstep(-.02,.06,d.y); }
         float a=dot(d,uMoon); if(uDisc>.01){ float r=acos(clamp(a,-1.,1.)); vec3 e=normalize(cross(uMoon,vec3(0.,1.,0.))); vec3 f=cross(e,uMoon); vec2 k=vec2(dot(d,e),dot(d,f))/.021; float s=smoothstep(1.04,.97,length(k)); float sea=n2(k*2.1+3.)*.6+n2(k*4.7+9.)*.4; c=mix(c,vec3(1.35,1.32,1.22)*(.62+.5*sea)*uDisc,s*(a>0.?1.:0.)); c+=vec3(.55,.62,.78)*uDisc*(.030/(r*9.+.06)+.30*exp(-r*26.))*(a>0.?1.:0.)*.35; c+=vec3(.5,.56,.7)*uDisc*.06*smoothstep(.022,.0,abs(r-.384)); }
-        gl_FragColor=show(c,1.); }` })); dome.renderOrder = -10; dome.frustumCulled = false; g.add(dome)
+        gl_FragColor=show(c,1.); }` })); dome.renderOrder = 9;             /* last of the solid things: only where nothing stands before it */ dome.frustumCulled = false; g.add(dome)
   const raw = new Int16Array(await (await fetch(base + 'sky/stars.bin')).arrayBuffer()), n = raw.length / 5, P = new Float32Array(n * 3), S = new Float32Array(n * 2)
   for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) P[i * 3 + k] = raw[i * 5 + k] / 32000; S[i * 2] = raw[i * 5 + 3] / 1000 - 2; S[i * 2 + 1] = raw[i * 5 + 4] / 1000 }
   const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.BufferAttribute(P, 3)); sg.setAttribute('aS', new T.BufferAttribute(S, 2)); const dpr = { value: 1 }
   const stars = new T.Points(sg, mat({ ...add, depthTest: true, uniforms: { uRot: { value: rot }, uDpr: dpr },
     vertexShader: /* glsl */`uniform mat3 uRot; uniform float uDpr; attribute vec2 aS; varying vec3 vC; varying float vR;
       void main(){ vec3 d=transpose(uRot)*position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(d*10.,1.); gl_Position=p.xyww; float f=pow(2.512,-(aS.x-1.)); float k=clamp(pow(f,.42),.10,2.6); float tw=.80+.20*sin(uTime*(3.+h1(position.x*91.)*6.)+position.y*700.)*smoothstep(.9,.1,d.y); vec3 c=mix(mix(vec3(.68,.80,1.),vec3(1.),smoothstep(-.1,.5,aS.y)),vec3(1.,.74,.48),smoothstep(.6,1.6,aS.y)); float ex=exp(-.10/max(d.y,.03)); vC=c*k*tw*ex*clamp(1.25-dot(sky(d),vec3(.3,.5,.2))*3.4,0.,1.); vR=(1.5+1.9*k)*uDpr; gl_PointSize=vR; if(d.y<.005) gl_Position=vec4(2.,2.,2.,1.); }`,
-    fragmentShader: `varying vec3 vC; void main(){ float r=length(gl_PointCoord-.5)*2.; float a=exp(-r*r*5.)*(1.-r); gl_FragColor=vec4(vC*a*1.25,1.); }` })); stars.renderOrder = -9; stars.frustumCulled = false; g.add(stars)
+    fragmentShader: `varying vec3 vC; void main(){ float r=length(gl_PointCoord-.5)*2.; float a=exp(-r*r*5.)*(1.-r); gl_FragColor=lum(vC*a*1.25); }` })); stars.renderOrder = -9; stars.frustumCulled = false; g.add(stars)
   // northern lights high above: marched through once, small, every second picture; sky and water read the same picture
   const rt = new T.WebGLRenderTarget(AW, AH, { type: T.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }); U.uSkyA.value = rt.texture
   const q = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { ...U, uShift: { value: 0 } }, vertexShader: `varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: HEAD + /* glsl */`varying vec2 vU; uniform float uShift;

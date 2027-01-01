@@ -24,7 +24,7 @@ export function ribbon() {
           float lo=smoothstep(0.,mix(.46,.16,smoothstep(0.,50.,vD)),v); lo*=lo; float up=exp(-v*mix(1.9,3.7-1.7*r1,far))*(1.-smoothstep(.55,1.,v)); float nr=exp(-vD*.045); ray=mix(ray,(.30+1.25*pow(n1(v*7.+s*.03+n1(s*.12)*2.),2.)+.5*n1(v*19.-s*.05)),nr*.85); float a=lo*up*ray*vR.y*rFade(vD)*mix(ed,1.,nr)*1.05*(1.-nr*.35);
           vec3 c=mix(uA1*.55+uA2*.75,uA1,smoothstep(.03,.20,v)); c=mix(c,uA2*.55+uA3*.55,smoothstep(.30,.85,v)*far*.9); c=mix(c,vec3(.72,1.,.86),exp(-vD*.16)*.5+.28*smoothstep(.5,1.6,a)); o=c*a;
         #endif
-        o*=exp(-length(vP-uEye)*uHaze*.4); gl_FragColor=vec4(1.-exp(-pow(max(o,0.),vec3(.66))*1.05),1.); }` })); m.frustumCulled = false; m.renderOrder = soft ? 19 : 20; return m }
+        o*=exp(-length(vP-uEye)*uHaze*.4); gl_FragColor=lum(1.-exp(-pow(max(o,0.),vec3(.66))*1.05)); }` })); m.frustumCulled = false; m.renderOrder = soft ? 19 : 20; return m }
   const g = new T.Group(); g.add(make(true), make(false)); let last = null
   return { mesh: g, copy: () => data.slice(), swap(d) { const was = data.slice(); data.set(d); tex.needsUpdate = true; return was }, put(x, y, light, extra = 0) { const a = Math.floor(x); if (last === null || a - last > RIB || a < last) last = a - 1; for (let i = last + 1; i <= a; i++) { const o = ((i % RIB) + RIB) % RIB * 4; data[o] = h(y); data[o + 1] = h(light); data[o + 2] = h(extra); data[o + 3] = h(0) } if (a > last) { last = a; tex.needsUpdate = true } }, clear(x, y) { for (let i = 0; i < RIB; i++) { data[i * 4] = h(y); data[i * 4 + 1] = 0 } last = Math.floor(x); tex.needsUpdate = true } }
 }

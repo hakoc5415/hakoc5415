@@ -29,9 +29,18 @@ vec3 glow(vec3 p,vec3 n,float wrap){                     // light of fox and rib
 vec3 haze(vec3 c,vec3 p){ vec3 v=p-uEye; float l=length(v); float low=exp(-max(p.y,0.)*.035); float k=1.-exp(-l*uHaze*(.45+.9*low)); return mix(c,sky(vec3(v.x,max(v.y,0.)*.6+l*.012,v.z)/l)*1.04,k); }
 `
 export const TAIL = /* glsl */`
+#ifdef HDR
+vec4 show(vec3 c,float a){ c=max(c*uExp,0.); float n=h2(gl_FragCoord.xy+fract(uTime)*61.)-.5; return vec4(c*(1.+n*.030)+n*.0006,a); }
+vec4 lum(vec3 c){ c=max(c,0.); return vec4(min(c*c*(.72+.95*c*c),9.),1.); }
+#else
+vec4 lum(vec3 c){ return vec4(c,1.); }
 vec4 show(vec3 c,float a){ c*=uExp*1.22; float lu=dot(c,vec3(.25,.6,.15)); c=max(mix(vec3(lu),c,1.16),0.); c=c*(1.+c*.10)/(1.+c*.74); c=pow(c,vec3(.4545)); c=mix(c,c*c*(3.-2.*c),.42); c+=(h2(gl_FragCoord.xy+fract(uTime)*61.)-.5)/200.; return vec4(c,a); }
+#endif
 `
-export const mat = (o) => { const m = new T.ShaderMaterial({ ...o, uniforms: { ...U, ...(o.uniforms || {}) }, vertexShader: HEAD + o.vertexShader, fragmentShader: HEAD + TAIL + o.fragmentShader }); return m }
+/** set once, before the first material: does the picture hold real light (post.js)? */
+export const light = (on) => { GL.hdr = on; add.blendDst = on ? T.OneFactor : T.OneMinusSrcColorFactor }
+const GL = { hdr: false }
+export const mat = (o) => { const m = new T.ShaderMaterial({ ...o, defines: { ...(o.defines || {}), ...(GL.hdr ? { HDR: 1 } : {}) }, uniforms: { ...U, ...(o.uniforms || {}) }, vertexShader: HEAD + o.vertexShader, fragmentShader: HEAD + TAIL + o.fragmentShader }); return m }
 export const add = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcColorFactor, blendEquation: T.AddEquation }     // light on light, never burnt out
 export const img = async (url, o = {}) => {
   const b = await (await fetch(url)).blob(); const i = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); if (o.raw) return i
