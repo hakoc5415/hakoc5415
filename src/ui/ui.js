@@ -79,8 +79,8 @@ export class UI {
   /** every rule is said once, at the moment it matters */
   teach(dt, n) {
     const S = this.say, H = D.hints, g = this.g, s = n.s, now = g.t, E = this.$.hint; if (g.hold && !g.held) S.held += dt; else { if (S.now !== 'hLet') S.held = 0; if (!s.on) S.free += dt }
-    const show = (k, sec, done) => { S.now = k; S.until = sec ? now + sec : 0; S.done = done; E.textContent = t(k); E.className = 'hint fade on' + (LESSON.includes(k) ? ' lesson ' + k : ''); if (LESSON.includes(k)) g.calm = true }, hide = () => { g.calm = false; H[S.now] = 1; S.now = null; S.next = now + 1.1; E.classList.remove('on'); save() }
-    if (S.now) { if (S.until ? now > S.until : S.done()) hide(); return } if (now < S.next || g.runT < .9) return
+    const show = (k, sec, done) => { S.now = k; S.until = sec ? now + sec : 0; S.done = done; E.textContent = t(k); E.className = 'hint fade on' + (LESSON.includes(k) ? ' lesson ' + k : ''); S.began = g.runT; if (LESSON.includes(k)) g.calm = true }, hide = () => { g.calm = false; H[S.now] = 1; S.now = null; S.next = now + 1.1; E.classList.remove('on'); save() }
+    if (S.now) { if (g.calm && g.runT - S.began > 12) g.calm = false; if (S.until ? now > S.until : S.done()) hide(); return } if (now < S.next || g.runT < .9) return
     // the four things a finger can do. Each stays until it has been done; the night holds its breath meanwhile and costs no light
     if (!H.hTap) { S.jumps = 0; return show('hTap', 0, () => S.jumps > 1) } if (!H.hHold) { S.held = 0; return show('hHold', 0, () => S.held > .5) } if (!H.hLet) { S.free = 0; return show('hLet', 0, () => S.free > .7 || (s.on && !g.hold)) } if (!H.hAir) { S.beats = 0; return show('hAir', 0, () => S.beats > 0) }
     const part = n.parts.get(Math.max(0, n.k)), ahead = (L, d) => L.some((q) => q.x > s.x + 12 && q.x < s.x + d)
