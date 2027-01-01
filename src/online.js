@@ -1,10 +1,9 @@
-// POLARA — çevrimiçi katman (Firebase Auth + Firestore + Cloud Functions)
-// FIREBASE_CONFIG boşsa hiçbir şey yüklenmez; oyun çevrimdışı modda çalışır.
-// Firebase SDK'sı dinamik import ile yüklenir — oyunun ilk açılışını yavaşlatmaz.
+// Accounts and rankings (Firebase Auth, Firestore, Cloud Functions). Nothing of it is loaded before somebody needs it.
+// The nights of this game are kept apart from the scores of the first POLARA: field "night" of a player, collection "lands".
 
 import { FIREBASE_CONFIG, FIREBASE_EMULATOR } from './firebase-config.js';
 
-// kullanıcı adı: 3-20 karakter, harf/rakam/altçizgi/tire (e-posta yerel kısmına gömülür)
+// a name: 3 to 20 letters, digits, _ or - (it becomes the first half of an address that is never shown)
 export const USERNAME_RE = /^[a-zA-Z0-9_-]{3,20}$/;
 const EMAIL_DOMAIN = 'polara.users';
 
@@ -40,7 +39,7 @@ async function ensureInit() {
 
 function userEmail(name) { return name.toLowerCase() + '@' + EMAIL_DOMAIN; }
 
-// Firebase hata kodları → oyunun i18n hata anahtarları
+// what went wrong, as a key of ui/legal.js
 function mapErr(e) {
   const c = (e && e.code) || '';
   if (c.includes('email-already-in-use')) return 'errTaken';
@@ -51,7 +50,7 @@ function mapErr(e) {
   return 'errNet';
 }
 
-// oturum açık kullanıcıyı (varsa) profiliyle döndürür — açılışta çağrılır
+// whoever is still signed in, or null
 export async function restoreSession() {
   const { auth, db, fsM, authM } = await ensureInit();
   const user = await new Promise((resolve) => {
@@ -99,35 +98,20 @@ export async function logout() {
   try { await fb.authM.signOut(fb.auth); } catch (e) {}
 }
 
-// yeni kişisel rekoru sunucuya bildirir (doğrulama Cloud Function'da)
-export async function submitScore(score) {
-  const { fns, fnM } = await ensureInit();
-  const call = fnM.httpsCallable(fns, 'submitScore');
-  const res = await call({ score });
-  return res.data; // { best }
-}
+/** the best night goes to the server, which checks it */
+export async function submitNight(score, km, place) {
+  const { fns, fnM } = await ensureInit()
+  return (await fnM.httpsCallable(fns, 'submitNight')({ score, km, place })).data }
 
-// ilk 100 oyuncu
-export async function fetchLeaderboard() {
-  const { db, fsM } = await ensureInit();
-  const q = fsM.query(fsM.collection(db, 'players'), fsM.orderBy('best', 'desc'), fsM.limit(100));
-  const snap = await fsM.getDocs(q);
-  const rows = [];
-  snap.forEach((d) => { const v = d.data(); if ((v.best || 0) > 0) rows.push({ name: v.name, country: v.country, s: v.best || 0, uid: d.id }); });
-  return rows;
-}
+/** the night of the day: everybody flies the same one */
+export async function submitDay(score, day) { const { fns, fnM } = await ensureInit(); return (await fnM.httpsCallable(fns, 'submitDay')({ score, day })).data }
+export const fetchDay = async (day) => (await top('days/' + day + '/nights', 's')).map((v) => ({ uid: v.id, name: v.name, country: v.country, s: v.s }))
 
-// ülke sıralaması (Cloud Function günceller: en iyi skor + oyuncu sayısı)
-export async function fetchCountries() {
-  const { db, fsM } = await ensureInit();
-  const q = fsM.query(fsM.collection(db, 'countries'), fsM.orderBy('top', 'desc'), fsM.limit(100));
-  const snap = await fsM.getDocs(q);
-  const rows = [];
-  snap.forEach((d) => { const v = d.data(); rows.push({ country: d.id, top: v.top || 0, n: v.n || 0 }); });
-  return rows;
-}
+const top = async (name, field) => { const { db, fsM } = await ensureInit(); const s = await fsM.getDocsFromServer(fsM.query(fsM.collection(db, name), fsM.orderBy(field, 'desc'), fsM.limit(100))); const r = []; s.forEach((d) => r.push({ id: d.id, ...d.data() })); return r }
+export const fetchNights = async () => (await top('players', 'night')).filter((v) => v.night > 0).map((v) => ({ uid: v.id, name: v.name, country: v.country, s: v.night, km: v.km || 0 }))
+export const fetchLands = async () => (await top('lands', 'top')).map((v) => ({ country: v.id, s: v.top || 0, n: v.n || 0 }))
 
-// hesabı ve verileri kalıcı siler (Cloud Function: auth + Firestore)
+/** the account and everything that belongs to it are deleted for good */
 export async function deleteAccount() {
   const { fns, fnM } = await ensureInit();
   const call = fnM.httpsCallable(fns, 'deleteAccount');

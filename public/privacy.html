@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>POLARA — Gizlilik Politikası / Privacy Policy</title>
+  <title>POLARA: Privacy Policy</title>
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
-  <script src="./i18n.js"></script>
+  <script src="./privacy.js"></script>
   <style>
     body { margin: 0; background: #03050e; color: #cfd9ee; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
     .wrap { max-width: 640px; margin: 0 auto; padding: 32px 20px 60px; }
@@ -32,8 +32,8 @@
     (function () {
       var I = window.POLARA_I18N;
       var order = ['tr', 'en', 'no', 'fr', 'es', 'it'];
-      var cur = (location.hash || '#tr').slice(1);
-      if (order.indexOf(cur) < 0) cur = 'tr';
+      var cur = (location.hash || '#' + String(navigator.language || 'en').slice(0, 2).replace(/n[bn]/, 'no')).slice(1);
+      if (order.indexOf(cur) < 0) cur = 'en';
       function li() { return order.indexOf(cur); }
       function t(k) { var a = I.S[k]; return a ? (a[li()] || a[0]) : k; }
       function render() {
@@ -43,7 +43,7 @@
         langs.innerHTML = '';
         I.LANGS.forEach(function (lg) {
           var b = document.createElement('button');
-          b.textContent = lg.flag + ' ' + lg.label;
+          b.textContent = lg.label;
           b.className = lg.id === cur ? 'on' : '';
           b.onclick = function () { cur = lg.id; location.hash = lg.id; render(); };
           langs.appendChild(b);
