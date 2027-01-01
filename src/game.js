@@ -21,7 +21,7 @@ export class Game {
     const q0 = way.at(0), r1 = Math.min(330, q0.x1 - 90); let x = 90, top = -1; for (let q = 60; q < r1; q++) { const y = way.y(q); if (y > top + .02 && !way.water(q)) { top = y; x = q } else if (top > 2.5 && y < top - 2) break }
     const n = this.night = new Night(way, { x, y: 0, far: first * 160, sliced: true, shield: o.shield, len: o.len }), s = n.s; s.x = x + .5; s.y = way.y(s.x) + 1.08; s.on = true; s.vx = 0
     Object.assign(this, { mode: 'title', sit: 1, lie: 0, dark: 0, shown: -1, runT: 0, restT: 0, acc: 0, hold: false, held: false, cut: true, startX: s.x, cloudX: s.x, dry: 0, seen: {}, signs: {}, px: s.x, py: s.y, moments: new Map(), marks: new Map([[0, 0]]), look: 0, near: null, nearK: '' })
-    this.st.rib.clear(s.x, s.y); this.st.q = null; this.st.life.whale.at = null; this.st.life.clear(); this.around() }
+    this.st.coat(true); this.st.rib.clear(s.x, s.y); this.st.q = null; this.st.life.whale.at = null; this.st.life.clear(); this.around() }
 
   /** which scenes lie around the fox; the next ones are fetched in time */
   around() {
@@ -30,7 +30,7 @@ export class Game {
     st.show(list); if (b?.mesh) this.shown = key; const J = this.J[q.p]; st.sea.ridge(J.ridge, q.off, J.len); this.ground(k + 1); this.ground(k + 2); if (ahead) { this.ground(k + 3); if (this.small) st.keep([0, 1, 2, 3].map((i) => PLACES[way.at(k + i).p].id)) } }
 
   press(d) { this.hold = d; if (d && this.mode === 'title') this.go() }
-  go() { const s = this.night.s; this.mode = 'run'; s.vx = 9; s.vy = 0; s.on = true; s.ground = -.2; this.held = true; this.hear('wake'); this.tell('run') }
+  go() { const s = this.night.s; this.mode = 'run'; this.st.coat(false); s.vx = 9; s.vy = 0; s.on = true; s.ground = -.2; this.held = true; this.hear('wake'); this.tell('run') }
   pause(v) { if (v && this.mode === 'run') { this.mode = 'pause'; this.hold = false; this.tell('pause', true) } else if (!v && this.mode === 'pause') { this.mode = 'run'; this.acc = 0; this.held = true; this.tell('pause', false) } }
   end() { if (this.mode === 'run' || this.mode === 'pause' || this.mode === 'ask') { this.night.over = true; this.rest() } }
   /** once more: the light is bought back */
@@ -39,7 +39,7 @@ export class Game {
   /** the light is gone: the fox glides to the nearest gentle slope and curls up */
   rest() {
     const way = this.way, s = this.night.s; let x = s.x + 52, best = 9; for (let q = 30; q < 150; q += 2) { const e = s.x + q; if (way.water(e) || way.water(e + 4)) continue; const k = Math.abs(way.slope(e)) + q * .003; if (k < best) { best = k; x = e } }
-    s.pf = null; Object.assign(this, { mode: 'rest', restT: 0, hold: false, v0: s.vx, y0: s.y, x0: s.x, stop: x, restD: clamp((x - s.x) / 20, 2.4, 4.6), onIce: way.water(x) }); this.mark(way.seg(s.x) + 1); this.hear('rest'); this.tell('rest', this.night) }
+    s.pf = null; Object.assign(this, { mode: 'rest', restT: 0, hold: false, v0: s.vx, y0: s.y, x0: s.x, stop: x, restD: clamp((x - s.x) / 20, 2.4, 4.6), onIce: way.water(x) }); this.st.coat(true); this.mark(way.seg(s.x) + 1); this.hear('rest'); this.tell('rest', this.night) }
 
   /** the night in numbers, for the notebook */
   now() { const n = this.night, c = n.count, k = this.way.seg(n.s.x), km = (n.s.x - this.startX) / 100; return { ...c, km, high: Math.round(c.high * 10), chain: n.best, reach: Math.min(PLACES.length - 1, this.first + k), scenes: k + 1, score: Math.round(n.score), dry: Math.max(this.dry, (n.s.x - this.cloudX) / 100), whale: (this.seen.whale || 0), deer: this.seen.deer || 0 } }
@@ -109,9 +109,9 @@ export class Game {
     st.fox.pose(dt || 1e-4, { x: v.x, y: v.y, vx: v.vx, vy: v.vy, on, hold: this.hold, slope: this.mode === 'title' || s.pf ? 0 : way.slope(v.x) * (1 - this.lie * .5), light: lit + this.stormK * .8 + this.cometK * .5, flash: this.flash * .5, t: this.t, sit: this.sit, lie: this.lie, up: this.mode === 'title' ? .55 : 0 }); st.spray.flush()
     if (run || this.mode === 'ask') {
       this.gather(k); const N = this.near; for (const c of N.clouds) if (c.dr) c.y = cloudY(c, v.x); st.halo.set(N.halos, v.x); st.cloud.set(N.clouds, v.x, n.in, this.t); st.falls.set(N.falls, v.x, fallAt); st.powers.set(N.powers, this.t); const pull = n.has.magnet > 0 || n.storm > 0 ? 1 : 0; st.sparks.pull.value += (pull - st.sparks.pull.value) * Math.min(1, dt * 5)
-      const a = n.ava; this.avaK = (this.avaK || 0) + ((a ? 1 : 0) - (this.avaK || 0)) * (1 - Math.exp(-dt * 2.2)); if (a) { this.avaX = v.x - a.lag; if (a.lag < 26) st.shake = Math.max(st.shake, .22 * (1 - a.lag / 26)) } else if (this.avaK > .01) this.avaX += pace(v.x) * .7 * dt; st.slide.at(this.avaX || 0, way.y(this.avaX || 0), this.avaK)
+      const a = n.ava; this.avaK = (this.avaK || 0) + ((a ? 1 : 0) - (this.avaK || 0)) * (1 - Math.exp(-dt * 2.2)); if (a) { this.avaX = v.x - 4 - a.lag * (st.wide < 1 ? .2 : .42); if (a.lag < 26) st.shake = Math.max(st.shake, .22 * (1 - a.lag / 26)) } else if (this.avaK > .01) this.avaX += pace(v.x) * .7 * dt; st.slide.at(this.avaX || 0, way.y(this.avaX || 0), this.avaK)
     } else if (this.near) { this.near = null; this.nearK = ''; st.halo.set(NONE, 0); st.cloud.set(NONE, 0); st.falls.set(NONE, 0, fallAt); st.powers.set(NONE, 0); st.sparks.load(NONE); st.drafts.load(NONE, () => 0); st.works.load(NONE); st.slide.at(0, 0, 0) }
-    st.frame(v, dt, { ground: this.mode === 'run' && s.pf ? Math.max(ground, s.pf.y(Math.min(v.x, s.pf.x1 - .1)) * .6) : ground, cut: this.cut, mode: this.mode, rest: this.restT, title: this.mode === 'title' ? 1 : Math.max(0, 1 - this.runT / 2.4), wide: this.stormK + this.cometK * 1.2 }); this.cut = false }
+    st.frame(v, dt, { ground: this.mode === 'run' && s.pf ? Math.max(ground, s.pf.y(Math.min(v.x, s.pf.x1 - .1)) * .6) : ground, cut: this.cut, mode: this.mode, rest: this.restT, title: this.mode === 'title' ? 1 : Math.max(0, 1 - this.runT / 2.4), wide: this.stormK + this.cometK * 1.2, back: run ? this.avaK || 0 : 0 }); this.cut = false }
   draw(force) { this.st.draw(force) }
 }
 export const foxOf = (id) => FOXES.find((f) => f.id === id) || FOXES[0]

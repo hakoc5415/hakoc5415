@@ -19,11 +19,16 @@ const size = () => { const how = D.set.picture, full = how === 'high' ? 2.6 : ho
  *  number of pictures is taken as exactly that, and the small rest is made up for over the next ones. */
 const clock = () => { const L = []; let beat = 1 / 60, owe = 0; return (real) => { L.push(real); if (L.length > 31) L.shift(); if (L.length > 8) { const q = [...L].sort((a, b) => a - b)[L.length >> 1]; beat += (q - beat) * .2 } if (real > .1) { owe = 0; return .05 } const n = Math.max(1, Math.round(real / beat)); if (Math.abs(real - n * beat) > .3 * beat) return Math.min(.05, real); owe += real - n * beat; const d = owe * .08; owe -= d; return Math.min(.05, Math.max(.001, n * beat + d)) } }
 
+/** the very first time: how long does one picture take here? So the first night is smooth already. Later starts try one step finer than the last night ended with. */
+const gauge = () => {
+  if (D.step != null) { D.step = Math.max(D.base || 0, D.step - 1); return } D.step = D.base = 0; if (D.set.picture !== 'auto') return; const gl = game.st.r.getContext(), px = new Uint8Array(4), time = (n) => { const t = performance.now(); for (let i = 0; i < n; i++) { game.step(0); game.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px) } return (performance.now() - t) / n }
+  time(5); const ms = Math.min(time(4), time(4)); while (D.step < 3 && ms * (.35 + .65 * FINE[D.step] ** 2) > 12.5) D.step++; save() }
+
 async function start() {
   let ui; const sound = new Sound('./', D.set)
   game = new Game(canvas, (...a) => sound.hear(...a), (...a) => ui && ui.tell(...a))
   ui = new UI(root, game, sound, { picture: () => { D.step = 0; size() } }); if (import.meta.env.DEV) window.P = { game, ui, sound, D, U, FOXES, PLACES }
-  await game.load('./', D.first, ui.nightOf(), progress); ui.wear(); size()
+  await game.load('./', D.first, ui.nightOf(), progress); ui.wear(); size(); gauge(); size()
   addEventListener('resize', size)
 
   // one finger, or one key
@@ -34,13 +39,16 @@ async function start() {
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); leave() }); canvas.addEventListener('webglcontextrestored', () => location.reload())
 
   ui.home(); load.classList.add('off'); setTimeout(() => load.remove(), 950); ui.restore()
-  const even = clock(); let last = performance.now(), n = -30, sum = 0, slow = 0
+  const even = clock(), raw = []; let last = performance.now(), tick = last, beat = 1 / 60, n = -30, sum = 0, slow = 0, still = 0
   const loop = (now) => {
-    requestAnimationFrame(loop); const real = (now - last) / 1000; last = now; if (document.hidden) return; const dt = even(real)
-    if (!ui.covered) { game.step(dt); game.draw() } ui.frame(dt); sound.frame(dt, game, ui.covered)
+    requestAnimationFrame(loop); const gap = (now - tick) / 1000; tick = now; if (document.hidden) { last = now; return }
+    // how fast is this screen? A fast one (120 pictures a second and more) gets every second picture: sixty even ones look smoother than ninety uneven ones, and the phone stays cool
+    if (gap > .002 && gap < .05) { raw.push(gap); if (raw.length > 40) { raw.sort((a, b) => a - b); beat = raw[8]; raw.length = 0 } } const every = D.set.picture === 'high' ? 1 : Math.max(1, Math.floor(.0172 / beat)); if (every > 1 && (now - last) / 1000 < (every - .5) * beat) return
+    const real = (now - last) / 1000; last = now; const dt = even(real); still = game.mode === 'pause' ? still + 1 : 0
+    if (!ui.covered && still < 4) { game.step(dt); game.draw() } ui.frame(dt); sound.frame(dt, game, ui.covered)
     // forty pictures at a time; the first ones after a start and single hiccups do not count
     if (D.set.picture !== 'auto' || ui.covered || (game.mode !== 'run' && game.mode !== 'title') || real > .25) return; if (++n > 0) sum += real; if (n < 40) return
-    const ms = sum / n * 1000; n = sum = 0; slow = ms > 20.5 ? slow + 1 : 0; if ((slow > 1 || ms > 32) && (D.step || 0) < STEPS.length - 1) { D.step = Math.min(STEPS.length - 1, (D.step || 0) + (ms > 32 ? 2 : 1)); slow = 0; n = -12; save(); size() } }
+    const ms = sum / n * 1000, goal = every * beat * 1000; n = sum = 0; slow = ms > goal * 1.2 ? slow + 1 : 0; if ((slow > 1 || ms > goal * 1.9) && D.step < FINE.length - 1) { D.step = Math.min(FINE.length - 1, D.step + (ms > goal * 1.9 ? 2 : 1)); slow = 0; n = -12; save(); size() } }
   requestAnimationFrame(loop); window.ready = true }
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor?.isNativePlatform?.() && window.top === window) navigator.serviceWorker.register('./sw.js').catch(() => {})

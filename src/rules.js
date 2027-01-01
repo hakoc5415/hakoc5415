@@ -114,7 +114,7 @@ export function* plan(way, k, far) {
   for (const p of powers) for (let i = sparks.length - 1; i >= 0; i--) if (Math.hypot(sparks[i].x - p.x, sparks[i].y - p.y) < 3) sparks.splice(i, 1)
   // one big spark where only the brave go: high up, or close to a cloud
   if (r() < .7) { const c = clouds[(r() * clouds.length) | 0]; if (c) sparks.push({ x: c.x, y: c.y0 + (near(c.x, c.y0 + c.r + 4, 2) < near(c.x, c.y0 - c.r - 4, 2) || c.y0 - c.r - c.dr - 4 < way.y(c.x) + 2 ? 1 : -1) * (c.r + c.dr + 3.2), v: 5 }) }
-  const works = []; if (q.works) for (let i = 0; i < 9; i++) works.push({ x: x0 + 60 + (i + r()) / 9 * (L - 90), y: 20 + r() * 20, z: -20 - r() * 40, c: r(), d: r() })
+  const works = []; if (q.works) for (let i = 0; i < 26; i++) works.push({ x: x0 + 40 + (i + r()) / 26 * (L - 50), y: 13 + r() * 13, z: -16 - r() * 30, c: r(), d: r() })
   const by = (a, b) => a.x - b.x; return { k, q, x0, x1, halos: halos.sort((a, b) => a.x - b.x || a.i - b.i), sparks: sparks.sort(by), clouds: clouds.sort(by), falls: falls.sort(by), powers: powers.sort(by), works, path: P } }
 
 /** where drifting and falling things are when the fox has come to fx */
