@@ -1,50 +1,9 @@
-// POLARA — başlatma ve olay bağlama
-import { Polara } from './game.js';
-import { renderUI } from './ui.js';
-
-const app = new Polara();
-const stage = document.getElementById('stage');
-const ui = document.getElementById('ui');
-
-// her render'da sıfırlanan işleyici kaydı — şablonlar data-click/data-input/data-pd id'leri üretir
-let handlers = new Map();
-let hid = 0;
-app.regHandler = (fn) => { const id = 'h' + (++hid); handlers.set(id, fn); return id; };
-
-app.onRender = () => {
-  handlers = new Map();
-  hid = 0;
-  ui.innerHTML = renderUI(app);
-};
-
-// delege edilen olaylar — en içteki data-click kazanır (prototipteki stopPropagation eşdeğeri)
-ui.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-click]');
-  if (!el) return;
-  const f = handlers.get(el.getAttribute('data-click'));
-  if (f) f(e);
-});
-for (const type of ['input', 'change']) {
-  ui.addEventListener(type, (e) => {
-    const el = e.target.closest('[data-input]');
-    if (!el) return;
-    const f = handlers.get(el.getAttribute('data-input'));
-    if (f) f(e);
-  });
-}
-
-// oyun girdisi: tüm ekran dokunma alanı; data-stop işaretli katmanlar oyuna düşmez
-stage.addEventListener('pointerdown', (e) => {
-  const pd = e.target.closest('[data-pd]');
-  if (pd) { const f = handlers.get(pd.getAttribute('data-pd')); if (f) f(e); return; }
-  if (e.target.closest('[data-stop]')) return;
-  // açık modal katmanlar (mağaza/sıralama/gizlilik) oyun girdisi saymaz —
-  // oyun sonu ekranında mağaza açıkken dokunuş oyunu yeniden başlatmasın
-  if (app.state.showShop || app.state.showBoard || app.state.showPrivacy) return;
-  app.handleDown(e);
-});
-stage.addEventListener('pointerup', (e) => app.handleUp(e));
-stage.addEventListener('pointercancel', (e) => app.handleUp(e));
-
-app.mount();
-app.onRender();
+import { Stage, S } from './world/stage.js'; import { U } from './world/glsl.js'; import { Way, Night, DT } from './rules.js'; import { PLACES } from './journey.js'
+const Q = new URLSearchParams(location.search), base = './'; const st = new Stage(document.getElementById('c')); await st.build(base)
+if (Q.has('cam')) [S.cx, S.cz, S.lx, S.lz] = Q.get('cam').split(',').map(Number); const names = (Q.get('p') || 'reine').split(','); const L = []; for (const n of names) L.push(await st.ground(n)); const way = new Way(L.map((l) => l.J)); let night = new Night(way, { x: +(Q.get('x') || 2), calm: 1 }); let hold = false, acc = 0, last = 0, t = 0
+const size = () => st.size(innerWidth, innerHeight, +(Q.get('dpr') || Math.min(devicePixelRatio, 2))); addEventListener('resize', size); size(); const pl = PLACES.find((q) => q.id === names[0]); pl.md = L[0].J.moon; st.night(pl); U.uSkyK.value = +(Q.get('sky') || pl.sky); st.show([[names[0], 0]]); st.sea.ridge(L[0].J.ridge, 0, L[0].J.len)
+addEventListener('pointerdown', () => hold = true); addEventListener('pointerup', () => hold = false)
+const auto = Q.has('auto'); const step = (dt) => { acc += dt; while (acc >= DT) { if (auto) { const s = night.s, c = night.parts.get(Math.max(0, night.k)), p = c.path; let i = night.pi || 0; while (i < p.length - 2 && p[i] < s.x + 6) i += 2; night.pi = i; hold = p[i + 1] > s.y + s.vy * .16 } night.step(hold); st.rib.put(night.s.x, night.s.y + .15, .35 + .65 * night.light, 0); acc -= DT } t += dt; U.uTime.value = t; U.uGlow.value = .5 + .8 * night.light; for (const e of night.ev) { const s = night.s; if (e[0] === 'halo' || e[0] === 'miss') e[1].at = t; if (e[0] === 'halo') st.spray.stars(s.x, s.y, s.vx, e[2] ? 22 : 10); if (e[0] === 'land') { st.spray.burst(s.x, s.y, s.vx, e[3]); st.fox.st.land = e[3] ? .6 : 1 } if (e[0] === 'splash') st.spray.splash(s.x, s.vx); if (e[0] === 'leap') st.fox.st.leap = 1 } night.ev.length = 0; const s = night.s; if (s.on && !s.ice) st.spray.run(s.x, s.y, way.slope(s.x), s.vx, Math.round(dt * 190), .35 * s.fresh); st.spray.flush(); st.fox.pose(dt, { x: s.x, y: s.y, vx: s.vx, vy: s.vy, on: s.on, hold, slope: way.slope(s.x), light: night.light, t }); const c = night.parts.get(Math.max(0, night.k)), d = night.parts.get(Math.max(0, night.k) + 1); st.halo.set(s.x > c.x0 + way.len - 320 ? c.halos.concat(d.halos) : c.halos, s.x); st.cloud.set(c.clouds.concat(d.clouds), s.x, night.in) }
+const view = (dt, cut) => { st.frame(night.s, dt, { ground: way.y(night.s.x), cut }); st.draw(cut) }
+window.P = { st, S, night, U, cam(yaw, pitch, fov = 60) { const y = yaw * Math.PI / 180, q = pitch * Math.PI / 180; st.cam.fov = fov; st.cam.updateProjectionMatrix(); st.cam.lookAt(st.cam.position.x + Math.sin(y) * Math.cos(q), st.cam.position.y + Math.sin(q), st.cam.position.z - Math.cos(y) * Math.cos(q)); st.cam.updateMatrixWorld(); st.draw(true); st.draw(true) }, go(sec) { st.rib.clear(night.s.x, night.s.y); for (let i = 0; i < sec * 30; i++) { step(1 / 30); st.frame(night.s, 1 / 30, { ground: way.y(night.s.x), cut: i === 0 }) } view(.001, false); st.draw(true) } }
+if (Q.has('still')) { window.ready = true } else { const loop = (n) => { const dt = Math.min(.05, (n - last) / 1000 || .016); last = n; step(dt); view(dt); requestAnimationFrame(loop) }; requestAnimationFrame(loop); window.ready = true }
