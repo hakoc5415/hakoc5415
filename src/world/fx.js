@@ -72,6 +72,16 @@ export function slide(cl, cl2) {
     fragmentShader: /* glsl */`uniform sampler2D uA,uB; varying vec2 vQ,vR; varying vec3 vP; varying float vF; void main(){ vec2 t=vec2((floor(vR.x*4.)+clamp(vQ.x*.5+.5,.01,.99))/4.,clamp(-vQ.y*.5+.5,.01,.99)); vec4 A=texture2D(uA,t); float a=A.a*vF; if(a<.01) discard; vec3 c=vec3(.66,.72,.82)*(uHor*.9+uZen*2.+uMoonC*.70*(A.b*.7+.3*A.r)+glow(vP,vec3(1.,.3,0.),.6)*.6*(.4+.6*A.g)); gl_FragColor=show(haze(c,vP),a*.92); }` }), 24); for (let i = 0; i < N; i++) Q.A.iR.setXYZW(i, Math.random(), Math.random(), Math.random() ** 1.5, Math.random()); Q.touch(); Q.mesh.visible = false
   return { mesh: Q.mesh, at(x, y, k) { Q.mesh.visible = k > .01; Q.g.instanceCount = N; Q.mesh.material.uniforms.uS.value.set(x, y, k) } }
 }
+/** the snow storm: flakes torn into lines by the wind, and veils of snow that sweep across the picture, gust after gust */
+export function blizzard() {
+  const N = 560, V = 2, k = { value: 0 }, Q = many(quad(), N + V, { iP: 4 }, mat({ transparent: true, depthWrite: false, depthTest: true, uniforms: { uK: k },
+    vertexShader: /* glsl */`uniform float uK; attribute vec4 iP; varying vec2 vQ; varying vec4 vK; void main(){ vQ=position.xy; float gust=.72+.28*sin(uTime*.83)*sin(uTime*.37+1.);
+      if(iP.w>=0.){ vec3 b=vec3(64.,36.,34.), w=iP.xyz*b+vec3(-uTime*(30.+16.*iP.w),-uTime*(4.5+4.*iP.w),uTime*3.)+vec3(0.,1.1*sin(uTime*1.7+iP.x*40.),0.); vec3 o=uEye+vec3(12.,-2.,-17.)-b*.5, q=o+mod(w-o,b); vec4 m=viewMatrix*vec4(q,1.); float z=-m.z; vec2 d=normalize((viewMatrix*vec4(-1.,-.13-.10*iP.w,.06,0.)).xy); float len=(.20+.52*iP.w)*(.6+.5*gust), wd=.010+.026*fract(iP.w*7.3)+.0016*z; m.xy+=d*position.y*len+vec2(d.y,-d.x)*position.x*wd; gl_Position=projectionMatrix*m; vK=vec4(0.,(.34+.50*fract(iP.w*5.1))*gust*smoothstep(1.5,5.,z)*smoothstep(46.,24.,z)*uK,0.,0.); }
+      else { float z=-4.-9.*iP.x; vec3 p=vec3(uFox.x+24.+position.x*95.,uFox.y*.5+4.+position.y*26.,z); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); vK=vec4(1.,uK*gust,p.x,p.y+iP.x*40.); }
+      if(uK<.01) gl_Position=vec4(2.,2.,2.,1.); }`,
+    fragmentShader: /* glsl */`varying vec2 vQ; varying vec4 vK; void main(){ float a; if(vK.x<.5){ float r=length(vQ); a=vK.y*smoothstep(1.,.1,abs(vQ.x))*smoothstep(1.,.35,abs(vQ.y)); } else { vec2 q=vec2(vK.z*.030+uTime*1.05,vK.w*.085-vK.z*.006+uTime*.10); float n=n2(q)*.62+n2(q*vec2(2.3,2.9)+5.)*.38; a=vK.y*.50*smoothstep(.46,.84,n)*smoothstep(1.,.55,abs(vQ.y))*smoothstep(1.,.75,abs(vQ.x)); } vec3 c=uHor*1.5+uMoonC*.34+uWarm*.10+vec3(.05); if(vK.x<.5) c=c*.9+uMoonC*.75+vec3(.12); gl_FragColor=show(c,a); }` }), 18)
+  for (let i = 0; i < N; i++) Q.A.iP.setXYZW(i, Math.random(), Math.random(), Math.random(), Math.random()); for (let i = 0; i < V; i++) Q.A.iP.setXYZW(N + i, i / (V - 1), 0, 0, -1); Q.g.instanceCount = N + V; Q.touch(); return { mesh: Q.mesh, k }
+}
 /** paper lanterns with a flame in them: a few hang beside the way, and in some nights hundreds more rise behind them */
 export function lanterns() {
   const MAX = 30, FAR = 120, many_ = { value: 0 }, Q = many(quad(), MAX + FAR, { iP: 4, iG: 2 }, mat({ ...add, uniforms: { uMany: many_ },

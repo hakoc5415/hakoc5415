@@ -1,7 +1,7 @@
 {
   "name": "polara",
   "private": true,
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "POLARA: a fox runs across the snow of northern Norway, and its tail lights the sky.",
   "type": "module",
   "scripts": {

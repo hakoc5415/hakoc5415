@@ -34,7 +34,7 @@ export const FOXES = [
 /** The night's way: places from south to north and round again, each time another piece of them, in another weather. seed: the same seed gives the
  *  same night. first: where it starts. tame: the very first night goes through the gentlest pieces */
 /** what belongs to a kind of scene, whatever the light of the night is. mist: how high it lies, how thick, how soft its top is. aut: autumn, 0 to 1 */
-const AIR = { mist: { mist: [4.6, .085, 2.2], haze: .0009, fall: .04 }, storm: { fall: 1, blow: .62, haze: .0088, sky: .22, disc: 0 }, forest: { haze: .0036 }, lamps: { fall: .04, many: 1 }, town: { haze: .0019 } }
+const AIR = { mist: { mist: [4.6, .085, 2.2], haze: .0009, fall: .04 }, storm: { wind: 1, fall: 1, blow: .62, haze: .0074, sky: .22, disc: 0 }, forest: { haze: .0036 }, lamps: { fall: .04, many: 1 }, town: { haze: .0019 } }
 /** free: somebody who has seen all places gets them in another order every night */
 export const route = (seed, first = 0, o = {}) => {
   const dice = (n) => { let t = (seed * 7919 + n * 104729 + 13) >>> 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }, seen = {}

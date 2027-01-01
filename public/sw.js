@@ -1,5 +1,5 @@
 // POLARA 2: after the first visit the whole game works without a net. Pages are asked for anew, everything else comes from the store first.
-const CACHE = 'polara-2.0.2'
+const CACHE = 'polara-2.0.3'
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', (e) => {
