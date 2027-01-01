@@ -6,7 +6,7 @@ Bu oyunda o tilki sensin. Tek parmak: **dokun, zıpla; basılı tut, yüksel; b�
 - Sekiz gerçek yer: Reine, Trollfjord, Senja, Tromsø, Lyngen, Finnmarksvidda, Nordkapp, Svalbard. Dağlar Kartverket'in yükseklik verisinden, yıldızlar gerçek gökyüzünden.
 - Yerler 24 kısa sahneye bölünmüş, her birinin üç görünümü var; her gece başka bir sıra, başka bir parkur. Çığ, balina, gemi, köprü, havai fişek, yıldız yağmuru, buz mağarası.
 - Kıvılcım toplanır, yedi tilki ve beş güç onunla açılır. Günün gecesi herkese aynıdır. Kar kristalleri, 40 iş, 16 rütbe, yedi günlük seri.
-- Müzik ve sesler gerçek çalgı ve gerçek hava kayıtlarından; müzik katman katman açılır, arp oyun sırasında çalınır, her hale o anki akora uyan bir teldir.
+- Müzik ve sesler gerçek çalgı ve gerçek hava kayıtlarından; aynı anda tek müzik, tek hava sesi ve en fazla birkaç efekt duyulur; her hale o anki akora uyan bir teldir.
 - Her gecenin en güzel anı bir kartpostala dönüşür.
 - Altı dil (tr, en, no, fr, es, it), yatay ve dikey ekran, çevrimdışı oynanır. Hesap ve sıralama isteğe bağlıdır.
 

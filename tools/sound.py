@@ -3,7 +3,7 @@
   VSCO 2 CE  github.com/sgossner/VSCO-2-CE       violins, violas, celli, double bass, solo violin, horn, tuba, timpani
   ESC-50     github.com/karolpiczak/ESC-50       only clips marked [CC0]: lwdickens (snow, ice), chrscrwfrd18 (thunder), klangfabrik (wind), Adam_N and rafael45 (water), soundmary (fireworks), monotraum and Carlvus (sea), hybu (drips)
   freesound  the field recordings of Everybody Rows (CC0)
-python tools/sound.py <job> ...   jobs: pad:0 move:0 high:0 song:0 (0 to 3)  drum beds fx  ->  public/sound/
+python tools/sound.py <job> ...   jobs: pad:0 high:0 song:0 (0 to 3)  beds fx  ->  public/sound/
 72 beats a minute, loops of eight bars (26.667 s), songs sixteen. Loops are mixed in a circle, so each may be entered anywhere."""
 import numpy as np, os, sys, subprocess, glob, re, json, functools; import soundfile as sf, imageio_ffmpeg; from scipy.ndimage import map_coordinates; from scipy.signal import butter, sosfilt, sosfiltfilt, fftconvolve
 E = os.environ.get; V = E('VCSL', '/home/user/sgossner/vcsl') + '/'; W = E('VSCO', '/home/user/sgossner/vsco-2-ce') + '/'; X = E('ESC50', '/home/user/karolpiczak/esc-50') + '/audio/'; A = E('AMB', '/root/w/rosrc/everybody-rows/assets/amb') + '/'
@@ -115,17 +115,6 @@ def pad(k):
             q = halves(q)
             for i, m in enumerate(q): L = 4 / len(q); D.put(bow(g, m, L * BEAT, v, b + i, rise=.16, fall=.85, swell=.30), b * 4 + i * L - .10, lv * (.8 + .5 * v), pan, far, .018)
     out(f'm{k}_pad', lp(bell(D.mix(3.8, 1.2), 320, -2.5), 9500), 80, L=-25)
-def move(k):
-    """what walks underneath: short bows of celli and violas, a harp in the low strings"""
-    D = Desk(); n = 12 if TRI[k] else 8; pat = [[0, 2, 1, 2, 3, 2, 1, 2], [0, 1, 2, 1, 3, 1, 2, 1], [0, 1, 2, 3, 2, 1, 0, 1, 2, 3, 2, 1], [0, None, 2, None, 1, None, 2, 3]][k]; acc = [1., .5, .62, .5] if not TRI[k] else [1., .5, .6]
-    for b, bar in enumerate(PAD[k]):
-        t = [halves(q)[0] for q in bar[:4]]; low = [t[1], t[2], t[3], t[1] + 12]; lift = 1 + .22 * ((b % 4) / 3)
-        for i in range(n):
-            p = pat[i]; 
-            if p is None: continue
-            m = low[p]; a = acc[i % len(acc)] * lift; g = 'vcs' if m < 62 else 'vlas'; D.put(take(g, m, .3 + .5 * a, b * n + i)[:int(1.2 * SR)], b * 4 + i * 4 / n, .50 * a, .4 if g == 'vcs' else .1, .32, .007)
-        D.put(pluck('harp', t[0] if t[0] > 40 else t[0] + 12, 2.4, .7), b * 4, .9, -.2, .3); D.put(pluck('harp', t[1] + (0 if k != 3 else 12), 2.4, .5), b * 4 + 2, .5, -.25, .3)
-    out(f'm{k}_move', lp(D.mix(2.6, 1.3), 10500), 64, mono=True, L=-27)
 def song(k):
     D = Desk(2)
     def line(notes, g, at, gain, pan, far, v, leg=.28):
@@ -146,18 +135,6 @@ def high(k):
     for b in (3, 7):
         r = one(W + 'Percussion/Timpani/Rolls/Timpani3_Roll_v3*.wav'); q = r[:int(4 * BEAT * SR)] * np.linspace(0, 1, int(4 * BEAT * SR)) ** 2; D.put(q / np.abs(q).max(), b * 4, .5, .15, .5, 0); c = one(S + 'Suspended Cymbal 1/susCymb1_cresc_2s.wav'); c = c / np.abs(c).max(); i = int(np.argmax(np.abs(c))); D.put(c[:int(6 * SR)], (b + 1) * 4 - i / SR / BEAT, .22, -.1, .5, 0)
     out(f'm{k}_high', lp(D.mix(3.8, 1.1), 12000), 80, L=-24)
-def drum():
-    FD = V + 'Membranophones/Struck Membranophones/Frame Drum/'; BD = V + 'Membranophones/Struck Membranophones/Bass Drum 1/'; n = lambda x: x / np.abs(x).max()
-    for name, tri in (('drum', False), ('drum3', True)):
-        D = Desk(); st = 3 if tri else 4
-        for b in range(8):
-            D.put(n(one(BD + '*v5*', b)), b * 4, .55, 0, .25, .005); D.put(n(one(BD + '*v3*', b)), b * 4 + (2 if not tri else 2), .34, 0, .25, .005)
-            P = {0: 1., 3: .42, 4: .5, 6: .62, 8: .9, 11: .42, 12: .5, 14: .6} if not tri else {0: 1., 2: .5, 3: .55, 5: .5, 6: .9, 8: .5, 9: .6, 11: .55}
-            if b % 4 == 3: P = {**P, **({13: .5, 15: .7} if not tri else {10: .7})}
-            for i, a in P.items(): x = one(FD + ('HDrumL_Hit_v3*' if a > .8 else 'HDrumS_Hit_v3*' if i % 2 == 0 else 'HDrumS_HitMuted_v3*'), b + i); D.put(n(x), b * 4 + i / st, .62 * a, -.15 if i % 2 else .15, .3, .006)
-            for i in range(4): D.put(n(one(S + 'Sleigh Bells/Sleighbells_Hit*', i)), b * 4 + i + (.5 if not tri else 2 / 3), .05 + .025 * (i % 2), .3, .3, .008)
-        out(name, D.mix(1.8, 1.4), 64, mono=True, L=-25)
-
 # ---- beds: loops of twelve seconds -------------------------------------------------------------------------------------------
 B = 12 * SR
 def grains(L, sec=2.6, n=B, seed=3):
@@ -191,13 +168,11 @@ def add(*q):
 nz = lambda x: x / (np.abs(x).max() + 1e-9)
 def fx():
     F = {}; P = lambda name, x, L, win=.4: F.__setitem__(name, level(hp(x if name not in CAP else cut(x, 0, CAP[name], 0, CAP[name] * .4), 45), L, win)); FD = V + 'Membranophones/Struck Membranophones/Frame Drum/'; BD = V + 'Membranophones/Struck Membranophones/Bass Drum 1/'; CY = S + 'Suspended Cymbal 1/susCymb1_'; MT = S + 'Mark Trees/Legacy/windchimes_'; GL = V + 'Idiophones/Friction Idiophones/Wine Glasses/Sustains/**/'
-    # halos: a plucked psaltery and a harp on the same note, far walls around them; the background harp; sparks
+    # halos: a plucked psaltery and a harp on the same note, far walls around them; sparks
     for m in (62, 66, 70, 74, 78, 82, 86): P(f'n{m}', cut(hall(add((pluck('psp', max(m, 66), 2.4) if m >= 66 else pluck('harp', m, 2.4, .8), 0, .55), (pluck('harp', m, 2.4, .6), 0, .8), (bow('psb', max(70, m), .5, .4, rise=.12, fall=.9) if m >= 70 else np.zeros(9), .03, .10)), 2.8, .9, .42), 0, 2.5, fo=.9), -19)
-    for m in (50, 55, 59, 62, 66, 71, 74, 79, 83): P(f'h{m}', cut(hall(pluck('harp', m, 2.2, .3), 2.6, 1.1, .35), 0, 2.3, fo=.9), -24)
     for m in (84, 91, 96): P(f's{m}', cut(hall(add((pluck('glock', m, .9, .2), 0, .5), (pluck('psp', m - 12, .8), 0, .5)), 1.4, .8, .25), 0, .8, fo=.5), -25)
     # snow under four paws
     wet_, ice, slow = (hp(wav(X + f), 110) for f in ('5-263501-A-25.wav', '5-263491-A-25.wav', '5-263490-A-25.wav')); G = [cut(wet_, i / SR - .04, i / SR + .17, .01, .09) for i in peaks(wet_, 8)]
-    for i, q in enumerate(G): P(f'paw{i}', warp(nz(q), 1.18), -27, .1)
     for i in range(4): a, b = G[i * 2], G[i * 2 + 1]; P(f'soft{i}', hall(add((warp(nz(a), .82), 0, .8), (warp(nz(b), .95), .05, .6), (nz(one(BD + '*v3*', i))[:int(.3 * SR)], 0, .55), (cut(hp(one(V + 'Membranophones/Other Membranophones/Ocean Drum/*Sus_2*'), 700), 8, 8.5, .02, .4) * 60, .02, .20)), .9, 1.3, .18, tail=.3), -18)
     P('hard', hall(add((nz(one(BD + '*v7*'))[:SR], 0, .9), (nz(one(FD + 'HDrumL_Hit_v3*')), 0, .7), (warp(nz(cut(ice, 4.55, 4.98, .01, .15)), .7), .01, .7), (wav(A + 'thud.mp3') / 1.3, 0, .5), (warp(nz(G[3]), .6), .04, .7)), 1.4, 1.3, .25, tail=.5), -14)
     wd = wav(X + '3-117504-A-16.wav'); env = lambda n, a, p=1.: np.sin(np.pi * np.linspace(0, 1, n) ** a) ** p; gust = lambda sec, r0, r1, a, f=700, g=9, at=.4: (lambda n: (lambda q: q * env(len(q), a, 1.4))(bell(hp(warp(wd[int(at * SR):], np.linspace(r0, r1, n)), 260), f, g, .8)))(int(sec * SR))
@@ -211,8 +186,8 @@ def fx():
     # light: chimes, cymbal, harps, a horn in the distance
     chord = lambda ms, g, v=.5, gap=.0, sec=2.8: add(*[(pluck(g, m, sec, v), i * gap, .6) for i, m in enumerate(ms)]); cy = nz(one(CY + 'cresc_1.5s.wav')); pk = np.argmax(np.abs(cy)) / SR; mk = lambda n: nz(one(MT + n + '.wav'))
     P('blaze', hall(add((cut(cy, max(0, pk - .55), pk + 3, .3, 2.), 0, .55), (mk('fastAsc1')[:3 * SR], 0, .35), (ty(1, 'v3'), .5, .6), (nz(one(BD + '*v7*'))[:SR], .5, .6), (add(*[(bow('horn', m, 2.2, .8, rise=.06, fall=1.2), 0, 1) for m in (50, 57, 62, 66)]), .5, .55), (chord((62, 66, 69, 74, 78, 81), 'harp', .8, .05), .5, .6)), 3.4, 1, .4, tail=.6), -14)
-    P('power', hall(add((mk('fastAsc1')[:int(2.2 * SR)], 0, .5), (chord((74, 78, 81, 86), 'psp', .5, .055, 2.), .05, .7), (pluck('glock', 98, 1.6, .3), .28, .35)), 2.6, .9, .4, tail=.3), -18); P('ring', hall(add((nz(cut(one(GL + 'glass2*Slow*'), .6, 3., .25, 1.4)), 0, .6), (nz(cut(one(GL + 'glass4*Slow*'), .6, 3., .35, 1.4)), 0, .5)), 2.8, .9, .5, tail=.2), -20); P('shield', hall(add((nz(one(CY + 'hit_bell_mf1.wav'))[:3 * SR], 0, .5), (pluck('glock', 86, 2., .7), 0, .6), (cut(t0, 0, .5, .002, .4), 0, .35)), 2.4, .9, .35, tail=.3), -16)
-    P('down', hall(add((mk('slowDesc1')[:int(2.8 * SR)], 0, .5), (warp(bow('vc', 57, 2.2, .5), np.linspace(1., .5, int(2.2 * SR))), 0, .5)), 2.8, 1, .45, tail=.3), -19); P('star', hall(add((mk('asc1')[:int(1.6 * SR)], 0, .4), (pluck('glock', 91, 1.8, .7), .02, .5), (pluck('glock', 98, 1.8, .7), .12, .5), (pluck('glock', 103, 1.6, .5), .22, .35), (chord((79, 83, 86), 'psp', .5, .06, 1.8), 0, .5)), 2.8, .85, .45, tail=.3), -16)
+    P('power', hall(add((mk('fastAsc1')[:int(2.2 * SR)], 0, .5), (chord((74, 78, 81, 86), 'psp', .5, .055, 2.), .05, .7), (pluck('glock', 98, 1.6, .3), .28, .35)), 2.6, .9, .4, tail=.3), -18); P('shield', hall(add((nz(one(CY + 'hit_bell_mf1.wav'))[:3 * SR], 0, .5), (pluck('glock', 86, 2., .7), 0, .6), (cut(t0, 0, .5, .002, .4), 0, .35)), 2.4, .9, .35, tail=.3), -16)
+    P('star', hall(add((mk('asc1')[:int(1.6 * SR)], 0, .4), (pluck('glock', 91, 1.8, .7), .02, .5), (pluck('glock', 98, 1.8, .7), .12, .5), (pluck('glock', 103, 1.6, .5), .22, .35), (chord((79, 83, 86), 'psp', .5, .06, 1.8), 0, .5)), 2.8, .85, .45, tail=.3), -16)
     fwk = wav(X + '2-117616-A-48.wav'); fw2 = wav(X + '2-117615-A-48.wav'); q = peaks(fw2, 3, .5); P('meteor', hall(np.tanh(add((nz(one(BD + '*v7*'))[:SR], 0, .9), (t0, 0, .8), (cut(nz(wav(A + 'fire.mp3')), 2, 3.6, .02, 1.), .03, .6)) * 1.5) / 1.5, 2, 1.2, .25, tail=.3), -12)
     for i, p in enumerate((peaks(fwk, 1)[0], q[0], q[-1])): P(f'boom{i}', hall(lp(cut((fwk, fw2, fw2)[i], p / SR - .03, p / SR + 1., .01, .6), 4200), 3, 1.3, .6, tail=.9), -21)
     P('gift', hall(add((chord((67, 74, 79, 83, 86), 'psp', .5, .075, 2.), 0, .6), (chord((55, 62, 67, 71), 'harp', .5, .075, 2.4), 0, .7), (mk('asc1')[:2 * SR], .1, .22)), 2.6, .9, .35, tail=.3), -19); P('count', hall(chord((55, 62, 67, 71, 74), 'harp', .4, .16, 2.6), 3, 1, .4, tail=.4), -21)
