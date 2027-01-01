@@ -51,7 +51,7 @@ Gizlilik adresi, bu sürüm `main` dalına alındıktan sonra yeni metni göster
 Metinler `store/texts.md` içinde. Resimler:
 - Simge: `store/icon-512.png`
 - Üst bant: `store/pictures/banner-1024x500.png`
-- Telefon ekranları: `store/pictures/1-sky.png` ile `8-map.png` arası (1920 x 1080). Aynıları 7 ve 10 inç tablet için de yüklenebilir.
+- Telefon ekranları: `store/pictures/1-strike.png` ile `8-map.png` arası (1920 x 1080). Aynıları 7 ve 10 inç tablet için de yüklenebilir.
 
 ## 6. Önce kendi aranda dene, sonra yayınla
 **Testing > Internal testing > Create new release**: `.aab` dosyasını yükle, kendi adresini testçi olarak ekle, gelen bağlantıdan telefonuna kur. Hesabın kişiselse ve 13 Kasım 2023'ten sonra açıldıysa Google yayından önce 12 kişiyle 14 günlük kapalı test ister; şirket hesabında bu şart yoktur. Her şey yolundaysa **Production > Create new release > Promote**.

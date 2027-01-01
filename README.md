@@ -1,7 +1,7 @@
 # POLARA
 
 Finler kuzey ışığına *revontulet* der: tilki ateşi. Bir tilki gece karın üstünde koşar, kuyruğu kara değer, kıvılcımlar göğe sıçrar.
-Bu oyunda o tilki sensin. Tek parmak: **dokun, zıpla; basılı tut, yüksel; bırak, süzül.** Havada da yeniden zıplanır. Kar ışık verir, gökyüzü ışık harcar, buz haleleri puan kazandırır.
+Bu oyunda o tilki sensin. Tek parmak: **dokun, zıpla; basılı tut, yüksel; bırak, süzül.** Gölge kuzgunun çevresinde halka kapanınca aynı dokunuş ışık vuruşuna dönüşür: vur, sek, yere inmeden sıradakine vur. Her sahnenin sonunda üç kapı var, geçtiğin kapının gücü o gece senin. Arada Gece Kuzgunu ve Midgard Yılanı çıkar. Işığın azalınca Karanlık yetişir. Kar ışık verir, gökyüzü ışık harcar, buz haleleri puan kazandırır.
 
 - On gerçek yer: Reine, Trollfjord, Narvik, Senja, Tromsø, Lyngen, Alta, Finnmarksvidda, Nordkapp, Svalbard. Dağlar Kartverket'in yükseklik verisinden, yıldızlar gerçek gökyüzünden.
 - Yerler 30 kısa sahneye bölünmüş, her birinin üç görünümü var; her gece başka bir parkur, bütün yerleri görmüş oyuncuya başka bir sıra. Çatılar, tren, şehir damları, kayak rampası, köprü, gemi, balina, çığ, sis denizi, fenerler, taş troller, sonbahar ormanı, kar fırtınası, buzul, buz mağarası, yıldız yağmuru.
@@ -24,6 +24,7 @@ npm run preview
 ```bash
 node test/pilots.mjs                     # yapay oyuncular: beş ustalık düzeyi ne kadar dayanıyor
 npx vite preview --port 5300 &           # aşağıdakiler playwright ister
+node test/world.mjs                      # köprüler, çatılar, sürüler ve dikenler: hepsi bağlı, hepsi geçilebilir mi
 node test/touch.mjs                      # her dokunuş zıplatıyor mu (npm run dev açıkken, gerçek dokunma olaylarıyla)
 node test/play.mjs night                 # derlenmiş oyunu baştan sona oynar
 node test/play.mjs rooms                 # bütün sayfaları açar
@@ -35,7 +36,7 @@ node test/play.mjs again                 # ışık söner, ikinci şans
 
 | Yol | İçerik |
 | --- | --- |
-| `src/rules.js` | Oyunun kendisi, görüntüsüz: uçuş, ışık, haleler, bulutlar. Saniyede 120 adım, aynı dokunuş hep aynı geceyi verir |
+| `src/rules.js` | Oyunun kendisi, görüntüsüz: uçuş, ışık, vuruş, kuzgunlar, kapılar, dev düşmanlar. Saniyede 120 adım, aynı dokunuş hep aynı geceyi verir |
 | `src/game.js` | Başlangıç, koşu, uyku; kuralları görüntü ve sesle birleştirir |
 | `src/journey.js` | Sekiz yer, renkleri, köyleri; kuyruk renkleri |
 | `src/goals.js`, `src/store.js` | Defterdeki işler ve telefonda saklananlar (`polara2`) |
