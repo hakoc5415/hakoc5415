@@ -4,7 +4,7 @@
 set -e; cd "$(dirname "$0")/.."; G=android/app/build.gradle; P=ios/App/App.xcodeproj/project.pbxproj
 if [ -n "$1" ]; then
   echo "$1" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "like 2.0.1"; exit 1; }; N=$(($(sed -n 's/^ *versionCode \([0-9]*\)$/\1/p' $G) + 1))
-  sed -i.bak -E "s/^( *versionCode )[0-9]+$/\1$N/; s/^( *versionName )\"[^\"]*\"$/\1\"$1\"/" $G; sed -i.bak -E "s/(CURRENT_PROJECT_VERSION = )[0-9]+;/\1$N;/; s/(MARKETING_VERSION = )[0-9.]+;/\1$1;/" $P; rm $G.bak $P.bak; grep -q "versionCode $N" $G; echo "$1 ($N)"
+  sed -i.bak -E "s/^( *versionCode )[0-9]+$/\1$N/; s/^( *versionName )\"[^\"]*\"$/\1\"$1\"/" $G; sed -i.bak -E "s/(CURRENT_PROJECT_VERSION = )[0-9]+;/\1$N;/; s/(MARKETING_VERSION = )[0-9.]+;/\1$1;/" $P; rm $G.bak $P.bak; sed -i.bak -E "1,8s/(\"version\": )\"[^\"]*\"/\1\"$1\"/" package.json; rm package.json.bak; grep -q "versionCode $N" $G; echo "$1 ($N)"
 fi
 npm run build > /dev/null; npx cap sync > /dev/null; mkdir -p out
 # sw.js is for browsers only

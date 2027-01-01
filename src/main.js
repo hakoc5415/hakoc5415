@@ -53,7 +53,7 @@ async function start() {
     requestAnimationFrame(loop); const gap = (now - tick) / 1000; tick = now; if (document.hidden) { last = now; return }
     // how fast is this screen? A fast one (120 pictures a second and more) gets every second picture: sixty even ones look smoother than ninety uneven ones, and the phone stays cool
     if (gap > .002 && gap < .05) { raw.push(gap); if (raw.length > 40) { raw.sort((a, b) => a - b); beat = raw[8]; raw.length = 0 } } const every = D.set.picture === 'high' ? 1 : Math.max(1, Math.floor(.0172 / beat)); if (every > 1 && (now - last) / 1000 < (every - .5) * beat) return
-    const real = (now - last) / 1000; last = now; const dt = even(real); still = game.mode === 'pause' ? still + 1 : 0
+    const real = (now - last) / 1000; last = now; const dt = even(real); if (real < .3) ui.rate = (ui.rate || 1 / real) * .97 + .03 / real; still = game.mode === 'pause' ? still + 1 : 0
     if (!ui.covered && still < 4) { game.step(dt); game.draw() } ui.frame(dt); sound.frame(dt, game, ui.covered); native?.awake(game.mode === 'run')
     // forty pictures at a time; the first ones after a start and single hiccups do not count
     if (D.set.picture !== 'auto' || ui.covered || (game.mode !== 'run' && game.mode !== 'title') || real > .25) return; if (++n > 0) sum += real; if (n < 40) return

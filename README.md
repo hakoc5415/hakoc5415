@@ -1,7 +1,7 @@
 # POLARA
 
 Finler kuzey ışığına *revontulet* der: tilki ateşi. Bir tilki gece karın üstünde koşar, kuyruğu kara değer, kıvılcımlar göğe sıçrar.
-Bu oyunda o tilki sensin. Tek parmak: **basılı tut, yüksel; bırak, süzül.** Kar ışık verir, gökyüzü ışık harcar, buz haleleri puan kazandırır.
+Bu oyunda o tilki sensin. Tek parmak: **dokun, zıpla; basılı tut, yüksel; bırak, süzül.** Havada da yeniden zıplanır. Kar ışık verir, gökyüzü ışık harcar, buz haleleri puan kazandırır.
 
 - Sekiz gerçek yer: Reine, Trollfjord, Senja, Tromsø, Lyngen, Finnmarksvidda, Nordkapp, Svalbard. Dağlar Kartverket'in yükseklik verisinden, yıldızlar gerçek gökyüzünden.
 - Yerler 24 kısa sahneye bölünmüş, her birinin üç görünümü var; her gece başka bir sıra, başka bir parkur. Çığ, balina, gemi, köprü, havai fişek, yıldız yağmuru, buz mağarası.
@@ -24,6 +24,7 @@ npm run preview
 ```bash
 node test/pilots.mjs                     # yapay oyuncular: beş ustalık düzeyi ne kadar dayanıyor
 npx vite preview --port 5300 &           # aşağıdakiler playwright ister
+node test/touch.mjs                      # her dokunuş zıplatıyor mu (npm run dev açıkken, gerçek dokunma olaylarıyla)
 node test/play.mjs night                 # derlenmiş oyunu baştan sona oynar
 node test/play.mjs rooms                 # bütün sayfaları açar
 node test/play.mjs meta                  # hediye, tilki, güç, günün gecesi

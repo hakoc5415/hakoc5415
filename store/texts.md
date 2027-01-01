@@ -14,7 +14,7 @@ In Finland the northern lights are called revontulet: fox fires. A fox runs acro
 You are that fox.
 
 ONE FINGER IS ENOUGH
-Hold to rise. Let go to glide. Snow gives you light, the sky costs light, rings of ice give you points. Land softly, fly in long arcs, and the sky above you grows brighter and brighter, until it breaks into a storm of light and nothing can stop you.
+Touch to jump, hold to rise, let go to glide. In the air you can jump again, off a step of light. Snow gives you light, the sky costs light, rings of ice give you points. Land softly, fly in long arcs, and the sky above you grows brighter and brighter, until it breaks into a storm of light and nothing can stop you.
 
 THE REAL MOUNTAINS OF NORWAY
 Reine, Trollfjord, Senja, Tromsø, Lyngen, Finnmarksvidda, Nordkapp, Svalbard. The mountains come from measured heights, the stars from the real sky.
