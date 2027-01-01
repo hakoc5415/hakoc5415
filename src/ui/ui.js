@@ -18,7 +18,7 @@ const STAR = '<svg class="star" viewBox="0 0 20 20" aria-hidden="true"><path d="
 const SNOW = (on) => `<svg class="snow ${on ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500v21M2.900 6.750l18.200 10.500M21.100 6.750L2.900 17.250M12 5.500l-2.600-2.100M12 5.500l2.600-2.100M12 18.500l-2.600 2.100M12 18.500l2.600 2.100M6.400 8.750l-3.100 1.200M6.400 8.750l-.5-3.300M17.600 15.250l3.100-1.200M17.600 15.250l.5 3.300M17.600 8.750l3.100 1.200M17.600 8.750l.5-3.300M6.400 15.250l-3.100-1.200M6.400 15.250l-.5 3.300"/></svg>`
 const LESSON = ['hTap', 'hHold', 'hLet', 'hAir']
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-const MAP = { reine: [9.38, 90.49], trollfjord: [20.33, 86.08], senja: [33.53, 74.59], tromso: [43.55, 72.65], lyngen: [51.31, 72.40], vidda: [75.38, 76.01], nordkapp: [82.98, 55.59], svalbard: [40.92, 32.17] }     // from tools/map.py, in percent
+const MAP = { reine: [9.38, 90.49], trollfjord: [20.33, 86.08], narvik: [35.19, 85.62], senja: [33.53, 74.59], tromso: [43.55, 72.65], lyngen: [51.31, 72.40], alta: [69.68, 70.76], vidda: [75.38, 76.01], nordkapp: [82.98, 55.59], svalbard: [40.92, 32.17] }     // from tools/map.py, in percent
 
 export class UI {
   constructor(root, game, sound, on) {
@@ -60,7 +60,7 @@ export class UI {
     else if (k === 'place' && e[1] > 0) { this.showPlace(e[1]); D.reach = Math.max(D.reach, this.g.daily ? 0 : this.g.now().reach); save() }
     else if (k === 'arc' || (k === 'land' && e[3] === 2 && e[4] > .7)) this.float('×' + n.chain)
     else if (k === 'near') this.float(t('nearW')) ; else if (k === 'star') this.float('+10', true) ; else if (k === 'spark' && e[1].v > 1) this.float('+5', true)
-    else if (k === 'storm') this.call(t('storm'), true) ; else if (k === 'slide') this.call(t('slide')) ; else if (k === 'saved') { this.call(t('saved'), true); this.float('+15', true) } else if (k === 'bounce') this.call(t('bounce'), true) ; else if (k === 'power') this.call(t('w' + e[1][0].toUpperCase() + e[1].slice(1)), true)
+    else if (k === 'storm') this.call(t('storm'), true) ; else if (k === 'slide') this.call(t('slide')) ; else if (k === 'saved') { this.call(t('saved'), true); this.float('+15', true) } else if (k === 'bounce') this.call(t('bounce'), true) ; else if (k === 'vault') this.call(t('vaultW'), true) ; else if (k === 'lamp') this.float('+' + num(40 * n.mult), true) ; else if (k === 'power') this.call(t('w' + e[1][0].toUpperCase() + e[1].slice(1)), true)
     if (k === 'beat') { this.say.beats++; this.say.jumps++ } else if (k === 'leap' && this.g.hold) this.say.jumps++
     if (k === 'land') { this.say.lands++; if (e[3] === 0) this.say.hard = true } }
   /** a word across the sky */
@@ -123,7 +123,7 @@ export class UI {
   async shareCard(b) { const r = await share(this.cardC, this.cardP); if (b && r !== 'shared') b.textContent = t(r === 'hold' ? 'holdSave' : 'saved') }
   closeShot() { this.shot.classList.remove('on'); this.cover(false) }
   /** how the next night is made */
-  nightOf() { const P = D.powers; return { tame: !D.nights, kind: Math.min(1, .6 + D.nights * .05), shield: (P.shield || 0) >= 5 ? 1 : 0, len: P } }
+  nightOf() { const P = D.powers; return { tame: !D.nights, free: D.reach >= PLACES.length - 1, kind: Math.min(1, .6 + D.nights * .05), shield: (P.shield || 0) >= 5 ? 1 : 0, len: P } }
   async begin(first, run, o) { if (this.busy) return; this.busy = true; this.night_++; this.dark.classList.add('on'); await wait(560); this.restE.classList.remove('on'); this.panel.classList.remove('on'); this.cover(false); this.trying = null; await this.g.begin(first, { ...this.nightOf(), ...(o || {}) }); this.wear(); this.again_ = run; if (run) this.g.go(); else this.home(); await wait(120); this.dark.classList.remove('on'); this.busy = false }
   again() { const g = this.g; if (g.daily) return D.day.d === today() && D.day.tries >= 3 ? this.toStart() : this.runDay(); return this.begin(D.first, true) }
   runDay() { const q = dayNight(today()); return this.begin(q.first, true, { ...this.nightOf(), tame: false, kind: 1, shield: 0, len: {}, seed: q.seed, daily: true }) }
@@ -158,7 +158,7 @@ export class UI {
 
   notebookR() {
     const G = openGoals(D), done = D.done.length
-    this.page(t('notebook'), `<div class="two"><section><h2>${t('tasks')}</h2>${G.length ? G.map((g) => { const a = goalAt(g, D), bar = g.how === 'sum' && g.n > 1; return `<div class="item"><span>${esc(words(g, t, num))}${bar ? `<i class="bar"><i style="transform:scaleX(${a / g.n})"></i></i>` : ''}</span><span class="num">${bar ? `${num(Math.floor(a))} / ${num(g.n)} &nbsp; ` : ''}${STAR}${g.pay}</span></div>` }).join('') : `<p>${t('allDone')}</p>`}<p class="soft num">${t('doneOf', { a: done, b: GOALS.length })}</p></section><section><h2>${rankOf(D.xp).name}</h2>${(() => { const R = rankOf(D.xp); return `<div class="item"><span>${R.left ? t('toRank', { r: R.next, n: num(R.left) }) : t('topRank')}<i class="bar"><i style="transform:scaleX(${R.part})"></i></i></span></div>` })()}<h2>${t('crystal')}</h2><div class="item"><span>${t('crystalsOf', { a: crystals(D), b: 24 })}<i class="bar"><i style="transform:scaleX(${crystals(D) / 24})"></i></i></span></div></section></div><h2>${t('cards')}</h2><div class="cards">${PLACES.map((p) => `<figure>${D.cards[p.id] ? `<img src="${D.cards[p.id].img}" alt="${p.name}">` : `<figcaption>${p.name.toUpperCase()}</figcaption>`}</figure>`).join('')}</div>`)
+    this.page(t('notebook'), `<div class="two"><section><h2>${t('tasks')}</h2>${G.length ? G.map((g) => { const a = goalAt(g, D), bar = g.how === 'sum' && g.n > 1; return `<div class="item"><span>${esc(words(g, t, num))}${bar ? `<i class="bar"><i style="transform:scaleX(${a / g.n})"></i></i>` : ''}</span><span class="num">${bar ? `${num(Math.floor(a))} / ${num(g.n)} &nbsp; ` : ''}${STAR}${g.pay}</span></div>` }).join('') : `<p>${t('allDone')}</p>`}<p class="soft num">${t('doneOf', { a: done, b: GOALS.length })}</p></section><section><h2>${rankOf(D.xp).name}</h2>${(() => { const R = rankOf(D.xp); return `<div class="item"><span>${R.left ? t('toRank', { r: R.next, n: num(R.left) }) : t('topRank')}<i class="bar"><i style="transform:scaleX(${R.part})"></i></i></span></div>` })()}<h2>${t('crystal')}</h2><div class="item"><span>${t('crystalsOf', { a: crystals(D), b: PLACES.length * 3 })}<i class="bar"><i style="transform:scaleX(${crystals(D) / PLACES.length / 3})"></i></i></span></div></section></div><h2>${t('cards')}</h2><div class="cards">${PLACES.map((p) => `<figure>${D.cards[p.id] ? `<img src="${D.cards[p.id].img}" alt="${p.name}">` : `<figcaption>${p.name.toUpperCase()}</figcaption>`}</figure>`).join('')}</div>`)
     }
   paint(id) { D.tail = id; save(); this.wear(); this.foxesR('tails') }
 

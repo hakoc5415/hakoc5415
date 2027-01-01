@@ -17,9 +17,12 @@ ONE FINGER IS ENOUGH
 Touch to jump, hold to rise, let go to glide. In the air you can jump again, off a step of light. Snow gives you light, the sky costs light, rings of ice give you points. Land softly, fly in long arcs, and the sky above you grows brighter and brighter, until it breaks into a storm of light and nothing can stop you.
 
 THE REAL MOUNTAINS OF NORWAY
-Reine, Trollfjord, Senja, Tromsø, Lyngen, Finnmarksvidda, Nordkapp, Svalbard. The mountains come from measured heights, the stars from the real sky.
+Reine, Trollfjord, Narvik, Senja, Tromsø, Lyngen, Alta, Finnmarksvidda, Nordkapp, Svalbard. The mountains come from measured heights, the stars from the real sky.
 
 NO TWO NIGHTS ARE ALIKE
+• Run along the roof of a moving train in Narvik, and over the roofs of a town at night
+• Fly off the ski jump of Tromsø, across the sound
+• Cross a pine forest in the colours of autumn
 • Outrun an avalanche in Lyngen
 • Bounce off the back of a whale in Senja
 • Land on the deck of the coastal steamer

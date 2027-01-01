@@ -3,7 +3,7 @@
 // All of it comes from recordings (tools/sound.py); this file only decides what is heard, when and how loud.
 const BEAT = 60 / 72, T = 32 * BEAT, HALF = T / 2, PRE = .35, LAYERS = ['pad', 'song', 'high'], N = [62, 66, 70, 74, 78, 82, 86], S = [84, 91, 96], clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v
 // how much a sound matters. 3: always heard, and the small ones wait for it. 2: what the player has done well. 1: everything else, only if there is room
-const WEIGHT = { storm: 3, blaze: 3, meteor: 3, hard: 3, splash: 3, power: 3, shield: 3, star: 3, record: 3, burst: 3, count: 3, gift: 3, n: 2, whale0: 2, whale1: 2, deck: 2, iron: 2, crack: 2, down: 2, tick: 2 }, ROOM = { 3: 9, 2: 3, 1: 1 }
+const WEIGHT = { storm: 3, blaze: 3, meteor: 3, hard: 3, splash: 3, power: 3, shield: 3, star: 3, record: 3, burst: 3, count: 3, gift: 3, n: 2, whale0: 2, whale1: 2, deck: 2, iron: 2, crack: 2, rush: 3, tick: 2 }, ROOM = { 3: 9, 2: 3, 1: 1 }
 
 export class Sound {
   constructor(base, set) { this.base = base + 'sound/'; this.on = set; this.kits = new Map(); this.kit = -1; this.tick = 0; this.quiet = false; this.seen = new Set(); this.now = []; this.last = {}; this.since = -99 }
@@ -52,7 +52,8 @@ export class Sound {
     if (k === 'halo') { const C = this.chord(), i = e[3] - 1; this.note(C[((i % 5) + 5) % 5] + (i >= 5 ? 12 : 0), e[2] ? .72 : .48); if (e[2]) this.buzz(7) }
     else if (k === 'arc') { const C = this.chord(.1, 66, 3); this.now = []; [C[0], C[2], C[0] + 12].forEach((m, i) => this.note(m, .5, .09 + i * .085, 1)); this.buzz([10, 30, 14]) }
     else if (k === 'spark') { if (e[1].v > 1) this.from(S, 's', this.chord(0, 79, 3)[2], .6, 0, 0, 0, .5); else this.from(S, 's', this.chord(0, 79, 3)[0], .17, 0, 0, .3, .18) }
-    else if (k === 'land') { const how = e[3], pf = e[5]?.kind; if (how === 0) { this.hit('hard', .8); this.buzz(34) } else if (pf) this.hit(pf === 'ship' ? 'deck' : pf === 'bridge' ? 'iron' : 'crack', .6, 1, 0, 0, .4); else if ((e[4] || 0) > .35) this.hit('soft' + (R() * 4 | 0), .42, .92 + R() * .16, 0, 0, .25) }
+    else if (k === 'climb') this.hit('leap', .5, .8, 0, 0, .3) ; else if (k === 'lamp') { const C = this.chord(0, 74, 3); this.from(S, 's', C[0] + 12, .5, 0, 0, 0, .7); this.buzz(8) } else if (k === 'vault') { this.hit('rush', .7); this.buzz([20, 30, 20]) }
+    else if (k === 'land') { const how = e[3], pf = e[5]?.kind; if (how === 0) { this.hit('hard', .8); this.buzz(34) } else if (pf) this.hit(pf === 'ship' || pf === 'roof' ? 'deck' : pf === 'bridge' || pf === 'train' ? 'iron' : pf === 'floe' ? 'crack' : 'soft1', .55, 1, 0, 0, .4); else if ((e[4] || 0) > .35) this.hit('soft' + (R() * 4 | 0), .42, .92 + R() * .16, 0, 0, .25) }
     else if (k === 'leap' || k === 'beat') { this.hit('leap', k === 'beat' ? .34 : .42, k === 'beat' ? 1.3 : 1, 0, 0, .18); if (k === 'beat') this.buzz(6) }
     else if (k === 'splash') { this.hit('splash', .8); this.buzz(30) } else if (k === 'skim') this.hit('skim', .45, 1, 0, 0, .6)
     else if (k === 'cloud') { this.hit('storm', .9); this.low(.35, 1.2); this.buzz([24, 40, 34]) } else if (k === 'near') this.hit('far', .45, 1.1, 0, 0, 2)

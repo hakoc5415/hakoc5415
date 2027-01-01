@@ -36,6 +36,7 @@ def ground(P, base, rng):
     for sec in P['plan']:
         k, ln = sec[0], sec[1]; o = sec[2] if len(sec) > 2 else {}; end = at + ln; marks.append((k, round(at, 1), round(end, 1), o.get('name', '')))
         if k == 'sea': K += [(at + 10, -3.), (end - 10, -3.)]
+        elif k == 'flat': K += [(at + 26, o.get('y', 1.5)), (end - 26, o.get('y', 1.5))]; kind[(x >= at) & (x < end)] = 1        # room for a town
         elif k == 'ice': K += [(at + 6, o.get('y', .35)), (end - 6, o.get('y', .35))]; kind[(x >= at) & (x < end)] = 2
         else:
             amp, wave, lift = o.get('amp', 8.), o.get('wave', 78.), o.get('lift', 1.); q = at + wave * .30; up = True; i = 0; kind[(x >= at) & (x < end)] = 1; rest = lambda u: lift * float(np.interp(u, x, b))

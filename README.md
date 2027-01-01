@@ -3,8 +3,8 @@
 Finler kuzey ışığına *revontulet* der: tilki ateşi. Bir tilki gece karın üstünde koşar, kuyruğu kara değer, kıvılcımlar göğe sıçrar.
 Bu oyunda o tilki sensin. Tek parmak: **dokun, zıpla; basılı tut, yüksel; bırak, süzül.** Havada da yeniden zıplanır. Kar ışık verir, gökyüzü ışık harcar, buz haleleri puan kazandırır.
 
-- Sekiz gerçek yer: Reine, Trollfjord, Senja, Tromsø, Lyngen, Finnmarksvidda, Nordkapp, Svalbard. Dağlar Kartverket'in yükseklik verisinden, yıldızlar gerçek gökyüzünden.
-- Yerler 24 kısa sahneye bölünmüş, her birinin üç görünümü var; her gece başka bir sıra, başka bir parkur. Çığ, balina, gemi, köprü, havai fişek, yıldız yağmuru, buz mağarası.
+- On gerçek yer: Reine, Trollfjord, Narvik, Senja, Tromsø, Lyngen, Alta, Finnmarksvidda, Nordkapp, Svalbard. Dağlar Kartverket'in yükseklik verisinden, yıldızlar gerçek gökyüzünden.
+- Yerler 30 kısa sahneye bölünmüş, her birinin üç görünümü var; her gece başka bir parkur, bütün yerleri görmüş oyuncuya başka bir sıra. Çatılar, tren, şehir damları, kayak rampası, köprü, gemi, balina, çığ, sis denizi, fenerler, taş troller, sonbahar ormanı, kar fırtınası, buzul, buz mağarası, yıldız yağmuru.
 - Kıvılcım toplanır, yedi tilki ve beş güç onunla açılır. Günün gecesi herkese aynıdır. Kar kristalleri, 40 iş, 16 rütbe, yedi günlük seri.
 - Müzik ve sesler gerçek çalgı ve gerçek hava kayıtlarından; aynı anda tek müzik, tek hava sesi ve en fazla birkaç efekt duyulur; her hale o anki akora uyan bir teldir.
 - Her gecenin en güzel anı bir kartpostala dönüşür.

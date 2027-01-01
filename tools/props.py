@@ -2,7 +2,7 @@
 python tools/props.py [name ...] -> public/life/<name>.bin : u32 corners, u32 triangles; per corner position f32x3, normal i8x3, kind u8, colour u8x3, open sky u8; index u16. 1 unit = 10 m, x along the house, z to the camera."""
 import numpy as np, struct, os, sys, math; from numba import njit, prange
 O = os.path.join(os.path.dirname(__file__), '../public/life/'); os.makedirs(O, exist_ok=True); V = lambda *a: np.array(a, float)
-WOOD, WIN, LAMP, SNOW, CLOTH, PAINT = 0, 1, 2, 3, 4, 6                                     # PAINT takes the colour of the single house
+WOOD, WIN, LAMP, SNOW, CLOTH, PAINT, ROOM = 0, 1, 2, 3, 4, 6, 8                                     # PAINT takes the colour of the single house
 RED, WHITE, DARK, GREY, TAR = (.34, .042, .028), (.86, .85, .82), (.045, .040, .038), (.22, .21, .20), (.085, .070, .060)
 LO = False                                                                                  # the same things again with few corners, for far away
 class M:
@@ -49,7 +49,7 @@ class M:
         lip(P[:, 0], [(a * (1 - i / n) + b * i / n) for i in range(n + 1)]); lip(P[::-1, m], [(c * (1 - i / n) + d * i / n) for i in range(n + 1)]); lip(P[n, :], [(b * (1 - i / m) + c * i / m) for i in range(m + 1)]); lip(P[0, ::-1], [(d * (1 - i / m) + a * i / m) for i in range(m + 1)]); return s
     def window(s, c, w, h, n, panes=(2, 2), frame=WHITE, f=.018, sill=True):
         """c: middle of the lower edge, n: which way it looks (axis, sign)"""
-        ax, sg = n; u = V(sg, 0, 0) if ax == 'z' else V(0, 0, -sg); o = V(0, 0, sg) if ax == 'z' else V(sg, 0, 0); c = V(*c); up = V(0, 1, 0); q = lambda x0, y0, x1, y1, e, col, k: s.q.append((c + u * x0 + up * y0 + o * e, c + u * x1 + up * y0 + o * e, c + u * x1 + up * y1 + o * e, c + u * x0 + up * y1 + o * e, col, k))
+        room = (len(s.q) * .6180339887) % 1; ax, sg = n; u = V(sg, 0, 0) if ax == 'z' else V(0, 0, -sg); o = V(0, 0, sg) if ax == 'z' else V(sg, 0, 0); c = V(*c); up = V(0, 1, 0); q = lambda x0, y0, x1, y1, e, col, k: s.q.append((c + u * x0 + up * y0 + o * e, c + u * x1 + up * y0 + o * e, c + u * x1 + up * y1 + o * e, c + u * x0 + up * y1 + o * e, col, k, room))
         panes, sill = ((1, 1), False) if LO else (panes, sill); q(-w / 2 - f, -f, w / 2 + f, h + f, .006, frame, WOOD) if not LO else None; pw, ph = w / panes[0], h / panes[1]; b = f * .36
         for i in range(panes[0]):
             for j in range(panes[1]): q(-w / 2 + i * pw + b, j * ph + b, -w / 2 + (i + 1) * pw - b, (j + 1) * ph - b, .010, (1., .60, .24), WIN)
@@ -75,10 +75,10 @@ class M:
     def door(s, c, w, h, n, col=WHITE): ax, sg = n; u = V(sg, 0, 0) if ax == 'z' else V(0, 0, -sg); o = V(0, 0, sg) if ax == 'z' else V(sg, 0, 0); c = V(*c); up = V(0, 1, 0); q = lambda x0, y0, x1, y1, e, k, kk=WOOD: s.q.append((c + u * x0 + up * y0 + o * e, c + u * x1 + up * y0 + o * e, c + u * x1 + up * y1 + o * e, c + u * x0 + up * y1 + o * e, k, kk)); q(-w / 2 - .016, 0, w / 2 + .016, h + .016, .006, WHITE); q(-w / 2, 0, w / 2, h, .010, col); q(-w / 2 + .025, h * .58, w / 2 - .025, h * .9, .013, (1., .60, .24), WIN); return s
     def save(s, name, floor=0., ground=True):
         name += '_lo' if LO else ''
-        P = np.array([[np.array(p, float) for p in q[:4]] for q in s.q]); C = np.array([q[4] for q in s.q]); K = np.array([q[5] for q in s.q]); n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); n2 = np.cross(P[:, 2] - P[:, 0], P[:, 3] - P[:, 0]); n = n + n2; l = np.linalg.norm(n, axis=1); ok = l > 1e-9; P, C, K, n = P[ok], C[ok], K[ok], n[ok] / l[ok, None]; m = len(P)
+        P = np.array([[np.array(p, float) for p in q[:4]] for q in s.q]); C = np.array([q[4] for q in s.q]); K = np.array([q[5] for q in s.q]); rooms = np.array([q[6] if len(q) > 6 else .5 for q in s.q]); n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); n2 = np.cross(P[:, 2] - P[:, 0], P[:, 3] - P[:, 0]); n = n + n2; l = np.linalg.norm(n, axis=1); ok = l > 1e-9; rooms = rooms[ok]; P, C, K, n = P[ok], C[ok], K[ok], n[ok] / l[ok, None]; m = len(P)
         N = np.repeat(n[:, None], 4, 1); sn = np.nonzero(K == SNOW)[0]                       # snow is smooth, wood has edges
         if len(sn): key = np.round(P[sn].reshape(-1, 3) * 400).astype(int); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); acc = np.zeros((inv.max() + 1, 3)); np.add.at(acc, inv, np.repeat(n[sn], 4, 0)); acc /= np.linalg.norm(acc, axis=1, keepdims=True) + 1e-9; N[sn] = acc[inv].reshape(-1, 4, 3)
-        T = np.concatenate([P[:, [0, 1, 2]], P[:, [0, 2, 3]]]); mid = P.mean(1, keepdims=True); S = P * .86 + mid * .14 + n[:, None] * .004; ao = occ(S.reshape(-1, 3), np.repeat(n, 4, 0), T.astype(np.float64), floor, ground).reshape(m, 4); ao[K == LAMP] = 1
+        T = np.concatenate([P[:, [0, 1, 2]], P[:, [0, 2, 3]]]); mid = P.mean(1, keepdims=True); S = P * .86 + mid * .14 + n[:, None] * .004; ao = occ(S.reshape(-1, 3), np.repeat(n, 4, 0), T.astype(np.float64), floor, ground).reshape(m, 4); ao[K == LAMP] = 1; ao[K == ROOM] = rooms[K == ROOM, None]                  # a window of its own: all its panes light up together
         v = P.reshape(-1, 3); ix = np.array([[0, 1, 2], [0, 2, 3]]); F = (np.arange(m)[:, None, None] * 4 + ix[None]).reshape(-1, 3); dg = (np.linalg.norm(np.cross(v[F[:, 1]] - v[F[:, 0]], v[F[:, 2]] - v[F[:, 0]]), axis=1) > 1e-9); F = F[dg]; assert len(v) < 65536
         a = np.concatenate([(N.reshape(-1, 3) * 127).round().clip(-127, 127).astype('i1').view('u1'), np.repeat(K, 4)[:, None].astype('u1'), (np.repeat(C, 4, 0) * 255).round().astype('u1'), (ao.reshape(-1, 1) * 255).round().clip(0, 255).astype('u1')], 1); open(O + name + '.bin', 'wb').write(struct.pack('<II', len(v), len(F)) + v.astype('<f4').tobytes() + a.astype('u1').tobytes() + F.astype('<u2').tobytes()); print(f'{name:9s}{len(v):6d} corners {len(F):5d} triangles {os.path.getsize(O + name + ".bin") // 1024:4d} kB')
 @njit(parallel=True, fastmath=True)
