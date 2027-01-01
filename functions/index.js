@@ -60,8 +60,8 @@ exports.submitNight = onCall({ region: REGION }, async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'login required');
   const { score, km, place } = req.data || {};
   if (!Number.isInteger(score) || score <= 0 || score > MAX_NIGHT || !Number.isInteger(km) || km < 0 || km > MAX_KM || !Number.isInteger(place) || place < 0 || place > 7) throw new HttpsError('invalid-argument', 'bad night');
-  // a kilometre is worth 50 points times the chain (12 at most); halos and arcs add to that. More than this cannot be flown.
-  if (score > (km + 2) * 1500) throw new HttpsError('invalid-argument', 'impossible night');
+  // with every halo hit in the middle and the longest chain, a kilometre gives about 3500 points: more cannot be flown
+  if (score > (km + 2) * 3600) throw new HttpsError('invalid-argument', 'impossible night');
   const ref = db.doc('players/' + req.auth.uid);
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);

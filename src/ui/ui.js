@@ -90,7 +90,7 @@ export class UI {
 
   // ---- rooms -----------------------------------------------------------------------------------------------------
   room(name) { this.in = name; this.cover(true); this.panel.innerHTML = ''; this[name + 'R'](); this.panel.classList.add('on') }
-  leave(to) { if (to) return this.room(to); this.cover(false); this.panel.classList.remove('on'); this.words() }
+  leave(to) { if (typeof to === 'string' && to) return this.room(to); this.cover(false); this.panel.classList.remove('on'); this.words() }
   page(title, body, to = '') { this.panel.innerHTML = `<header><button data-do="leave:${to}">${t('back')}</button><h1>${title}</h1></header><div class="roll">${body}</div>` }
 
   journeyR(sel = D.first) {

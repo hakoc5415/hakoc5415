@@ -37,4 +37,6 @@ async function start() {
     const ms = sum / n * 1000; n = sum = 0; slow = ms > 20.5 ? slow + 1 : 0; if ((slow > 1 || ms > 32) && (D.step || 0) < STEPS.length - 1) { D.step = Math.min(STEPS.length - 1, (D.step || 0) + (ms > 32 ? 2 : 1)); slow = 0; n = -12; save(); size() } }
   requestAnimationFrame(loop); window.ready = true }
 
+if (import.meta.env.PROD && 'serviceWorker' in navigator && location.protocol === 'https:' && !window.Capacitor?.isNativePlatform?.() && window.top === window) navigator.serviceWorker.register('./sw.js').catch(() => {})
+
 start().catch((e) => { console.error(e); load.querySelector('p').textContent = /webgl|context/i.test(String(e)) ? t('noGl') : t('errNet'); window.failed = String(e.stack || e) })

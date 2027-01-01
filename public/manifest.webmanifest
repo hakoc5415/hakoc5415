@@ -1,13 +1,13 @@
 {
-  "name": "POLARA — Ride the Northern Lights",
+  "name": "POLARA",
   "short_name": "POLARA",
-  "description": "Hipnotik bir kuzey ışığı oyunu",
+  "description": "A fox runs across the snow of northern Norway, and its tail lights the sky.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
-  "orientation": "landscape",
-  "background_color": "#03050e",
-  "theme_color": "#03050e",
+  "orientation": "any",
+  "background_color": "#060d19",
+  "theme_color": "#060d19",
   "icons": [
     {
       "src": "./icons/icon-192.png",
