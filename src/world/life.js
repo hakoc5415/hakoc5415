@@ -106,7 +106,7 @@ export async function life(base, blow) {
     // what the fox can stand on
     for (const p of q0.plats) {
       const m = (p.x0 + p.x1) / 2, w = p.x1 - p.x0
-      if (p.kind === 'ship') { const k = w / 6.7, X = p.x0 + 4 * k; place('ship', X, -.15, 0, { s: k, share: .94 }); for (let i = -5; i < 4; i += 1.1) lamp(X + i * k, 1.45 * k, .9 * k, 1.5, [1, .74, .42].map((c) => c * .42), 0, true); lamp(X + 2.2 * k, 4.95 * k, 0, 3, [1, .92, .78], 0, true); lamp(X - 4.6 * k, 3.95 * k, 0, 2.4, [1, .92, .78].map((c) => c * .8), 0, true); take(X, -3, 30) }
+      if (p.kind === 'ship') { const k = 2.45, X = p.x1 - 3.3 * k; place('ship', X, -.1, -1.7, { s: k, share: .94 }); for (let i = -7.6; i < 5; i += 1.25) lamp(X + i * k, 1.45 * k, .9 * k - 1.7, 1.1, [1, .74, .42].map((c) => c * .36), 0, true); lamp(X + 4 * k, 4.65 * k, -1.7, 2.6, [1, .92, .78], 0, true); lamp(X - 7.6 * k, 3.62 * k, -1.7, 2, [1, .92, .78].map((c) => c * .8), 0, true); take(X, -3, 26) }
       if (p.kind === 'bridge') { place('bridge', p.X, 0, 0, { s: 1 }); for (let i = -51; i < 52; i += 6) lamp(p.X + i, 1.5 + 3.5 * Math.exp(-((i / 23) ** 2)) + .65, .2, 1.0, [1, .66, .34].map((k) => k * .7), 0, true); for (let i = 0; i < 7; i++) lamp(p.X, 0, i % 2 ? .25 : -.25, .55, i % 2 ? [1, .93, .76] : [.9, .10, .05], 4 + ((i * .618 + .1) % 1) * .98) }
       if (p.kind === 'floe') slabs.push(m, .12, 0, w / 2 + 1.5, 3.4, p.d, 0, 1) }
     if (q0.trait === 'floes' || q0.trait === 'cave') {
@@ -133,6 +133,8 @@ export async function life(base, blow) {
     /** a place is settled bit by bit between the pictures; now: all at once */
     build(key, land, q0, P, now = true) { if (!P || live.has(key)) return; let j = jobs.find((q) => q.key === key); if (!j) jobs.push(j = { key, g: plan(key, land, q0, P) }); if (now) { while (!j.g.next().done); jobs.splice(jobs.indexOf(j), 1) } },
     work(ms) { const j = jobs[0]; if (!j) return; const t = performance.now(); let r; do r = j.g.next(); while (!r.done && performance.now() - t < ms); if (r.done) jobs.shift() },
+    /** a new night: nothing of the old one stays */
+    clear() { for (const k of api.keys()) api.drop(k) },
     drop(key) { const i = jobs.findIndex((q) => q.key === key); if (i >= 0) jobs.splice(i, 1); const l = live.get(key); if (!l) return; group.remove(l.g); l.g.traverse((m) => m.isMesh && m.geometry.dispose()); l.land.town(null); l.map.dispose(); live.delete(key) },
     /** s: the fox; tell(what, x): something happened */
     step(dt, s, tell = () => {}) {

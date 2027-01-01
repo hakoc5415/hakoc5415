@@ -61,7 +61,7 @@ export const fresh = (x = 0, y = 12) => ({ x, y, vx: R.run0, vy: 0, on: false, p
 /** the same for the planner, the rules and the picture; r: dice of this scene */
 function furnish(way, q, r, lv) {
   const L = q.x1 - q.x0, sea = []; let a = -1; for (let x = q.x0; x <= q.x1; x += 2) { const w = x < q.x1 && way.water(x); if (w && a < 0) a = x; if (!w && a >= 0) { if (x - a > 50) sea.push([a, x]); a = -1 } } if (a >= 0 && q.x1 - a > 50) sea.push([a, q.x1]); const wide = sea.filter(([a, b]) => b - a > 84), t = q.trait
-  if (t === 'ship') for (const [a, b] of wide.slice(0, 1)) { const x0 = a + 18 + r() * Math.max(0, b - a - 92), len = Math.min(58, b - a - 30); q.plats.push({ kind: 'ship', x0, x1: x0 + len, y: () => 5.2, d: r() }) }
+  if (t === 'ship') for (const [a, b] of wide.slice(0, 1)) { const x0 = a + 18 + r() * Math.max(0, b - a - 92), len = 24; q.plats.push({ kind: 'ship', x0, x1: x0 + len, y: () => 7.0, d: r() }) }
   if (t === 'draft' || t === 'ship' || t === 'stars') { const n = 1 + (r() < .5) + (t === 'draft'); for (let i = 0; i < n; i++) { const x0 = q.x0 + 70 + (i + r() * .8) / n * (L - 150); q.drafts.push({ x0, x1: x0 + 15 + r() * 7, top: way.y(x0) + 26 + r() * 8, d: r() }) } }
   if (t === 'whale') for (const [a, b] of (wide.length ? wide : sea).slice(0, 1)) { const x = a + (b - a) * (.46 + .1 * r()); q.plats.push({ kind: 'whale', x0: x - 9, x1: x + 11, X: x, d: r(), y: (u) => Math.max(-3, 9.6 * Math.cos(clamp((u - x - 1) / 34, -1, 1) * Math.PI / 2) ** .8 - .6) }) }
   if (t === 'whale' || t === 'gust') { const n = 2 + (r() * 2 | 0); for (let i = 0; i < n; i++) { const x0 = q.x0 + 60 + (i + .2 + r() * .6) / n * (L - 130); q.gusts.push({ x0, x1: x0 + 34 + r() * 20, ay: (r() < .5 ? -1 : 1) * (13 + r() * 9), ax: 10 * (r() - .3) }) } }

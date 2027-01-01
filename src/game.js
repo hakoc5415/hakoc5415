@@ -21,7 +21,7 @@ export class Game {
     const q0 = way.at(0), r1 = Math.min(330, q0.x1 - 90); let x = 90, top = -1; for (let q = 60; q < r1; q++) { const y = way.y(q); if (y > top + .02 && !way.water(q)) { top = y; x = q } else if (top > 2.5 && y < top - 2) break }
     const n = this.night = new Night(way, { x, y: 0, far: first * 160, sliced: true, shield: o.shield, len: o.len }), s = n.s; s.x = x + .5; s.y = way.y(s.x) + 1.08; s.on = true; s.vx = 0
     Object.assign(this, { mode: 'title', sit: 1, lie: 0, dark: 0, shown: -1, runT: 0, restT: 0, acc: 0, hold: false, held: false, cut: true, startX: s.x, cloudX: s.x, dry: 0, seen: {}, signs: {}, px: s.x, py: s.y, moments: new Map(), marks: new Map([[0, 0]]), look: 0, near: null, nearK: '' })
-    this.st.rib.clear(s.x, s.y); this.st.q = null; this.st.life.whale.at = null; this.around() }
+    this.st.rib.clear(s.x, s.y); this.st.q = null; this.st.life.whale.at = null; this.st.life.clear(); this.around() }
 
   /** which scenes lie around the fox; the next ones are fetched in time */
   around() {
