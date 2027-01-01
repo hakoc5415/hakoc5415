@@ -31,6 +31,7 @@ const S = {
   cardMade: ['Bu gece {p} üstünde bu ışığı sen çizdin.', 'Tonight you drew this light above {p}.', 'I natt tegnet du dette lyset over {p}.', 'Cette nuit, tu as dessiné cette lumière au-dessus de {p}.', 'Esta noche dibujaste esta luz sobre {p}.', 'Stanotte hai disegnato questa luce sopra {p}.'],
   share: ['Paylaş', 'Share', 'Del', 'Partager', 'Compartir', 'Condividi'],
   saved: ['Kaydedildi', 'Saved', 'Lagret', 'Enregistrée', 'Guardada', 'Salvata'],
+  holdSave: ['Kaydetmek için resme basılı tut', 'Press and hold the picture to save it', 'Hold fingeren på bildet for å lagre', 'Appuie longuement sur l’image pour l’enregistrer', 'Mantén pulsada la imagen para guardarla', 'Tieni premuta l’immagine per salvarla'],
   cards: ['Kartpostalların', 'Your postcards', 'Postkortene dine', 'Tes cartes postales', 'Tus postales', 'Le tue cartoline'],
   noCard: ['Buraya henüz ışık düşmedi', 'No light has fallen here yet', 'Her har det ennå ikke falt noe lys', 'Aucune lumière ici pour l’instant', 'Aquí aún no ha caído luz', 'Qui non è ancora caduta luce'],
   from: ['Buradan başla', 'Start here', 'Start her', 'Partir d’ici', 'Empezar aquí', 'Parti da qui'],

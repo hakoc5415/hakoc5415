@@ -11,3 +11,4 @@ ios/DerivedData/
 functions/node_modules/
 
 .vite/
+__pycache__/

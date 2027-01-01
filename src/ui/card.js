@@ -13,4 +13,5 @@ export async function share(c, P) {
   const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', .93)), name = `polara-${P.id}.jpg`, f = new File([b], name, { type: 'image/jpeg' })
   const cap = window.Capacitor; if (cap?.isNativePlatform?.() && cap.Plugins?.Filesystem && cap.Plugins?.Share) { const data = await new Promise((r) => { const q = new FileReader(); q.onload = () => r(String(q.result).split(',')[1]); q.readAsDataURL(b) }); const { uri } = await cap.Plugins.Filesystem.writeFile({ path: name, data, directory: 'CACHE' }); try { await cap.Plugins.Share.share({ title: 'POLARA', files: [uri] }) } catch { /* closed again */ } return 'shared' }
   if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: 'POLARA' }); return 'shared' } catch (e) { if (e.name === 'AbortError') return 'shared' } }
+  if (window.top !== window) return 'hold'                       // inside another page nothing may be saved by a button: the finger can
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return 'saved' }
