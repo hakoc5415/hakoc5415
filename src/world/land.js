@@ -16,16 +16,16 @@ const own = () => { const g = new T.BufferGeometry(); g.setAttribute('position',
 export const weave = (q) => { if (q === fine) return false; fine = q; if (base_) base_ = grid(q); return !!base_ }
 export const pixels = (bmp) => { const c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); return g.getImageData(0, 0, bmp.width, bmp.height).data }
 
-const VERT = /* glsl */`uniform sampler2D uH,uZ; uniform float uX0,uAt,uLen; varying vec3 vP; varying vec2 vT;
-  void main(){ float x=clamp(uAt+position.x-uX0,0.,uLen); ivec2 c=ivec2(clamp(x/uLen*${H_W}.,0.,${H_W - 1}.),position.z); float fx=x/uLen*${H_W}.-float(c.x); float y=mix(texelFetch(uH,c,0).r,texelFetch(uH,ivec2(min(c.x+1,${H_W - 1}),c.y),0).r,fx); float z=texelFetch(uZ,ivec2(c.y,0),0).r; vP=vec3(x+uX0,y,z); vT=vec2((x/uLen*2048.+.5)/2048.,(position.z*2.+.5)/384.); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`
-const FRAG = /* glsl */`uniform sampler2D uN,uM,uSnow,uRock,uTown; uniform float uX0,uLen; varying vec3 vP; varying vec2 vT;
+const VERT = /* glsl */`uniform sampler2D uH,uZ; uniform float uX0,uAt,uLen; uniform vec2 uEdge; varying vec3 vP; varying vec2 vT; varying float vE;
+  void main(){ float wx=clamp(uAt+position.x,uEdge.x,uEdge.y), x=clamp(wx-uX0,0.,uLen); ivec2 c=ivec2(clamp(x/uLen*${H_W}.,0.,${H_W - 1}.),position.z); float fx=x/uLen*${H_W}.-float(c.x); float y=mix(texelFetch(uH,c,0).r,texelFetch(uH,ivec2(min(c.x+1,${H_W - 1}),c.y),0).r,fx); float z=texelFetch(uZ,ivec2(c.y,0),0).r; float e0=clamp((wx-uEdge.x)/64.,0.,1.), e1=clamp((uEdge.y-wx)/64.,0.,1.), k0=e0*e0*(3.-2.*e0), k1=e1*e1*(3.-2.*e1); vE=(y+4.)*(6.*e0*(1.-e0)*k1-6.*e1*(1.-e1)*k0)/64.; y=mix(-4.,y,k0*k1); vP=vec3(x+uX0,y,z); vT=vec2((x/uLen*2048.+.5)/2048.,(position.z*2.+.5)/384.); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`
+const FRAG = /* glsl */`uniform sampler2D uN,uM,uSnow,uRock,uTown; uniform float uX0,uLen; uniform vec2 uEdge; varying vec3 vP; varying vec2 vT; varying float vE;
   vec3 frozen(vec3 c,vec3 amb,vec3 g,vec3 sn,float moon,float ice){                     // lakes: black ice, white cracks, blown snow, and the sky in it
     vec3 V=normalize(vP-uEye); vec2 q=vP.xz, w=q*.11+vec2(n2(q*.19),n2(q*.19+9.))*.9, i=floor(w), f=fract(w); float a=9.,b=9.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 o=vec2(x,y); float d=length(o+vec2(h2(i+o),h2(i+o+31.))-f); if(d<a){ b=a; a=d; } else if(d<b) b=d; }
     float cr=smoothstep(.045,0.,b-a)*.8, dr=smoothstep(.40,.72,n2(q*vec2(.05,.09)+4.)*.7+sn.b*.45); vec3 nn=normalize(vec3((sn.r-.5)*.10,1.,(sn.g-.5)*.10)), r=reflect(V,nn); r.y=abs(r.y); float fr=.04+.96*pow(1.-clamp(-dot(nn,V),0.,1.),5.);
     vec3 rc=sky(r)+texture2D(uSkyA,vec2(atan(r.x,-r.z)/3.6+.5,sqrt(clamp(r.y,0.,1.)))).rgb; vec3 k=mix(vec3(.008,.040,.058)+uHor*.20+g*.10,rc,fr)+(amb*.30+g*.5)*cr*(1.-dr); vec3 hv=normalize(uMoon-V); k+=uMoonC*pow(max(dot(nn,hv),0.),300.)*1.4; vec3 sw=vec3(.56,.625,.72)*(amb+uMoonC*.5*moon+g); return mix(c,mix(k,sw,dr*.85),ice); }
   void main(){
-    if(vP.y<.72){ float e=min(vP.x-uX0,uX0+uLen-vP.x); if(e<16.&&e<8.*n2(vP.xz*.11)+4.*n2(vP.xz*.37)+1.6*n2(vP.xz*1.3)) discard; }
-    vec3 b=texture2D(uN,vT).rgb, m=texture2D(uM,vT).rgb; vec2 nx=b.rg*2.-1.; vec3 n=normalize(vec3(nx.x,sqrt(max(.02,1.-dot(nx,nx))),nx.y)); float open=b.b, moon=m.r, dist=length(vP-uEye), st=1.-n.y, fd=exp(-dist*.011);
+    if(vP.y<.72){ float e=min(vP.x-uEdge.x,uEdge.y-vP.x)-3.; if(e<16.&&e<8.*n2(vP.xz*.11)+4.*n2(vP.xz*.37)+1.6*n2(vP.xz*1.3)) discard; }
+    vec3 b=texture2D(uN,vT).rgb, m=texture2D(uM,vT).rgb; vec2 nx=b.rg*2.-1.; vec3 n=normalize(vec3(nx.x-vE,sqrt(max(.02,1.-dot(nx,nx))),nx.y)); float open=b.b, moon=m.r, dist=length(vP-uEye), st=1.-n.y, fd=exp(-dist*.011);
     vec3 sn=texture2D(uSnow,vP.xz*.085).rgb, sw=texture2D(uSnow,vec2(vP.x*.034+vP.z*.012,vP.z*.075)).rgb; vec2 rp=abs(n.x)>abs(n.z)?vP.zy:vP.xy; vec3 rk=texture2D(uRock,rp*.036).rgb;
     float bare=smoothstep(.215,.325,m.g*.9-.1+(rk.b-.43)*.26); bare=max(bare,smoothstep(.9,.15,vP.y)*.75*smoothstep(-.1,.1,.52-sn.b)); float ice=smoothstep(.66,.44,vP.y)*smoothstep(.030,.006,st); bare*=1.-ice;
     vec2 dn=mix((sn.rg-.5)*.95*fd+(sw.rg-.5)*(.45+.65*fd),(rk.rg-.5)*2.5,bare); vec3 N=normalize(n+vec3(dn.x,0.,dn.y));
@@ -43,10 +43,10 @@ export async function land(name, base = './', J) {
   const px = pixels(hb), f = new Float32Array(H_W * H_H); for (let i = 0; i < f.length; i++) f[i] = J.lo + (px[i * 4] * 256 + px[i * 4 + 1]) / 65535 * (J.hi - J.lo)
   const ht = new T.DataTexture(f, H_W, H_H, T.RedFormat, T.FloatType); ht.minFilter = ht.magFilter = T.NearestFilter; ht.needsUpdate = true
   const rz = new Float32Array(J.rows.slice(0, H_H)), zt = new T.DataTexture(rz, H_H, 1, T.RedFormat, T.FloatType); zt.needsUpdate = true
-  const m = mat({ uniforms: { uH: { value: ht }, uZ: { value: zt }, uN: { value: nt }, uM: { value: mt }, uSnow: { value: snow }, uRock: { value: rock }, uTown: { value: dark }, uX0: { value: 0 }, uAt: { value: 0 }, uLen: { value: J.len } }, vertexShader: VERT, fragmentShader: FRAG })
-  const me = new T.Mesh(own(), m); me.frustumCulled = false; me.renderOrder = 1; let x0 = 0
+  const m = mat({ uniforms: { uH: { value: ht }, uZ: { value: zt }, uN: { value: nt }, uM: { value: mt }, uSnow: { value: snow }, uRock: { value: rock }, uTown: { value: dark }, uX0: { value: 0 }, uAt: { value: 0 }, uLen: { value: J.len }, uEdge: { value: new T.Vector2(0, J.len) } }, vertexShader: VERT, fragmentShader: FRAG })
+  const me = new T.Mesh(own(), m); me.frustumCulled = false; me.renderOrder = 1; let e0 = 0, e1 = J.len
   return {
-    J, tex: [ht, zt, nt, mt], mesh: me, height: f, rows: rz, place(x) { x0 = m.uniforms.uX0.value = x }, town(t) { m.uniforms.uTown.value = t || dark }, net() { me.geometry = own() },
-    at(x) { const a = m.uniforms.uAt.value = Math.floor(x / 6.4) * 6.4, { xs, per } = base_; let i = 0, j = xs.length - 1; while (i < j && a + xs[i + 1] <= x0) i++; while (j > i && a + xs[j - 1] >= x0 + J.len) j--; me.geometry.setDrawRange(i * per, (j - i) * per) },
+    J, tex: [ht, zt, nt, mt], mesh: me, height: f, rows: rz, /** q: the scene this land is used for */ place(q) { m.uniforms.uX0.value = q.off; e0 = q.x0; e1 = q.x1; m.uniforms.uEdge.value.set(e0, e1) }, town(t) { m.uniforms.uTown.value = t || dark }, net() { me.geometry = own() },
+    at(x) { const a = m.uniforms.uAt.value = Math.floor(x / 6.4) * 6.4, { xs, per } = base_; let i = 0, j = xs.length - 1; while (i < j && a + xs[i + 1] <= e0) i++; while (j > i && a + xs[j - 1] >= e1) j--; me.geometry.setDrawRange(i * per, (j - i) * per) },
     free() { ht.dispose(); nt.dispose(); mt.dispose(); zt.dispose(); m.dispose() },
     h(x, z) { let r = 0; while (r < H_H - 2 && rz[r + 1] > z) r++; const c = Math.max(0, Math.min(H_W - 2, x / J.len * H_W)), i = c | 0, u = c - i, v = Math.max(0, Math.min(1, (rz[r] - z) / (rz[r] - rz[r + 1]))), q = (a) => f[a * H_W + i] * (1 - u) + f[a * H_W + i + 1] * u; return q(r) * (1 - v) + q(r + 1) * v } } }

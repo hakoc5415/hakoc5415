@@ -3,7 +3,7 @@ import { Game } from './game.js'
 import { UI } from './ui/ui.js'
 import { Sound } from './sound.js'
 import { U } from './world/glsl.js'
-import { FOXES } from './journey.js'
+import { FOXES, PLACES } from './journey.js'
 import { D, firstLang, save } from './store.js'
 import { setLang, t } from './ui/text.js'
 
@@ -22,8 +22,8 @@ const clock = () => { const L = []; let beat = 1 / 60, owe = 0; return (real) =>
 async function start() {
   let ui; const sound = new Sound('./', D.set)
   game = new Game(canvas, (...a) => sound.hear(...a), (...a) => ui && ui.tell(...a))
-  ui = new UI(root, game, sound, { picture: () => { D.step = 0; size() } }); if (import.meta.env.DEV) window.P = { game, ui, sound, D, U, FOXES }
-  await game.load('./', D.first, progress); ui.wear(); size()
+  ui = new UI(root, game, sound, { picture: () => { D.step = 0; size() } }); if (import.meta.env.DEV) window.P = { game, ui, sound, D, U, FOXES, PLACES }
+  await game.load('./', D.first, ui.nightOf(), progress); ui.wear(); size()
   addEventListener('resize', size)
 
   // one finger, or one key

@@ -233,10 +233,49 @@ def lavvo():
     for i in range(n): a, b = i / n * 6.2832, (i + 1) / n * 6.2832; f = lambda an, rr, y: (math.cos(an) * rr, y, math.sin(an) * rr); g = lambda an: 1 + .10 * math.sin(an * 3 + 1) + .07 * math.sin(an * 5); op = lambda an: .2 if 1.0 < an < 1.8 else 1.; m.q.append((f(b, R * 1.38 * g(b), -.02), f(a, R * 1.38 * g(a), -.02), f(a, R * 1.10, .10 * op(a)), f(b, R * 1.10, .10 * op(b)), (.86, .90, .96), SNOW)); m.q.append((f(b, R * 1.10, .10 * op(b)), f(a, R * 1.10, .10 * op(a)), f(a, R * .93, .11 * op(a)), f(b, R * .93, .11 * op(b)), (.86, .90, .96), SNOW))
     for i, x in enumerate((.95, 1.06)): m.stick((x - .05, .03, .50), (x + .02, .03, -.35), .012, (.24, .17, .11), 5)
     m.box(.94, .05, -.30, 1.08, .11, .34, (.30, .21, .13)); m.box(.95, .11, -.20, 1.07, .19, .18, (.20, .24, .20)); m.save('lavvo')
+def cathedral():
+    """Ishavskatedralen, 1965: eleven leaning sheets of white concrete, one behind the other, and between them light"""
+    m = M(.3); w = (.84, .86, .88); H = [3.1, 2.55, 2.15, 1.85, 1.65, 1.55, 1.60, 1.75, 2.0, 2.3]; W = [1.75, 1.52, 1.34, 1.20, 1.10, 1.06, 1.08, 1.16, 1.28, 1.42]; n = len(H); x = lambda i: 1.9 - i * .42
+    for i in range(n):
+        x0, x1 = x(i), x(i) - .36; h, b = H[i], W[i]; h1, b1 = h - .10, b - .05; t = .10
+        for sg in (1, -1):
+            f = lambda X, hh, bb, o=0: [(X, 0, sg * (bb - o)), (X, hh - o * 1.9, 0)]; a, c = f(x0, h, b), f(x1, h1, b1); q = (a[0], a[1], c[1], c[0]); m.quad(*(q if sg < 0 else q[::-1]), w); ai, ci = f(x0, h, b, t), f(x1, h1, b1, t); q = (a[0], a[1], ai[1], ai[0]); m.quad(*(q if sg > 0 else q[::-1]), w); m.q.append((*(lambda g: g if sg < 0 else g[::-1])((c[0], c[1], ci[1], ci[0])), w, WOOD))
+        if i:                                                                                                          # the strip of glass between two sheets
+            for sg in (1, -1): p0, p1 = (x(i - 1) - .36, .05, sg * (W[i - 1] - .16)), (x(i - 1) - .36, H[i - 1] - .36, 0); r0, r1 = (x0, .05, sg * (b - .12)), (x0, h - .28, 0); q = (p0, p1, r1, r0); m.q.append((*(q if sg < 0 else q[::-1]), (1., .78, .46), WIN))
+    b, h = W[0] - .16, H[0] - .32                                                                                       # the great front of glass, with its cross
+    for k in range(7):
+        y0, y1 = k / 7 * h, (k + 1) / 7 * h - .03; z0, z1 = b * (1 - y0 / h), b * (1 - y1 / h); m.q.append(((1.86, y0, z0), (1.86, y0, -z0), (1.86, y1, -z1), (1.86, y1, z1), (1., .80, .50), WIN))
+    m.box(1.86, .0, -.035, 1.93, h - .05, .035, w); m.box(1.86, h * .52, -b * .46, 1.93, h * .56, b * .46, w); m.pillow((1.7, 0, 2.2), (2.9, 0, 2.2), (2.9, 0, -2.2), (1.7, 0, -2.2), .05, 5, 7); m.save('cathedral')
+def globe():
+    """the globe at the North Cape, on its plinth of steps"""
+    m = M(.4); g = (.16, .165, .18); y = .95; R = .62
+    for k, (r, h0, h1) in enumerate(((1.0, 0, .12), (.80, .12, .24), (.60, .24, .36))): m.box(-r, h0, -r, r, h1, r, (.34, .34, .35)); m.pillow((-r, h1, r), (r, h1, r), (r, h1, -r), (-r, h1, -r), .05, 5, 5)
+    m.stick((0, .3, 0), (0, y + R, 0), .022, g, 6)
+    for k in range(6):
+        a = k / 6 * math.pi; P_ = [(math.sin(t) * math.cos(a) * R, y + math.cos(t) * R, math.sin(t) * math.sin(a) * R) for t in np.linspace(0, 2 * math.pi, 23)]
+        for p, q in zip(P_, P_[1:]): m.stick(p, q, .016, g, 4)
+    for f in (-.6, -.3, 0, .3, .6):
+        r = R * math.cos(f * 1.25); yy = y + R * math.sin(f * 1.25); P_ = [(math.cos(t) * r, yy, math.sin(t) * r) for t in np.linspace(0, 2 * math.pi, 23)]
+        for p, q in zip(P_, P_[1:]): m.stick(p, q, .018 if f == 0 else .014, g, 4)
+    m.box(-.05, .36, .55, .05, .42, .65, (1., .86, .6), LAMP); m.save('globe')
+ICE = 7
+def berg(k):
+    """an iceberg: broken along planes, smoothed by the sea, white where snow lies, blue where it is old"""
+    from skimage.measure import marching_cubes; from scipy.ndimage import gaussian_filter, zoom; r = np.random.default_rng(70 + k); n = 64; g = np.linspace(-1.25, 1.25, n); X, Y, Z = np.meshgrid(g, g, g, indexing='ij'); d = np.full(X.shape, -9.)
+    for b in range((3, 2, 4)[k]):
+        c = np.array([r.uniform(-.45, .45), -.35, r.uniform(-.2, .2)]); e = np.full(X.shape, -9.)
+        for _ in range(11): u = r.normal(0, 1, 3); u[1] = abs(u[1]) * .55 if r.random() < .8 else -.4; u /= np.linalg.norm(u); w = r.uniform(.34, .72) * (1 if u[1] < .5 else r.uniform(.8, 1.5)); e = np.maximum(e, (X - c[0]) * u[0] * .8 + (Y - c[1]) * u[1] * (.62, .9, .5)[k] + (Z - c[2]) * u[2] - w * .62)
+        d = np.maximum(d, -e)
+    no = zoom(r.standard_normal((12, 7, 12)), (n / 12, n / 7, n / 12), order=2); d = gaussian_filter(d, .8) + .035 * no + .018 * np.sin(Y * 30 + no * 2); v, f, _, _ = marching_cubes(-d, 0., spacing=(g[1] - g[0],) * 3); v += g[0]
+    import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); me = bpy.data.meshes.new('b'); me.from_pydata(v.tolist(), [], f.tolist()); ob = bpy.data.objects.new('b', me); bpy.context.scene.collection.objects.link(ob); mo = ob.modifiers.new('d', 'DECIMATE'); mo.ratio = 620 / len(f); ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); ev.calc_loop_triangles(); v = np.array([q.co[:] for q in ev.vertices]); f = np.array([t.vertices[:] for t in ev.loop_triangles]); m = M(9); c = v.mean(0); fn = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    if (fn * (v[f].mean(1) - c)).sum() < 0: f = f[:, ::-1]
+    lo = -.30; m.q = []
+    for t in f: p = v[t] - [0, lo, 0]; m.q.append((p[0], p[1], p[2], p[2], (.5, .6, .7), ICE))
+    m.save(f'berg{k}', 0., False)
 def post():
     """a street lamp"""
     m = M(.5); g = (.30, .31, .32); m.stick((0, -.2, 0), (0, .74, 0), .013, g, 6, .009); m.stick((0, .73, 0), (.15, .78, 0), .008, g, 5); m.box(.10, .765, -.022, .21, .785, .022, (1., .72, .40), LAMP, top=(g, WOOD)); m.pillow((.10, .785, .022), (.21, .785, .022), (.21, .785, -.022), (.10, .785, -.022), .02, 3, 2); m.save('post')
 if __name__ == '__main__':
-    A = dict(rorbu=rorbu, house=house, naust=naust, rack=rack, church=church, light=light, boat=boat, ship=ship, bridge=bridge, lavvo=lavvo, post=post)
+    A = dict(rorbu=rorbu, house=house, naust=naust, rack=rack, church=church, light=light, boat=boat, ship=ship, bridge=bridge, lavvo=lavvo, post=post, cathedral=cathedral, globe=globe, berg0=lambda: berg(0), berg1=lambda: berg(1), berg2=lambda: berg(2))
     for n in sys.argv[1:] or A:
         for LO in (False, True) if n in ('rorbu', 'house', 'naust', 'church', 'light', 'boat') else (False,): A[n]()

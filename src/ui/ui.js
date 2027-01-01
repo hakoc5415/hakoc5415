@@ -84,7 +84,9 @@ export class UI {
   postcard() { if (!this.cardC) return; this.cover(true); this.shot.innerHTML = `<img alt="" src="${this.cardC.toDataURL('image/jpeg', .92)}"><div class="in"><p>${t('cardMade', { p: this.cardP.name })}</p><div class="list"><button class="first" data-do="shareCard">${t('share')}</button><button data-do="closeShot">${t('back')}</button></div></div>`; this.shot.classList.add('on') }
   async shareCard(b) { const r = await share(this.cardC, this.cardP); if (b && r !== 'shared') b.textContent = t(r === 'hold' ? 'holdSave' : 'saved') }
   closeShot() { this.shot.classList.remove('on'); this.cover(false) }
-  async begin(first, run) { if (this.busy) return; this.busy = true; this.night_++; this.dark.classList.add('on'); await wait(560); this.restE.classList.remove('on'); this.panel.classList.remove('on'); this.cover(false); await this.g.begin(first); this.wear(); this.again_ = run; if (run) this.g.go(); else this.home(); await wait(120); this.dark.classList.remove('on'); this.busy = false }
+  /** how the next night is made */
+  nightOf() { return { tame: !D.nights } }
+  async begin(first, run) { if (this.busy) return; this.busy = true; this.night_++; this.dark.classList.add('on'); await wait(560); this.restE.classList.remove('on'); this.panel.classList.remove('on'); this.cover(false); await this.g.begin(first, this.nightOf()); this.wear(); this.again_ = run; if (run) this.g.go(); else this.home(); await wait(120); this.dark.classList.remove('on'); this.busy = false }
   again() { return this.begin(D.first, true) }
   toStart() { return this.begin(D.first, false) }
 
