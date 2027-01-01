@@ -15,7 +15,7 @@ const SUMS = ['halo', 'heart', 'arc', 'clean', 'km', 'whale', 'deer', 'skim', 'p
 export const open = (d) => GOALS.filter((g) => !d.done.includes(g.id)).slice(0, 3)
 /** how far a goal is, with the numbers of the night that is running */
 export const at = (g, d, now = {}) => { const a = now[g.of] || 0; return Math.min(g.n, g.how === 'sum' ? (d.sum[g.of] || 0) + a : g.how === 'top' ? Math.max(d.top[g.of] || 0, a) : a) }
-export const words = (g, t, num) => t(g.k, { n: num(g.n), p: g.k === 'kPlace' ? PLACES[g.n].name : '' })
+export const words = (g, t, num) => t(g.n === 1 && ['kStorm', 'kBounce', 'kSaved'].includes(g.k) ? g.k + '1' : g.k, { n: num(g.n), p: g.k === 'kPlace' ? PLACES[g.n].name : '' })
 /** the night is over: add it up, say which goals are done, what they pay and which tails open */
 export const close = (d, now) => {
   const was = d.done.length, got = open(d).filter((g) => at(g, d, now) >= g.n); for (const k of SUMS) d.sum[k] = (d.sum[k] || 0) + (now[k] || 0); for (const k of TOPS) d.top[k] = Math.max(d.top[k] || 0, now[k] || 0)

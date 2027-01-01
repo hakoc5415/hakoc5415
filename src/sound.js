@@ -37,7 +37,7 @@ export class Sound {
 
   /** one of the short sounds */
   hit(n, vol = 1, rate = 1, pan = 0, late = 0, to = this.fx, at0 = 0) {
-    const q = this.tab?.[n]; if (!q || this.c.state !== 'running' || vol < .01) return; const c = this.c, s = c.createBufferSource(), g = c.createGain(), t = (at0 || c.currentTime) + late; s.buffer = this.b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g)
+    const q = this.tab?.[n]; if (!q || this.c.state !== 'running' || vol < .01) return; if (!(rate > 0 && vol < 9)) { console.warn('sound', n, vol, rate); return } const c = this.c, s = c.createBufferSource(), g = c.createGain(), t = (at0 || c.currentTime) + late; s.buffer = this.b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g)
     if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(to) } else g.connect(to); s.start(t, q[0], q[1]); s.onended = () => g.disconnect() }
   from(L, k, m, vol, late, pan, to, at) { const n = L.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a); this.hit(k + n, vol, 2 ** ((m - n) / 12), pan, late, to, at) }
   note(m, vol, late = 0, pan = 0) { this.from(N, 'n', m, vol, late, pan) }
@@ -71,7 +71,7 @@ export class Sound {
   pick(t, mode, k, amount) {
     const C = this.chords[k], n = TRI[k] ? 3 : 2, d = BEAT / n, now = Math.floor((t - this.t0) / d); if (this.beat < now || this.beat > now + 9) this.beat = now
     while (this.t0 + (this.beat + 1) * d < t + .34) {
-      const b = ++this.beat, at = this.t0 + b * d, per = n * 4, bar = Math.floor(b / per), i = b % per, W = TRI[k] ? WALK3 : WALK; if (i === 0 || !this.walk) { const h = Math.random(); this.walk = W[h * W.length | 0]; this.up = Math.random() < .3 ? 1 : 0 } if (amount < .03) continue
+      const b = ++this.beat, at = this.t0 + b * d, per = n * 4, bar = Math.floor(b / per), i = b % per, W = TRI[k] ? WALK3 : WALK; if (i === 0 || this.walk?.length !== per) { const h = Math.random(); this.walk = W[h * W.length | 0]; this.up = Math.random() < .3 ? 1 : 0 } if (amount < .03) continue
       const s = this.walk[i]; if (s === '.' || (mode !== 'run' && i % 2) || (mode === 'rest' && Math.random() < .5)) continue; const q = C[(bar % 8) * 2 + (i >= per / 2 ? 1 : 0)].slice(1), j = +s + this.up, m = q[j % q.length] + 12 * Math.floor(j / q.length); this.from(H, 'h', m, amount * (i === 0 ? 1 : .55 + .25 * Math.random()), (Math.random() - .5) * .016, -.28 + .07 * j, this.harp, at) } }
 
   /** in every picture: paws. Ten times a second: all layers are weighed anew */

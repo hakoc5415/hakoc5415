@@ -6,6 +6,7 @@ import { U } from './world/glsl.js'
 import { FOXES, PLACES } from './journey.js'
 import { D, firstLang, save } from './store.js'
 import { setLang, t } from './ui/text.js'
+import { phone } from './ui/card.js'
 
 const canvas = document.getElementById('c'), root = document.getElementById('ui'), load = document.getElementById('load')
 setLang(firstLang()); D.first = Math.min(D.first, D.reach)
@@ -24,12 +25,17 @@ const gauge = () => {
   if (D.step != null) { D.step = Math.max(D.base || 0, D.step - 1); return } D.step = D.base = 0; if (D.set.picture !== 'auto') return; const gl = game.st.r.getContext(), px = new Uint8Array(4), time = (n) => { const t = performance.now(); for (let i = 0; i < n; i++) { game.step(0); game.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px) } return (performance.now() - t) / n }
   time(5); const ms = Math.min(time(4), time(4)); while (D.step < 3 && ms * (.35 + .65 * FINE[D.step] ** 2) > 12.5) D.step++; save() }
 
+/** inside the app from the store: knocks, the phone's own way of sharing, its back button */
+let native = null; const app = window.Capacitor?.isNativePlatform?.() ? import('./native.js').then((m) => { native = m.native }).catch((e) => console.warn('native', e)) : null
+
 async function start() {
   let ui; const sound = new Sound('./', D.set)
   game = new Game(canvas, (...a) => sound.hear(...a), (...a) => ui && ui.tell(...a))
   ui = new UI(root, game, sound, { picture: () => { D.step = 0; size() } }); if (import.meta.env.DEV) window.P = { game, ui, sound, D, U, FOXES, PLACES }
   await game.load('./', D.first, ui.nightOf(), progress); ui.wear(); size(); gauge(); size()
   addEventListener('resize', size)
+
+  await app; if (native) { sound.shakeIt = native.buzz; phone.share = native.share; native.back(() => ui.back()) }
 
   // one finger, or one key
   let finger = null; const down = (e) => { sound.wake(); if (e.target !== canvas && !e.target.closest?.('#story')) return; if (finger !== null) return; finger = e.pointerId; ui.press(true) }, up = (e) => { if (e.pointerId === finger) { finger = null; ui.press(false) } }
@@ -45,7 +51,7 @@ async function start() {
     // how fast is this screen? A fast one (120 pictures a second and more) gets every second picture: sixty even ones look smoother than ninety uneven ones, and the phone stays cool
     if (gap > .002 && gap < .05) { raw.push(gap); if (raw.length > 40) { raw.sort((a, b) => a - b); beat = raw[8]; raw.length = 0 } } const every = D.set.picture === 'high' ? 1 : Math.max(1, Math.floor(.0172 / beat)); if (every > 1 && (now - last) / 1000 < (every - .5) * beat) return
     const real = (now - last) / 1000; last = now; const dt = even(real); still = game.mode === 'pause' ? still + 1 : 0
-    if (!ui.covered && still < 4) { game.step(dt); game.draw() } ui.frame(dt); sound.frame(dt, game, ui.covered)
+    if (!ui.covered && still < 4) { game.step(dt); game.draw() } ui.frame(dt); sound.frame(dt, game, ui.covered); native?.awake(game.mode === 'run')
     // forty pictures at a time; the first ones after a start and single hiccups do not count
     if (D.set.picture !== 'auto' || ui.covered || (game.mode !== 'run' && game.mode !== 'title') || real > .25) return; if (++n > 0) sum += real; if (n < 40) return
     const ms = sum / n * 1000, goal = every * beat * 1000; n = sum = 0; slow = ms > goal * 1.2 ? slow + 1 : 0; if ((slow > 1 || ms > goal * 1.9) && D.step < FINE.length - 1) { D.step = Math.min(FINE.length - 1, D.step + (ms > goal * 1.9 ? 2 : 1)); slow = 0; n = -12; save(); size() } }

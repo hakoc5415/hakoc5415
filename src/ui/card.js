@@ -9,9 +9,11 @@ export async function card(photo, P, score, when = new Date()) {
   g.letterSpacing = '0px'; g.textAlign = 'right'; g.font = `600 ${W * .040}px Text`; g.fillText(num(score), W - m, H - m - W * .070); g.globalAlpha = .78; g.font = `500 ${W * .0235}px Text`; g.fillText(where(P), W - m, H - m - W * .032); g.fillText(new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'long', year: 'numeric' }).format(when), W - m, H - m)
   g.globalAlpha = 1; g.textAlign = 'left'; g.letterSpacing = W * .004 + 'px'; g.font = `${W * .060}px Name`; g.fillText('POLARA', m, m + W * .050); g.strokeStyle = 'rgba(245,243,238,.0)'; return c }
 export const small = (c) => { const k = document.createElement('canvas'); k.width = 300; k.height = 375; const g = k.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, 300, 375); return k.toDataURL('image/jpeg', .78) }
+/** set by the app from the store: its own way of sharing */
+export const phone = { share: null }
 export async function share(c, P) {
   const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', .93)), name = `polara-${P.id}.jpg`, f = new File([b], name, { type: 'image/jpeg' })
-  const cap = window.Capacitor; if (cap?.isNativePlatform?.() && cap.Plugins?.Filesystem && cap.Plugins?.Share) { const data = await new Promise((r) => { const q = new FileReader(); q.onload = () => r(String(q.result).split(',')[1]); q.readAsDataURL(b) }); const { uri } = await cap.Plugins.Filesystem.writeFile({ path: name, data, directory: 'CACHE' }); try { await cap.Plugins.Share.share({ title: 'POLARA', files: [uri] }) } catch { /* closed again */ } return 'shared' }
+  if (phone.share) { await phone.share(f, `${P.name}. POLARA`).catch((e) => console.warn('share', e)); return 'shared' }
   if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: 'POLARA' }); return 'shared' } catch (e) { if (e.name === 'AbortError') return 'shared' } }
   if (window.top !== window) return 'hold'                       // inside another page nothing may be saved by a button: the finger can
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return 'saved' }

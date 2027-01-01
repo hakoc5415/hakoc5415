@@ -2,13 +2,31 @@
   "appId": "com.norient.polara",
   "appName": "POLARA",
   "webDir": "dist",
-  "backgroundColor": "#03050e",
+  "backgroundColor": "#07090d",
+  "loggingBehavior": "none",
   "android": {
-    "backgroundColor": "#03050e"
+    "backgroundColor": "#07090d",
+    "allowMixedContent": false,
+    "minWebViewVersion": 92
   },
   "ios": {
-    "backgroundColor": "#03050e",
-    "contentInset": "never"
+    "backgroundColor": "#07090d",
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "preferredContentMode": "mobile"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 8000,
+      "launchAutoHide": false,
+      "backgroundColor": "#07090d",
+      "showSpinner": false
+    },
+    "SystemBars": {
+      "insetsHandling": "disable",
+      "style": "DARK",
+      "hidden": true
+    }
   },
   "server": {
     "androidScheme": "https"

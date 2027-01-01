@@ -15,7 +15,7 @@ export class Post {
       void main(){ vec3 m=a(texture2D(uS,vU).rgb); vec3 n=a(texture2D(uS,vU+vec2(0.,uPx.y)).rgb),s=a(texture2D(uS,vU-vec2(0.,uPx.y)).rgb),e=a(texture2D(uS,vU+vec2(uPx.x,0.)).rgb),w=a(texture2D(uS,vU-vec2(uPx.x,0.)).rgb);
         vec3 lo=min(m,min(min(n,s),min(e,w))),hi=max(m,max(max(n,s),max(e,w))); m=clamp(m+(4.*m-n-s-e-w)*uSharp,lo-.02,hi+.02); m=clamp(m,0.,.9995); m*=m; vec3 c=m/(1.-m);
         c+=texture2D(uB,vU).rgb*uBloom; c*=1.30;
-        float l=dot(c,vec3(.25,.60,.15)); c=max(mix(vec3(l),c,1.30+.25*uStorm),0.); c*=mix(vec3(.90,.97,1.10),vec3(1.06,1.01,.94),smoothstep(.02,.9,l));               // cool shadows, warmer lights
+        float l=dot(c,vec3(.25,.60,.15)); { float hi=max(c.r,max(c.g,c.b)), lo=min(c.r,min(c.g,c.b)); c=max(mix(vec3(l),c,1.28+.34*(1.-(hi-lo)/(hi+.001))+.25*uStorm),0.); } c*=mix(vec3(.90,.97,1.10),vec3(1.06,1.01,.94),smoothstep(.02,.9,l));               // cool shadows, warmer lights
         c=c*(1.+c*.14)/(1.+c*.80); c=min(pow(c,vec3(.4545)),1.); c=mix(c,c*c*(3.-2.*c),.50); vec2 q=vU-.5; c*=1.-dot(q,q)*.42; c=mix(c,uTint,uFade);
         float r=fract(sin(dot(gl_FragCoord.xy+uT*61.,vec2(12.9898,78.233)))*43758.5453); gl_FragColor=vec4(c+(r-.5)/170.,1.); }`, { uB: { value: null }, uSharp: { value: .12 }, uBloom: { value: .5 }, uT: { value: 0 }, uStorm: { value: 0 }, uFade: { value: 0 }, uTint: { value: new T.Color(0, 0, 0) } })
     this.B = []; this.Q = [] }
