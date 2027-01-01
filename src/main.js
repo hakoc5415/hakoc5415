@@ -38,10 +38,13 @@ async function start() {
   await app; if (native) { sound.shakeIt = native.buzz; phone.share = native.share; native.back(() => ui.back()) }
 
   // one finger, or one key
-  let finger = null; const down = (e) => { sound.wake(); if (e.target !== canvas && !e.target.closest?.('#story')) return; if (finger !== null) return; finger = e.pointerId; ui.press(true) }, up = (e) => { if (e.pointerId === finger) { finger = null; ui.press(false) } }
-  addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('contextmenu', (e) => e.preventDefault())
+  // every finger counts: two thumbs may take turns, and a new touch is a new jump even while the other thumb still rests on the glass
+  const on = new Set(), down = (e) => { sound.wake(); if (e.target !== canvas && !e.target.closest?.('#story')) return; on.add(e.pointerId); ui.press(true); try { canvas.setPointerCapture(e.pointerId) } catch { /* it is gone already */ } }, up = (e) => { if (on.delete(e.pointerId) && !on.size) ui.press(false) }
+  addEventListener('pointerdown', down, { passive: true }); addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('contextmenu', (e) => e.preventDefault())
+  // no page that scrolls, zooms or goes back under a thumb that wanders
+  canvas.addEventListener('touchstart', (e) => e.cancelable && e.preventDefault(), { passive: false }); canvas.addEventListener('touchmove', (e) => e.cancelable && e.preventDefault(), { passive: false })
   const KEY = new Set(['Space', 'ArrowUp', 'KeyW', 'Enter']); addEventListener('keydown', (e) => { if (e.code === 'Escape') return game.mode === 'run' ? game.pause(true) : game.pause(false); if (!KEY.has(e.code) || e.repeat || /INPUT|SELECT|BUTTON/.test(document.activeElement?.tagName)) return; e.preventDefault(); sound.wake(); ui.press(true) }); addEventListener('keyup', (e) => { if (KEY.has(e.code)) ui.press(false) })
-  const leave = () => { ui.press(false); finger = null; game.pause(true); sound.hush(true) }; document.addEventListener('visibilitychange', () => document.hidden ? leave() : game.mode !== 'pause' && sound.hush(false)); addEventListener('pagehide', leave)
+  const leave = () => { ui.press(false); on.clear(); game.pause(true); sound.hush(true) }; document.addEventListener('visibilitychange', () => document.hidden ? leave() : game.mode !== 'pause' && sound.hush(false)); addEventListener('pagehide', leave)
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); leave() }); canvas.addEventListener('webglcontextrestored', () => location.reload())
 
   ui.home(); load.classList.add('off'); setTimeout(() => load.remove(), 950); ui.restore()

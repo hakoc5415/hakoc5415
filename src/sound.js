@@ -55,6 +55,7 @@ export class Sound {
     else if (k === 'arc') { const C = this.chord(.06, 62, 6); C.forEach((m, i) => this.note(m, .42 + .05 * i, .05 + i * .05, -.35 + i * .14)); this.hit('star', .34, 1, .2, .32); this.buzz([10, 30, 14]) }
     else if (k === 'land') { const s = e[3], pf = e[5]?.kind, v = clamp(.45 + (e[4] || 0) * .35); if (pf === 'ship') this.hit('deck', .9); else if (pf === 'bridge') this.hit('iron', .9); else if (pf === 'floe') this.hit('crack', .8, .9 + R() * .2); if (s === 0) { this.hit('hard', .95); this.buzz(34) } else if (!pf) { this.hit('soft' + (R() * 4 | 0), v, .9 + R() * .2); if (s === 2 && e[4] > .7) { const C = this.chord(0, 55, 3); this.from(H, 'h', C[0], .9); this.from(H, 'h', C[2], .7, .04) } } }
     else if (k === 'leap') this.hit('leap', .7, .9 + R() * .22)
+    else if (k === 'beat') { const C = this.chord(0, 67, 3); this.hit('leap', .6, 1.25 + R() * .15); this.from(H, 'h', C[R() * 3 | 0], .8, 0, (R() - .5) * .3); this.buzz(6) }
     else if (k === 'splash') { this.hit('splash', 1); this.buzz(30) } else if (k === 'skim') this.hit('skim', .8, .92 + R() * .16)
     else if (k === 'cloud') { this.hit('storm', 1, .94 + R() * .12); this.low(.35, 1.1); this.buzz([24, 40, 34]) } else if (k === 'near') { this.hit('leap', .9, .8); this.hit('far', .8, 1 + R() * .15, .2) }
     else if (k === 'burst') { this.hit('burst', .9, .92 + R() * .16); this.buzz(18) } else if (k === 'bump') { this.hit('crack', 1); this.hit('hard', .5); this.buzz(20) }

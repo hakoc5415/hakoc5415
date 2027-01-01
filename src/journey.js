@@ -34,7 +34,7 @@ export const FOXES = [
 export const route = (seed, first = 0, o = {}) => {
   const dice = (n) => { let t = (seed * 7919 + n * 104729 + 13) >>> 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }, seen = {}
   return (k) => { const p = (first + k) % PLACES.length, P = PLACES[p], C = P.cuts, lap = Math.floor((first + k) / PLACES.length); let i = o.tame ? Math.min(lap, C.length - 1) : Math.floor(dice(k * 3) * C.length); if (seen[p] === i) i = (i + 1) % C.length; seen[p] = i; const [a, b, trait] = C[i], n = (P.moods || []).length + 1
-    return { p, a, b, trait, piece: i, lap, mood: o.tame ? 0 : Math.floor(dice(k * 3 + 1) * n), seed: Math.floor(dice(k * 3 + 2) * 2 ** 31), level: k * .85 + first * .35, span: P.span && P.span > a && P.span < b ? P.span : 0, den: P.den && P.den[0] > a && P.den[1] < b ? P.den : null, works: trait === 'works' || (p === 3 && trait === 'bridge') } } }
+    return { calm: !!o.tame && k < 1, p, a, b, trait, piece: i, lap, mood: o.tame ? 0 : Math.floor(dice(k * 3 + 1) * n), seed: Math.floor(dice(k * 3 + 2) * 2 ** 31), level: k * .85 + first * .35, span: P.span && P.span > a && P.span < b ? P.span : 0, den: P.den && P.den[0] > a && P.den[1] < b ? P.den : null, works: trait === 'works' || (p === 3 && trait === 'bridge') } } }
 /** a place as it looks tonight */
 const seen_ = new Map()
 export const look = (P, mood = 0) => { if (!mood || !P.moods?.[mood - 1]) return P; const k = P.id + mood; if (!seen_.has(k)) seen_.set(k, { ...P, ...P.moods[mood - 1], md: P.moods[mood - 1].md || P.md, look: k }); return seen_.get(k) }

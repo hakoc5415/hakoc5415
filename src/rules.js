@@ -3,15 +3,15 @@
 // stands where it stands because of how far the fox has come, never because of a clock: the same touches always give the same night.
 export const DT = 1 / 120
 export const R = {
-  up: 50, upMax: 20, down: 36, downMax: 25, hop: 8.5, run0: 28, run1: 14, runFar: 9000,                      // flight
-  drain0: .025, drain1: .078, climb: .036, climb1: .030, hardFar: 8000, gate: .10, overSea: 1.8,              // light: what being in the sky costs, what a new place gives
-  sweep: .52, fresh: 1.05, rest: .6, stay: .14,                                                               // light won from fresh snow
-  clean: .44, hard: .86, body: 1.15, ring: 2.7, heart: 1.05, ringL: .014, heartL: .026, arcL: .05, cloud: .42, splash: .17, skim: .30, chainMax: 12,
+  up: 42, upMax: 16, down: 31, downMax: 18, hop: 12.5, beat: 9.5, beatMax: 16, cut: 9, thin: 20, top: 31, run0: 24, run1: 13, runFar: 9000,   // flight. hop: a touch on the snow, beat: a touch in the air
+  drain0: .020, drain1: .125, climb: .029, climb1: .044, hardFar: 8000, gate: .10, overSea: 1.8,              // light: what being in the sky costs, what a new place gives
+  sweep: .52, fresh: 1.05, rest: .6, stay: .20, beatL: .005,                                                               // light won from fresh snow
+  clean: .44, hard: .86, body: 1.15, ring: 3.0, heart: 1.25, ringL: .014, heartL: .026, arcL: .05, cloud: .42, splash: .17, skim: .30, chainMax: 12,
   spark: 1.9, near: 2.3, meteor: .20, star: 2.6,
   fHalo: .019, fHeart: .029, fArc: .050, fClean: .034, fSpark: .0035, fNear: .035, stormT: 8.5, stormFast: 1.22,   // the storm of light: how it fills, how long it lasts
   magnet: 9, comet: 2.8, slow: 6, double: 10, pull: 10.5
 }
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v, NONE = { fast: 1, comet: false, free: false }
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, NONE = { fast: 1, comet: false, free: false }, SOFT = { fast: 1, comet: false, free: false, soft: true }
 export const POWERS = ['magnet', 'shield', 'comet', 'slow', 'double']
 export function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 export const pace = (x) => R.run0 + R.run1 * (1 - Math.exp(-x / R.runFar))
@@ -33,15 +33,19 @@ const tilt = (q, x) => (q.y(x + .6) - q.y(x - .6)) / 1.2
 
 /** One step of the fox. s: {x,y,vx,vy,on,pf,fresh,air,...}; says what happened in ev. m: what storm and powers change */
 export function move(s, hold, way, ev, m = NONE) {
-  const c = pace(s.far + s.x) * m.fast, seg = way.at(way.seg(s.x))
+  const c = pace(s.far + s.x) * m.fast, seg = way.at(way.seg(s.x)), touch = hold && !s.h, loose = !hold && s.h; s.h = hold
   if (m.comet) { s.on = false; s.pf = null; s.air += DT; s.vx += (c * 2.05 - s.vx) * 6 * DT; s.vy += ((hold ? 11 : -9) - s.vy) * 5 * DT; s.x += s.vx * DT; s.y += s.vy * DT; const g = way.y(s.x) + 3; if (s.y < g) { s.y = g; s.vy = Math.max(0, s.vy) } const top = ceil(way, seg, s.x); if (s.y > top) s.y = top; return }
   if (s.on) {
     if (s.pf && s.x >= s.pf.x1) { s.pf = null; s.on = false; s.air = 0; s.vy = Math.max(s.vy, 6); ev && ev.push(['leap', s.x, s.y]); return }
     const pf = s.pf, sl = pf ? tilt(pf, s.x) : way.slope(s.x), a = Math.atan(sl); let v = Math.hypot(s.vx, s.vy); v += (-R.down * .62 * Math.sin(a) + (c * (s.ice ? 1.26 : 1) - v) * (s.ice ? .5 : .55)) * DT; v = clamp(v, c * .6, c * 1.75); s.vx = v * Math.cos(a); s.vy = v * Math.sin(a); s.x += s.vx * DT; s.y = (pf ? pf.y(s.x) : way.y(s.x)) + R.body; s.ground += DT; s.air = 0; s.ice = !pf && way.ice(s.x)
-    if (hold && s.ground > R.stay) { s.on = false; s.pf = null; s.vy = Math.max(s.vy, 0) * .8 + R.hop; ev && ev.push(['leap', s.x, s.y]) }
+    if (touch || (hold && s.ground > R.stay)) { s.on = false; s.pf = null; s.vy = Math.max(s.vy, 0) * .8 + R.hop; ev && ev.push(['leap', s.x, s.y]) }
     else if (!pf && way.water(s.x)) { s.on = false; s.vy = Math.max(s.vy, 4); ev && ev.push(['leap', s.x, s.y]) }
     return }
-  s.air += DT; s.fresh = Math.min(1, s.fresh + DT / R.rest); s.vy = hold ? Math.min(s.vy + R.up * DT, Math.max(R.upMax, s.vy)) : Math.max(s.vy - R.down * DT, -R.downMax); s.lift = false
+  // a touch is a jump, in the air as on the snow: the fox kicks off from a step of light. Letting go takes the edge off a climb, so that one can aim
+  // the higher, the thinner the air: a touch lifts less and less, so that nobody is lost in the empty sky above everything
+  const thin = clamp((R.top - (s.y - way.y(s.x))) / (R.top - R.thin), 0, 1)
+  s.air += DT; s.fresh = Math.min(1, s.fresh + DT / R.rest); if (!m.soft) { if (touch) { s.vy = Math.min(R.beatMax, Math.max(s.vy, 0) * .55 + R.beat * (.12 + .88 * thin)); ev && ev.push(['beat', s.x, s.y]) } else if (loose && s.vy > R.cut) s.vy = R.cut + (s.vy - R.cut) * .5 }
+  s.vy = hold ? (s.vy > R.upMax * thin ? s.vy - R.down * (1 - thin * .99) * DT : Math.min(s.vy + R.up * DT, R.upMax * thin)) : Math.max(s.vy - R.down * DT, -R.downMax); s.lift = false
   for (const q of seg.drafts) if (s.x > q.x0 && s.x < q.x1 && s.y < q.top) { s.lift = true; if (s.vy < 17) s.vy += 62 * DT }
   for (const q of seg.gusts) if (s.x > q.x0 && s.x < q.x1) { const k = Math.sin((s.x - q.x0) / (q.x1 - q.x0) * Math.PI); s.vy += q.ay * k * DT; s.vx += q.ax * k * DT }
   s.vx += ((c - s.vx) * .42 - s.vy * .10) * DT; s.x += s.vx * DT; const was = s.y; s.y += s.vy * DT
@@ -55,7 +59,7 @@ export function move(s, hold, way, ev, m = NONE) {
   if (d < -.02 && s.vy > 0) return
   s.y = f; s.on = true; s.pf = null; s.ground = 0; const v = Math.hypot(s.vx, s.vy), k = Math.cos(Math.max(0, d)), a = Math.atan(sl), how = m.free ? 2 : d < R.clean ? 2 : d < R.hard ? 1 : 0, nv = how === 2 ? Math.max(v * k, c) + 2.5 : how ? Math.max(v * k, c * .82) : c * .6; s.vx = nv * Math.cos(a); s.vy = nv * Math.sin(a); ev && ev.push(['land', s.x, f, how, s.air, null]) }
 const ceil = (way, seg, x) => { const t = 46 + way.y(x); return seg.cave && x > seg.cave.x0 && x < seg.cave.x1 ? Math.min(t, seg.cave.top(x) - 1.3) : t }
-export const fresh = (x = 0, y = 12) => ({ x, y, vx: R.run0, vy: 0, on: false, pf: null, fresh: 1, air: 0, ground: 0, far: 0, skim: false, ice: false, lift: false })
+export const fresh = (x = 0, y = 12) => ({ x, y, vx: R.run0, vy: 0, on: false, pf: null, fresh: 1, air: 0, ground: 0, far: 0, skim: false, ice: false, lift: false, h: false })
 
 // ---- what stands in a scene before anybody flies through it -------------------------------------------------------------------------------------
 /** the same for the planner, the rules and the picture; r: dice of this scene */
@@ -76,21 +80,21 @@ export function course(way, k, far) { const g = plan(way, k, far); let r; do r =
 export function* plan(way, k, far) {
   const q = way.at(k); way.at(k + 1); const x0 = q.x0, x1 = q.x1, r = rng(q.seed), lv = q.level ?? k, s = fresh(x0 + 1, 13); s.far = far; if (!q.ready) { furnish(way, q, r, lv); q.ready = true }
   const P = [], seg = [], runs = []
-  const fly = (o, holdT, flare, limit = 5) => { const a = { ...o }; let t = 0, hold = true; const path = [], ev = []; while (t < limit) { t += DT; if (t > holdT) { const h = a.y - way.y(a.x); hold = a.vy < 0 && h < flare && !way.water(a.x) && a.vy < -5 } move(a, hold, way, ev); path.push(a.x, a.y); if (ev.length && ev[ev.length - 1][0] !== 'leap' && ev[ev.length - 1][0] !== 'bump') break; if (a.x > x1) break } return { a, path, ev: ev.find((e) => e[0] !== 'leap' && e[0] !== 'bump'), t } }
+  const fly = (o, holdT, flare, limit = 5) => { const a = { ...o, h: false }; let t = 0, hold = true; const path = [], ev = []; while (t < limit) { t += DT; if (t > holdT) { const h = a.y - way.y(a.x); hold = a.vy < 0 && h < flare && !way.water(a.x) && a.vy < -5 } move(a, hold, way, ev); path.push(a.x, a.y); if (ev.length && ev[ev.length - 1][0] !== 'leap' && ev[ev.length - 1][0] !== 'bump') break; if (a.x > x1) break } return { a, path, ev: ev.find((e) => e[0] !== 'leap' && e[0] !== 'bump'), t } }
   const motif = [[.45, .45, 1.0], [.7, .35, .7], [1.2, .5], [.4, .4, .4, 1.1], [.9, .9], [.3, .3, 1.3]][(r() * 6) | 0]; let m = 0; const add = (path) => { for (const v of path) P.push(v); seg.push(path) }, ahead = (d) => q.plats.find((p) => p.x1 > s.x + 6 && p.x0 < s.x + d)
   let guard = 0; while (s.x < x1 - 8 && guard++ < 260) {
     yield
     let wet = 0; for (let d = 0; d < 95; d += 5) if (way.water(s.x + d)) wet++
     if (!s.on && wet > 5) {                                     // over open water: long slow waves through the sky, and down onto whatever swims or stands there
       const path = [], goal = Math.min(s.x + 420, x1 - 2), mid = 12 + 5 * r(), w = 1.3 + r() * .5; let t = 0
-      while (s.x < goal && !s.on) { const pf = ahead(52); let n = 0; for (let d = 0; d < 70; d += 5) if (way.water(s.x + d)) n++; if (n < 3 && !pf) break; t += DT; let want = mid + 5.5 * Math.sin(t * w), pv = 5.5 * w * Math.cos(t * w); if (pf) { const aim = pf.kind === 'whale' ? pf.X - 2 : pf.x0 + 3; want = s.x < aim ? pf.y(Math.max(aim, pf.x0 + .1)) + 1.1 + Math.max(0, aim - s.x) * .34 : -5; pv = -s.vx * .34 } const ev = []; move(s, (want - s.y) * 2.2 + (pv - s.vy) > 0, way, ev); path.push(s.x, s.y) }
+      while (s.x < goal && !s.on) { const pf = ahead(52); let n = 0; for (let d = 0; d < 70; d += 5) if (way.water(s.x + d)) n++; if (n < 3 && !pf) break; t += DT; let want = mid + 5.5 * Math.sin(t * w), pv = 5.5 * w * Math.cos(t * w); if (pf) { const aim = pf.kind === 'whale' ? pf.X - 2 : pf.x0 + 3; want = s.x < aim ? pf.y(Math.max(aim, pf.x0 + .1)) + 1.1 + Math.max(0, aim - s.x) * .34 : -5; pv = -s.vx * .34 } const ev = []; move(s, (want - s.y) * 2.2 + (pv - s.vy) > 0, way, ev, SOFT); path.push(s.x, s.y) }
       add(path); continue }
-    if (!s.on) { const path = []; let n = 0; while (!s.on && n++ < 900 && s.x < x1) { const h = s.y - way.y(s.x); move(s, s.vy < -7 && h < 6.5 && !way.water(s.x), way); path.push(s.x, s.y); if (way.water(s.x + 30) && s.y < 10) move(s, true, way) } add(path); continue }
+    if (!s.on) { const path = []; let n = 0; while (!s.on && n++ < 900 && s.x < x1) { const h = s.y - way.y(s.x); move(s, s.vy < -7 && h < 6.5 && !way.water(s.x), way, null, SOFT); path.push(s.x, s.y); if (way.water(s.x + 30) && s.y < 10) move(s, true, way, null, SOFT) } add(path); continue }
     let n = 0; const roll = [], pf = s.pf; while (s.on && n++ < 400) { move(s, false, way); roll.push(s.x, s.y); if (pf) { if (s.x > pf.x1 - 7 || n > 130) break; continue } if (n > 34 && way.slope(s.x + 3) < way.slope(s.x - 6) && way.slope(s.x) < .10 && way.slope(s.x - 8) > .06) break; if (n > 150) break; if (way.water(s.x + 16)) break }
     for (const v of roll) P.push(v); runs.push(roll); if (!s.on) continue
     const want = motif[m++ % motif.length] * (1 + .24 * (r() - .5)); let best = null
-    for (let h = .22; h < 1.9; h += .07) { yield; for (const fl of [0, 2.2, 4]) { const f = fly(s, h, fl); if (!f.ev) continue; const bad = f.ev[0] === 'bounce' ? 0 : f.ev[0] !== 'land' ? 4 : f.ev[3] === 2 ? 0 : f.ev[3] === 1 ? .55 : 3, c = bad + Math.abs(h - want) * .9 + (way.slope(f.a.x) > -.02 && !f.a.pf ? .35 : 0) + fl * .03; if (!best || c < best.c) best = { c, f } } }
-    if (!best) { move(s, true, way); continue }
+    for (let h = .22; h < 1.9; h += .07) { yield; for (const fl of [0]) { const f = fly(s, h, fl); if (!f.ev) continue; const bad = f.ev[0] === 'bounce' ? 0 : f.ev[0] !== 'land' ? 4 : f.ev[3] === 2 ? 0 : f.ev[3] === 1 ? .55 : 3, c = bad + Math.abs(h - want) * .9 + (way.slope(f.a.x) > -.02 && !f.a.pf ? .35 : 0) + fl * .03; if (!best || c < best.c) best = { c, f } } }
+    if (!best) { s.h = false; move(s, true, way); continue }
     Object.assign(s, best.f.a); add(best.f.path) }
 
   // halos on the beat of the flight, in arcs of three to seven; what is left between them is strewn with sparks
@@ -105,7 +109,7 @@ export function* plan(way, k, far) {
   if (q.cave) for (let x = q.cave.x0 + 8; x < q.cave.x1 - 6; x += 5.2) { const lo = way.y(x), hi = q.cave.top(x); spark(x, lo + (hi - lo) * (.5 + .30 * Math.sin((x - q.cave.x0) * .075))) }
   yield
   // clouds: beside the way, never on it; later in the night some of them drift
-  const clouds = [], near = (x, y, R0) => { let b = 1e9; for (let i = 0; i < P.length; i += 8) { const dx = (P[i] - x) * .72, dy = P[i + 1] - y; if (Math.abs(dx) > R0 + 12) continue; b = Math.min(b, Math.hypot(dx, dy)) } return b }, L = x1 - x0, want = clamp((1 + lv * .62 + (q.trait === 'whale' ? 1.5 : 0)) * L / 500, 1, 8) | 0; let tries = 0
+  const clouds = [], near = (x, y, R0) => { let b = 1e9; for (let i = 0; i < P.length; i += 8) { const dx = (P[i] - x) * .72, dy = P[i + 1] - y; if (Math.abs(dx) > R0 + 12) continue; b = Math.min(b, Math.hypot(dx, dy)) } return b }, L = x1 - x0, want = clamp((1 + lv * .62 + (q.trait === 'whale' ? 1.5 : 0)) * L / 500, 1, 8) * (q.calm ? 0 : 1) | 0; let tries = 0
   while (clouds.length < want && tries++ < 700) { if (tries % 6 === 0) yield; const x = x0 + 90 + r() * (L - 150), rad = 4.0 + r() * 2.6, dr = r() < .12 + lv * .05 ? 2.5 + r() * 3.5 : 0, y = Math.max(way.y(x), 0) + 6 + dr + r() * 24, d = near(x, y, rad + dr); if (d < rad + dr + 2.4 || d > rad + dr + 9 + 2 * r() || (q.cave && x > q.cave.x0 - 12 && x < q.cave.x1 + 12)) continue; if (clouds.some((c) => Math.abs(c.x - x) < 52 - Math.min(24, lv * 2)) || halos.some((h) => Math.hypot(h.x - x, h.y - y) < rad + dr + 3.4)) continue; clouds.push({ x, y0: y, y, r: rad, dr, w: .05 + r() * .03, ph: r() * 6.28, seed: r() }) }
   // things that fall from the sky. They meet the way at (x, y); before that they stand further up and ahead
   const falls = [], sky = q.trait === 'stars' ? 7 + (r() * 4 | 0) : lv > 4 ? (r() * (1 + lv * .18)) | 0 : 0; for (let i = 0; i < sky * 6 && falls.length < sky; i++) { const good = q.trait === 'stars' && r() < .58, j = (r() * P.length / 2 | 0) * 2, x = P[j], y = P[j + 1] + (good ? (r() - .5) * 5 : (r() < .5 ? -1 : 1) * (4.6 + r() * 3)); if (!(x > x0 + 80 && x < x1 - 30) || y < way.y(x) + 4 || falls.some((f) => Math.abs(f.x - x) < 26) || (q.cave && x > q.cave.x0 && x < q.cave.x1)) continue; falls.push({ x, y, good, r: good ? R.star : 1.7, kx: .95 + r() * .4, ky: .55 + r() * .25, d: r() }) }
@@ -122,11 +126,11 @@ export const cloudY = (c, fx) => c.dr ? c.y0 + c.dr * Math.sin(fx * c.w + c.ph) 
 export const fallAt = (f, fx) => [f.x + (f.x - fx) * f.kx, f.y + (f.x - fx) * f.ky]
 
 // ---- a night --------------------------------------------------------------------------------------------------------------------------------------
-const zero = () => ({ halo: 0, heart: 0, arc: 0, clean: 0, skim: 0, hard: 0, cloud: 0, splash: 0, leap: 0, high: 0, air: 0, spark: 0, near: 0, storm: 0, power: 0, bounce: 0, plat: 0, draft: 0, star: 0, hit: 0, saved: 0, cave: 0, swept: 0 })
+const zero = () => ({ halo: 0, heart: 0, arc: 0, clean: 0, skim: 0, hard: 0, cloud: 0, splash: 0, leap: 0, beat: 0, high: 0, air: 0, spark: 0, near: 0, storm: 0, power: 0, bounce: 0, plat: 0, draft: 0, star: 0, hit: 0, saved: 0, cave: 0, swept: 0 })
 /** feed step(hold) 120 times a second; read ev: what happened */
 export class Night {
   constructor(way, o = {}) {
-    this.way = way; this.s = fresh(o.x || 0, o.y || 14); this.s.far = o.far || 0; this.light = 1; this.score = 0; this.chain = 1; this.best = 1; this.t = 0; this.ev = []; this.parts = new Map(); this.arc = { id: 0, got: 0 }; this.count = zero(); this.in = null; this.over = false; this.calm = o.calm || 0; this.sliced = o.sliced || false; this.len = o.len || {}
+    this.way = way; this.s = fresh(o.x || 0, o.y || 14); this.s.far = o.far || 0; this.light = 1; this.score = 0; this.chain = 1; this.best = 1; this.t = 0; this.ev = []; this.parts = new Map(); this.arc = { id: 0, got: 0 }; this.count = zero(); this.in = null; this.over = false; this.kind = o.kind ?? 1; this.sliced = o.sliced || false; this.len = o.len || {}
     this.power = 0; this.storm = 0; this.has = { magnet: 0, shield: o.shield || 0, comet: 0, slow: 0, double: 0 }; this.safe = 0; this.ava = null; this.hard = 0; this.lives = 0; this.k = -1; this.m = { fast: 1, comet: false, free: false }; this.idx = {}; this.need(0) }
   need(k) { for (const q of [k, k + 1]) if (!this.parts.has(q) && (q === k || !this.sliced)) this.parts.set(q, this.job && this.job.k === q ? this.finish() : course(this.way, q, this.s.far)); for (const q of this.parts.keys()) if (q < k - 1) this.parts.delete(q) }
   finish() { let r; do r = this.job.g.next(); while (!r.done); this.job = null; return r.value }
@@ -141,21 +145,23 @@ export class Night {
   /** the light comes back once more */
   revive() { this.over = false; this.light = .7; this.safe = 2.5; this.lives++; this.s.vy = 14; this.s.on = false; this.s.pf = null; this.has.magnet = 4; this.ev.push(['revive', this.s.x]) }
 
-  step(hold) {
-    if (this.over) return; const s = this.s, w = this.way, ev = [], was = s.x, n = this.count, H = this.has, M = this.m; this.t += DT
+  /** hold: a finger is down. touch: it came down just now (a second finger counts as well, even if the first one still lies there) */
+  step(hold, touch = false) {
+    if (this.over) return; const s = this.s,  w = this.way, ev = [], was = s.x, n = this.count, H = this.has, M = this.m; this.t += DT; if (touch) s.h = false
     M.comet = H.comet > 0; M.free = this.storm > 0 || this.safe > 0; M.fast = this.storm > 0 ? R.stormFast : 1; move(s, hold, w, ev, M)
     const k = w.seg(s.x); if (k !== this.k) { const q = this.parts.get(this.k); if (q && q.q.cave && !this.bumped) { n.cave++; this.ev.push(['sign', 'cave']) } this.bumped = false; this.k = k; this.need(k); this.idx = { h: 0, c: 0, s: 0, p: 0, f: 0 }; this.ava = null; if (k > 0) this.light = Math.min(1, this.light + R.gate); this.ev.push(['place', k]) }
-    const c = this.parts.get(k), q = c.q, D = s.far + s.x, hard = this.hard = 1 - Math.exp(-D / R.hardFar), sore = .55 + .7 * hard, I = this.idx, pull = H.magnet > 0 || this.storm > 0
+    const c = this.parts.get(k), q = c.q, D = s.far + s.x, hard = this.hard = 1 - Math.exp(-D / R.hardFar), sore = (.55 + .7 * hard) * this.kind, I = this.idx, pull = H.magnet > 0 || this.storm > 0
     for (const p of ['magnet', 'comet', 'slow', 'double']) if (H[p] > 0 && (H[p] -= DT) <= 0) { H[p] = 0; if (p === 'comet') this.safe = .8; this.ev.push(['spent', p]) } if (this.safe > 0) this.safe -= DT
     // light: being costs it, climbing costs more, fresh snow and rising air give it back
-    let L = -(R.drain0 + R.drain1 * hard) * DT; if (hold && !s.on && !s.lift) L -= (R.climb + R.climb1 * hard) * DT; if (H.slow > 0) L *= .6; if (s.skim) L -= .09 * DT; if (this.storm > 0 || H.comet > 0) L = Math.max(L, .05 * DT)
+    let L = -(R.drain0 + R.drain1 * hard) * this.kind * DT; if (hold && !s.on && !s.lift) L -= (R.climb + R.climb1 * hard) * this.kind * DT; if (H.slow > 0) L *= .6; if (s.skim) L -= .09 * DT; if (this.storm > 0 || H.comet > 0) L = Math.max(L, .05 * DT)
     if (s.on && !s.ice) { L += R.sweep * s.fresh * Math.min(1.3, s.vx / pace(D)) * DT; s.fresh = Math.max(0, s.fresh - DT / R.fresh) } if (s.lift) { L += .10 * DT; if (!this.lifted) { this.lifted = true; n.draft++; this.ev.push(['draft', s.x], ['sign', 'draft']) } } else this.lifted = false
     this.light += L; this.score += (s.x - was) * .5 * this.mult; if (!s.on) n.air += DT; n.high = Math.max(n.high, s.y)
     if (this.storm > 0) { this.storm -= DT; this.power = Math.max(0, this.storm / R.stormT); if (this.storm <= 0) { this.storm = 0; this.power = 0; this.safe = 1; this.ev.push(['calm', s.x]) } }
     for (const e of ev) { const t = e[0]
       if (t === 'land') { if (e[5]) { n.plat++; this.ev.push(['sign', e[5].kind]) } if (e[3] === 2) { if (e[4] > .7) { this.light += .045; this.link(true); n.clean++; this.fill(R.fClean) } } else if (e[3] === 0 && this.hurt(.09 * sore)) { n.hard++; this.link(false) } }
-      else if (t === 'splash') { if (this.hurt(R.splash * sore)) { n.splash++; this.link(false) } } else if (t === 'bump') { this.bumped = true; if (this.hurt(.05 * sore)) this.link(false) } else if (t === 'skim') n.skim++; else if (t === 'leap') n.leap++
+      else if (t === 'splash') { if (this.hurt(R.splash * sore)) { n.splash++; this.link(false) } } else if (t === 'bump') { this.bumped = true; if (this.hurt(.05 * sore)) this.link(false) } else if (t === 'skim') n.skim++; else if (t === 'leap') n.leap++; else if (t === 'beat') { n.beat++; if (this.storm <= 0) this.light -= R.beatL * this.kind }
       else if (t === 'bounce') { n.bounce++; this.light += .22; this.link(true); this.fill(.12); this.score += 150 * this.mult; this.ev.push(['sign', 'whale']) } this.ev.push(e) }
+    { const h = c.halos[I.h]; if (h && !s.on && h.x - s.x < 15 && h.x > s.x) { const dy = h.y - s.y; if (Math.abs(dy) < 4.8) s.y += dy * 1.7 * (1 - (h.x - s.x) / 15) * DT } }
     while (I.h < c.halos.length && c.halos[I.h].x <= s.x) { const h = c.halos[I.h++], d = Math.abs(h.y - s.y) / (pull ? 2.6 : 1); if (h.arc !== this.arc.id) this.arc = { id: h.arc, got: 0 }
       if (d < R.ring) { const p = d < R.heart; h.got = p ? 2 : 1; this.light += (p ? R.heartL : R.ringL) * (w.water(h.x) ? R.overSea : 1); this.score += (p ? 25 : 10) * this.mult; n.halo++; if (p) n.heart++; this.fill(p ? R.fHeart : R.fHalo); this.arc.got++; this.ev.push(['halo', h, p, this.arc.got]); if (this.arc.got === h.of) { this.light += R.arcL; n.arc++; this.link(true); this.fill(R.fArc); this.score += 20 * h.of * this.mult / 2; this.ev.push(['arc', h, this.chain]) } } else { h.got = -1; this.ev.push(['miss', h]) } }
     const reach = pull ? R.pull : R.spark; while (I.s < c.sparks.length && c.sparks[I.s].x < s.x - 12) I.s++; for (let i = I.s; i < c.sparks.length && c.sparks[i].x < s.x + reach; i++) { const p = c.sparks[i]; if (!p.got && Math.hypot(p.x - s.x, p.y - s.y) < reach + (p.v > 1 ? .8 : 0)) { p.got = true; n.spark += p.v; this.score += 5 * p.v * this.mult; this.light += .0035 * p.v; this.fill(R.fSpark * p.v); this.ev.push(['spark', p]) } }

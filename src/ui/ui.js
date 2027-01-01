@@ -16,6 +16,7 @@ const css = (a) => { const m = Math.max(...a), q = a.map((v) => Math.round(255 *
 /** the small star that stands for a spark, and the snow crystal */
 const STAR = '<svg class="star" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c.9 5.700 3.400 8.700 10 10-6.600 1.300-9.100 4.300-10 10-.9-5.700-3.400-8.700-10-10C6.600 8.700 9.100 5.700 10 0z"/></svg>'
 const SNOW = (on) => `<svg class="snow ${on ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.500v21M2.900 6.750l18.200 10.500M21.100 6.750L2.900 17.250M12 5.500l-2.600-2.100M12 5.500l2.600-2.100M12 18.500l-2.600 2.100M12 18.500l2.600 2.100M6.400 8.750l-3.100 1.200M6.400 8.750l-.5-3.300M17.600 15.250l3.100-1.200M17.600 15.250l.5 3.300M17.600 8.750l3.100 1.200M17.600 8.750l.5-3.300M6.400 15.250l-3.100-1.200M6.400 15.250l-.5 3.300"/></svg>`
+const LESSON = ['hTap', 'hHold', 'hLet', 'hAir']
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 const MAP = { reine: [9.38, 90.49], trollfjord: [20.33, 86.08], senja: [33.53, 74.59], tromso: [43.55, 72.65], lyngen: [51.31, 72.40], vidda: [75.38, 76.01], nordkapp: [82.98, 55.59], svalbard: [40.92, 32.17] }     // from tools/map.py, in percent
 
@@ -52,7 +53,7 @@ export class UI {
 
   // ---- the run ---------------------------------------------------------------------------------------------------
   tell(k, e, n) {
-    if (k === 'run') { this.title.classList.remove('on'); this.hud.classList.add('on'); this.$.hint.classList.remove('on'); this.$.call.className = 'call'; Object.assign(this.last, { score: -1, chain: -1, spark: -1, fire: -1, has: '' }); this.say = { now: null, until: 0, next: 0, held: 0, free: 0, lands: 0 }; this.markX = D.bestX && !this.g.daily && D.bestFrom === this.g.first ? D.bestX : 0; if (this.again_) this.showPlace(0); else setTimeout(() => this.showPlace(0), 900) }
+    if (k === 'run') { this.title.classList.remove('on'); this.hud.classList.add('on'); this.$.hint.classList.remove('on'); this.$.call.className = 'call'; Object.assign(this.last, { score: -1, chain: -1, spark: -1, fire: -1, has: '' }); this.say = { now: null, until: 0, next: 0, held: 0, free: 0, lands: 0, jumps: 0, beats: 0 }; this.g.calm = false; if (!D.hints.hTap) { delete D.hints.hHold; delete D.hints.hLet }; this.markX = D.bestX && !this.g.daily && D.bestFrom === this.g.first ? D.bestX : 0; if (this.again_) this.showPlace(0); else setTimeout(() => this.showPlace(0), 900) }
     else if (k === 'pause') this.pauseShow(e)
     else if (k === 'rest') { this.hud.classList.remove('on'); this.place.classList.remove('on'); this.askE.classList.remove('on'); this.resting = true }
     else if (k === 'ask') this.askShow()
@@ -60,10 +61,11 @@ export class UI {
     else if (k === 'arc' || (k === 'land' && e[3] === 2 && e[4] > .7)) this.float('×' + n.chain)
     else if (k === 'near') this.float(t('nearW')) ; else if (k === 'star') this.float('+10', true) ; else if (k === 'spark' && e[1].v > 1) this.float('+5', true)
     else if (k === 'storm') this.call(t('storm'), true) ; else if (k === 'slide') this.call(t('slide')) ; else if (k === 'saved') { this.call(t('saved'), true); this.float('+15', true) } else if (k === 'bounce') this.call(t('bounce'), true) ; else if (k === 'power') this.call(t('w' + e[1][0].toUpperCase() + e[1].slice(1)), true)
+    if (k === 'beat') { this.say.beats++; this.say.jumps++ } else if (k === 'leap' && this.g.hold) this.say.jumps++
     if (k === 'land') { this.say.lands++; if (e[3] === 0) this.say.hard = true } }
   /** a word across the sky */
   call(text, good) { const e = this.$.call; e.textContent = text.toLocaleUpperCase(loc()); e.className = 'call'; void e.offsetWidth; e.className = 'call go' + (good ? ' good' : '') }
-  showPlace(k) { const P = this.g.P(k); const b = this.place.querySelector('b'); b.textContent = P.name.toUpperCase(); b.className = P.name.length > 11 ? 'long' : ''; this.place.querySelector('span').textContent = where(P); this.place.classList.add('on'); clearTimeout(this.placeT); this.placeT = setTimeout(() => this.place.classList.remove('on'), 3600); if (D.tail === 'own') document.documentElement.style.setProperty('--tail', css(P.a[0])) }
+  showPlace(k) { const P = this.g.P(k); const b = this.place.querySelector('b'); b.textContent = P.name.toUpperCase(); b.className = P.name.length > 11 ? 'long' : ''; this.place.querySelector('span').textContent = where(P); this.place.classList.add('on'); clearTimeout(this.placeT); this.placeT = setTimeout(() => this.place.classList.remove('on'), 2300); if (D.tail === 'own') document.documentElement.style.setProperty('--tail', css(P.a[0])) }
   float(text, gold) { const s = this.g.night.s, c = this.g.st.cam, v = this.v.set(s.x + 1.6, s.y + 2.4, 0).project(c), e = this.$.plus; e.textContent = text; e.style.transform = `translate(${((v.x + 1) / 2 * innerWidth) | 0}px,${((1 - v.y) / 2 * innerHeight) | 0}px)`; e.className = 'plus'; void e.offsetWidth; e.className = 'plus go' + (gold ? ' gold' : '') }
   frame(dt) {
     const g = this.g, n = g.night, L = this.last; if (g.mode === 'run') {
@@ -76,10 +78,11 @@ export class UI {
     else if (g.mode === 'rest' && this.resting && g.restT > g.restD + 1.1) { this.resting = false; this.result() } }
   /** every rule is said once, at the moment it matters */
   teach(dt, n) {
-    const S = this.say, H = D.hints, g = this.g, s = n.s, now = g.t, E = this.$.hint; if (g.hold && !g.held) S.held += dt; else if (S.held > .3 && !s.on) S.free += dt
-    const show = (k, sec, done) => { S.now = k; S.until = sec ? now + sec : 0; S.done = done; E.textContent = t(k); E.classList.add('on') }, hide = () => { H[S.now] = 1; S.now = null; S.next = now + 1.1; E.classList.remove('on'); save() }
-    if (S.now) { if (S.until ? now > S.until : S.done()) hide(); return } if (now < S.next || g.runT < 1.2) return
-    if (!H.hHold) return show('hHold', 0, () => S.held > .7); if (!H.hLet) { S.free = 0; return show('hLet', 0, () => S.free > .9 || s.on) }
+    const S = this.say, H = D.hints, g = this.g, s = n.s, now = g.t, E = this.$.hint; if (g.hold && !g.held) S.held += dt; else { if (S.now !== 'hLet') S.held = 0; if (!s.on) S.free += dt }
+    const show = (k, sec, done) => { S.now = k; S.until = sec ? now + sec : 0; S.done = done; E.textContent = t(k); E.className = 'hint fade on' + (LESSON.includes(k) ? ' lesson ' + k : ''); if (LESSON.includes(k)) g.calm = true }, hide = () => { g.calm = false; H[S.now] = 1; S.now = null; S.next = now + 1.1; E.classList.remove('on'); save() }
+    if (S.now) { if (S.until ? now > S.until : S.done()) hide(); return } if (now < S.next || g.runT < .9) return
+    // the four things a finger can do. Each stays until it has been done; the night holds its breath meanwhile and costs no light
+    if (!H.hTap) { S.jumps = 0; return show('hTap', 0, () => S.jumps > 1) } if (!H.hHold) { S.held = 0; return show('hHold', 0, () => S.held > .5) } if (!H.hLet) { S.free = 0; return show('hLet', 0, () => S.free > .7 || (s.on && !g.hold)) } if (!H.hAir) { S.beats = 0; return show('hAir', 0, () => S.beats > 0) }
     const part = n.parts.get(Math.max(0, n.k)), ahead = (L, d) => L.some((q) => q.x > s.x + 12 && q.x < s.x + d)
     if (!H.hHalo && ahead(part.halos, 70)) return show('hHalo', 3.6); if (!H.hSnow && n.light < .62 && !s.on) return show('hSnow', 5); if (!H.hSlope && (S.hard || S.lands > 2)) return show('hSlope', 4.6); if (!H.hCloud && ahead(part.clouds, 95)) return show('hCloud', 3.6)
     if (!H.hPower && ahead(part.powers.filter((p) => !p.got), 80)) return show('hPower', 3.6); if (!H.hStorm && n.storm > 0) return show('hStorm', 3.4); if (!H.hSlide && n.ava) return show('hSlide', 3.6); if (!H.hPlat && part.q.plats.some((p) => p.x0 > s.x && p.x0 < s.x + 90)) return show('hPlat', 4); if (!H.hDraft && part.q.drafts.some((p) => p.x0 > s.x && p.x0 < s.x + 70)) return show('hDraft', 3.6); if (!H.hSpark && n.count.spark > 6) return show('hSpark', 3.8)
@@ -120,10 +123,10 @@ export class UI {
   async shareCard(b) { const r = await share(this.cardC, this.cardP); if (b && r !== 'shared') b.textContent = t(r === 'hold' ? 'holdSave' : 'saved') }
   closeShot() { this.shot.classList.remove('on'); this.cover(false) }
   /** how the next night is made */
-  nightOf() { const P = D.powers; return { tame: !D.nights, shield: (P.shield || 0) >= 5 ? 1 : 0, len: P } }
+  nightOf() { const P = D.powers; return { tame: !D.nights, kind: Math.min(1, .6 + D.nights * .05), shield: (P.shield || 0) >= 5 ? 1 : 0, len: P } }
   async begin(first, run, o) { if (this.busy) return; this.busy = true; this.night_++; this.dark.classList.add('on'); await wait(560); this.restE.classList.remove('on'); this.panel.classList.remove('on'); this.cover(false); this.trying = null; await this.g.begin(first, { ...this.nightOf(), ...(o || {}) }); this.wear(); this.again_ = run; if (run) this.g.go(); else this.home(); await wait(120); this.dark.classList.remove('on'); this.busy = false }
   again() { const g = this.g; if (g.daily) return D.day.d === today() && D.day.tries >= 3 ? this.toStart() : this.runDay(); return this.begin(D.first, true) }
-  runDay() { const q = dayNight(today()); return this.begin(q.first, true, { ...this.nightOf(), tame: false, shield: 0, len: {}, seed: q.seed, daily: true }) }
+  runDay() { const q = dayNight(today()); return this.begin(q.first, true, { ...this.nightOf(), tame: false, kind: 1, shield: 0, len: {}, seed: q.seed, daily: true }) }
   toStart() { return this.begin(D.first, false) }
 
   // ---- rooms -----------------------------------------------------------------------------------------------------

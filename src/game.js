@@ -19,7 +19,7 @@ export class Game {
   async begin(first, o = {}) {
     const seed = o.seed ?? (Math.random() * 2 ** 31 | 0), way = this.way = new Way(this.J, this.forced || route(seed, first, o)); this.first = first; this.seed = seed; this.daily = !!o.daily; await this.ground(0); this.ground(1)
     const q0 = way.at(0), r1 = Math.min(330, q0.x1 - 90); let x = 90, top = -1; for (let q = 60; q < r1; q++) { const y = way.y(q); if (y > top + .02 && !way.water(q)) { top = y; x = q } else if (top > 2.5 && y < top - 2) break }
-    const n = this.night = new Night(way, { x, y: 0, far: first * 160, sliced: true, shield: o.shield, len: o.len }), s = n.s; s.x = x + .5; s.y = way.y(s.x) + 1.08; s.on = true; s.vx = 0
+    const n = this.night = new Night(way, { x, y: 0, far: first * 160, sliced: true, shield: o.shield, len: o.len, kind: o.kind }), s = n.s; s.x = x + .5; s.y = way.y(s.x) + 1.08; s.on = true; s.vx = 0
     Object.assign(this, { mode: 'title', sit: 1, lie: 0, dark: 0, shown: -1, runT: 0, restT: 0, acc: 0, hold: false, held: false, cut: true, startX: s.x, cloudX: s.x, dry: 0, seen: {}, signs: {}, px: s.x, py: s.y, moments: new Map(), marks: new Map([[0, 0]]), look: 0, near: null, nearK: '' })
     this.st.coat(true); this.st.rib.clear(s.x, s.y); this.st.q = null; this.st.life.whale.at = null; this.st.life.clear(); this.around() }
 
@@ -29,8 +29,9 @@ export class Game {
     const list = [k, k + 1].map((i) => [PLACES[way.at(i).p], way.at(i)]); if (k > 0 && !ahead) list.push([PLACES[way.at(k - 1).p], way.at(k - 1)]); const a = st.lands.get(list[0][0].id), b = st.lands.get(list[1][0].id); if (!a?.mesh) return
     st.show(list); if (b?.mesh) this.shown = key; const J = this.J[q.p]; st.sea.ridge(J.ridge, q.off, J.len); this.ground(k + 1); this.ground(k + 2); if (ahead) { this.ground(k + 3); if (this.small) st.keep([0, 1, 2, 3].map((i) => PLACES[way.at(k + i).p].id)) } }
 
-  press(d) { this.hold = d; if (d && this.mode === 'title') this.go() }
-  go() { const s = this.night.s; this.mode = 'run'; this.st.coat(false); s.vx = 9; s.vy = 0; s.on = true; s.ground = -.2; this.held = true; this.hear('wake'); this.tell('run') }
+  /** every touch counts, also one that is over before the next picture, and a second finger while the first still lies there */
+  press(d) { this.hold = d; if (!d) return; if (this.mode === 'title') this.go(); else if (this.mode === 'run') { this.touch = true; this.least = 7 } }
+  go() { const s = this.night.s; this.mode = 'run'; this.st.coat(false); s.vx = 9; s.vy = 0; s.on = true; s.ground = -.2; this.held = true; this.touch = false; this.least = 0; this.hear('wake'); this.tell('run') }
   pause(v) { if (v && this.mode === 'run') { this.mode = 'pause'; this.hold = false; this.tell('pause', true) } else if (!v && this.mode === 'pause') { this.mode = 'run'; this.acc = 0; this.held = true; this.tell('pause', false) } }
   end() { if (this.mode === 'run' || this.mode === 'pause' || this.mode === 'ask') { this.night.over = true; this.rest() } }
   /** once more: the light is bought back */
@@ -71,7 +72,8 @@ export class Game {
       else if (k === 'land') { st.spray.burst(s.x, s.y, s.vx, e[3]); st.fox.st.land = e[3] === 2 ? .45 : e[3] ? .7 : 1.1; if (!e[3]) st.shake = .5 }
       else if (k === 'splash') { st.spray.splash(s.x, s.vx); st.shake = .35 }
       else if (k === 'bounce') { st.spray.splash(s.x - 4, s.vx, -3); st.spray.splash(s.x + 3, s.vx, 3); st.fox.st.leap = 1; this.flash = 1.4; st.shake = .3 }
-      else if (k === 'leap') st.fox.st.leap = 1
+      else if (k === 'leap') { st.fox.st.leap = 1; st.spray.kick(s.x, s.y, s.vx) }
+      else if (k === 'beat') { st.fox.st.leap = .8; st.step(s.x, s.y - 1.35); this.flash = Math.max(this.flash, .35) }
       else if (k === 'cloud') { st.shake = .7; this.dry = Math.max(this.dry, (s.x - this.cloudX) / 100); this.cloudX = s.x }
       else if (k === 'burst') { const u = e[1]; st.spray.pop(u.x, u.y, u.r, s.vx); u.gone = this.t; this.flash = .9; st.shake = .25 }
       else if (k === 'star') { st.spray.stars(s.x + 1, s.y + 1, s.vx, 40); this.flash = 1.5 }
@@ -86,16 +88,16 @@ export class Game {
 
   step(dt) {
     if (this.mode === 'pause') return
-    const { st, night: n, way } = this, s = n.s, v = this.v; if (this.mode === 'ask') dt *= .12; n.ahead(1.2); const slow = n.has.slow > 0 && this.mode === 'run'; this.slowK = (this.slowK || 0) + ((slow ? 1 : 0) - (this.slowK || 0)) * Math.min(1, dt * 6); const fast = dt * (1 - .42 * this.slowK); this.t += fast; U.uTime.value = this.t; let ground, on = s.on, lit = n.light
+    const { st, night: n, way } = this, s = n.s, v = this.v; if (this.mode === 'ask') dt *= .12; n.ahead(1.2); const slow = n.has.slow > 0 && this.mode === 'run'; this.slowK = (this.slowK || 0) + ((slow ? 1 : 0) - (this.slowK || 0)) * Math.min(1, dt * 6); this.calmK = (this.calmK || 0) + ((this.calm && this.mode === 'run' ? 1 : 0) - (this.calmK || 0)) * Math.min(1, dt * 7); const fast = dt * (1 - .42 * this.slowK) * (1 - .34 * this.calmK); if (this.calm) n.light = Math.max(n.light, .85); this.t += fast; U.uTime.value = this.t; let ground, on = s.on, lit = n.light
     if (this.mode === 'run') {
-      this.runT += dt; this.sit = Math.max(0, this.sit - dt * 2.6); this.acc += fast; while (this.acc >= DT && !n.over) { this.acc -= DT; if (this.held && !this.hold) this.held = false; this.px = s.x; this.py = s.y; n.step(this.hold && !this.held) }
+      this.runT += dt; this.sit = Math.max(0, this.sit - dt * 2.6); this.acc += fast; while (this.acc >= DT && !n.over) { this.acc -= DT; if (this.held && (!this.hold || this.touch || this.runT > .35)) this.held = false; this.px = s.x; this.py = s.y; n.step((this.hold || this.least > 0) && !this.held, this.touch); this.touch = false; if (this.least > 0) this.least-- }
       this.events(); if (this.mode !== 'run') return this.step(0); on = s.on
       // between two steps of the rules the picture stands between them too: that is what makes the land glide instead of tremble
       const k = n.over ? 1 : this.acc / DT; v.x = this.px + (s.x - this.px) * k; v.y = this.py + (s.y - this.py) * k; v.vx = s.vx; v.vy = s.vy; ground = way.y(v.x); if ((this.look += dt) > .5) { this.look = 0; this.remember() }
       st.rib.put(v.x, v.y + .15, .30 + .70 * n.light + .5 * this.stormK, 0); if (s.on && !s.ice) st.spray.run(s.x, s.y, s.pf ? 0 : way.slope(s.x), s.vx, Math.round(dt * 190), .35 * s.fresh); if (s.skim) st.spray.run(s.x, 1.5, 0, s.vx, Math.round(dt * 130), .8); if (n.storm > 0 || n.has.comet > 0) st.spray.trail(s.x, s.y, s.vx, Math.round(dt * (n.has.comet > 0 ? 260 : 150)))
     } else if (this.mode === 'rest') {
       this.restT += dt; const t = clamp(this.restT / this.restD, 0, 1), e = 1 - (1 - t) ** 2.4; s.x = this.x0 + (this.stop - this.x0) * e; ground = Math.max(way.y(s.x), this.onIce ? .5 : 0); const gy = ground + 1.15
-      s.y = gy + Math.max(0, this.y0 - way.y(this.x0) - 1.15) * (1 - ss(0, .72, t)); on = s.y < gy + .1; s.vx = this.v0 * (1 - t) ** 1.4 + .01; s.vy = on ? 0 : -6; this.lie = clamp((this.restT - this.restD + .5) / 1.5, 0, 1); this.dark = ss(.6, 4.5, this.restT); lit = .30 * (1 - this.dark * .7)
+      s.y = gy + Math.max(0, this.y0 - way.y(this.x0) - 1.15) * (1 - ss(0, .72, t)); on = s.y < gy + .1; s.vx = this.v0 * (1 - t) ** 1.4 + .01; s.vy = on ? 0 : -6; this.lie = clamp((this.restT - this.restD + .5) / 1.5, 0, 1); this.dark = ss(.6, 4.5, this.restT); lit = .46 * (1 - this.dark * .45)
       st.rib.put(s.x, s.y + .15, .5 * (1 - t), 0); if (on && t < .9 && !this.onIce) st.spray.run(s.x, s.y, 0, s.vx, Math.round(dt * 160 * (1 - t)), 0); if (this.onIce) st.floe(this.stop, ss(.5, 1, t))
     } else if (this.mode === 'title') lit = .62 + .10 * Math.sin(this.t * .9)
     if (this.mode !== 'run') { v.x = s.x; v.y = s.y; v.vx = s.vx; v.vy = s.vy; ground ??= way.y(s.x) }
@@ -106,12 +108,12 @@ export class Game {
     const den = q.cave && v.x > q.cave.x0 - 10 && v.x < q.cave.x1 - 4 ? 1 : 0; this.denK = (this.denK || 0) + (den - (this.denK || 0)) * (1 - Math.exp(-dt * 2.5)); if (run) st.cave.set(q.cave ? q : way.at(k + 1), (x) => way.y(x)); else st.cave.set(null)
     this.chainK += (ss(1, 10, n.chain) - this.chainK) * (1 - Math.exp(-dt * .9)); U.uSkyK.value = st.skyK * (run ? .78 + .85 * this.chainK + 1.1 * this.stormK : .95) * (1 - this.dark * .75); U.uExp.value *= 1 - this.dark * .34; this.flash = Math.max(0, this.flash - dt * 2.6); U.uGlow.value = (.42 + .90 * lit + this.flash * .35 + this.stormK * .9 + this.cometK * .6 + this.denK * .5) * (1 - this.dark * .65)
     st.life.step(dt, v, (w, x) => { this.hear(w, x, n); this.seen[w] = (this.seen[w] || 0) + 1; if (w === 'deer') { const id = PLACES[this.q(k).p].id + ':deer'; this.signs[id] = (this.signs[id] || 0) + 1 } if (w === 'blow') st.spray.splash(x, 0, -6); if (w === 'crash') { st.spray.splash(x, 4, -6); st.spray.splash(x + 2, 4, -8) } })
-    st.fox.pose(dt || 1e-4, { x: v.x, y: v.y, vx: v.vx, vy: v.vy, on, hold: this.hold, slope: this.mode === 'title' || s.pf ? 0 : way.slope(v.x) * (1 - this.lie * .5), light: lit + this.stormK * .8 + this.cometK * .5, flash: this.flash * .5, t: this.t, sit: this.sit, lie: this.lie, up: this.mode === 'title' ? .55 : 0 }); st.spray.flush()
+    st.fox.pose(dt || 1e-4, { x: v.x, y: v.y, vx: v.vx, vy: v.vy, on, hold: this.hold, slope: this.mode === 'title' || s.pf ? 0 : way.slope(v.x) * (1 - this.lie * .5), light: lit + this.stormK * .8 + this.cometK * .5, flash: this.flash * .5, t: this.t, sit: this.sit, lie: this.lie, doze: this.mode === 'rest' ? ss(this.restD + 2.6, this.restD + 5.2, this.restT) : 0, up: this.mode === 'title' ? .55 : 0 }); st.spray.flush()
     if (run || this.mode === 'ask') {
       this.gather(k); const N = this.near; for (const c of N.clouds) if (c.dr) c.y = cloudY(c, v.x); st.halo.set(N.halos, v.x); st.cloud.set(N.clouds, v.x, n.in, this.t); st.falls.set(N.falls, v.x, fallAt); st.powers.set(N.powers, this.t); const pull = n.has.magnet > 0 || n.storm > 0 ? 1 : 0; st.sparks.pull.value += (pull - st.sparks.pull.value) * Math.min(1, dt * 5)
       const a = n.ava; this.avaK = (this.avaK || 0) + ((a ? 1 : 0) - (this.avaK || 0)) * (1 - Math.exp(-dt * 2.2)); if (a) { this.avaX = v.x - 4 - a.lag * (st.wide < 1 ? .2 : .42); if (a.lag < 26) st.shake = Math.max(st.shake, .22 * (1 - a.lag / 26)) } else if (this.avaK > .01) this.avaX += pace(v.x) * .7 * dt; st.slide.at(this.avaX || 0, way.y(this.avaX || 0), this.avaK)
     } else if (this.near) { this.near = null; this.nearK = ''; st.halo.set(NONE, 0); st.cloud.set(NONE, 0); st.falls.set(NONE, 0, fallAt); st.powers.set(NONE, 0); st.sparks.load(NONE); st.drafts.load(NONE, () => 0); st.works.load(NONE); st.slide.at(0, 0, 0) }
-    st.frame(v, dt, { ground: this.mode === 'run' && s.pf ? Math.max(ground, s.pf.y(Math.min(v.x, s.pf.x1 - .1)) * .6) : ground, cut: this.cut, mode: this.mode, rest: this.restT, title: this.mode === 'title' ? 1 : Math.max(0, 1 - this.runT / 2.4), wide: this.stormK + this.cometK * 1.2, back: run ? this.avaK || 0 : 0 }); this.cut = false }
+    st.frame(v, dt, { back: way.y(v.x - 22), lead: (way.y(v.x - 4) + way.y(v.x + 6) + way.y(v.x + 16) + way.y(v.x + 26)) / 4, ground: this.mode === 'run' && s.pf ? Math.max(ground, s.pf.y(Math.min(v.x, s.pf.x1 - .1)) * .6) : ground, cut: this.cut, mode: this.mode, rest: this.restT, title: this.mode === 'title' ? 1 : Math.max(0, 1 - this.runT / 1.15), wide: this.stormK + this.cometK * 1.2, ava: run ? this.avaK || 0 : 0 }); this.cut = false }
   draw(force) { this.st.draw(force) }
 }
 export const foxOf = (id) => FOXES.find((f) => f.id === id) || FOXES[0]
