@@ -37,13 +37,16 @@ export function move(s, hold, way, ev) {
   if (d < -.02 && s.vy > 0) return
   s.y = f; s.on = true; s.ground = 0; const v = Math.hypot(s.vx, s.vy), k = Math.cos(Math.max(0, d)), a = Math.atan(sl), how = d < R.clean ? 2 : d < R.hard ? 1 : 0; const nv = how === 2 ? Math.max(v * k, c) + 2.5 : how ? Math.max(v * k, c * .82) : c * .6; s.vx = nv * Math.cos(a); s.vy = nv * Math.sin(a); ev && ev.push(['land', s.x, f, how, s.air]); s.lastAir = s.air }
 export const fresh = (x = 0, y = 12) => ({ x, y, vx: R.run0, vy: 0, on: false, fresh: 1, air: 0, ground: 0, far: 0, skim: false, ice: false, lastAir: 0 })
-/** A perfect fox runs each place once, by itself. Halos hang where it flew, clouds where it did not. */
-export function course(way, k, far) {
+/** A perfect fox runs each place once, by itself. Halos hang where it flew, clouds where it did not.
+ *  This takes a moment, so it is done in slices (yield), long before the real fox arrives. */
+export function course(way, k, far) { const g = plan(way, k, far); let r; do r = g.next(); while (!r.done); return r.value }
+export function* plan(way, k, far) {
   const L = way.len, x0 = k * L, r = rng(9176 + way.place(k) * 977 + way.night(k) * 31), lv = way.night(k) * way.n + way.place(k); const s = fresh(x0 + 2, 13); s.far = far; const P = []; let arcs = [], run = [], id = k * 1000
   const fly = (q, holdT, flare, limit = 5) => { const a = { ...q }; let t = 0, hold = true, path = [], ev = []; while (t < limit) { t += DT; if (t > holdT) { const h = a.y - way.y(a.x); hold = a.vy < 0 && h < flare && !way.water(a.x) && a.vy < -5 } move(a, hold, way, ev); path.push(a.x, a.y); if (ev.length && ev[ev.length - 1][0] !== 'leap') break; if (a.x > x0 + L) break } return { a, path, ev: ev.find((e) => e[0] !== 'leap'), t } }
   const motif = [[.45, .45, 1.0], [.7, .35, .7], [1.2, .5], [.4, .4, .4, 1.1]][(r() * 4) | 0]; let m = 0, seg = []
   const add = (path, from) => { for (let i = 0; i < path.length; i += 2) P.push(path[i], path[i + 1]); seg.push(path) }
   while (s.x < x0 + L - 8) {
+    yield
     let wet = 0; for (let d = 0; d < 95; d += 5) if (way.water(s.x + d)) wet++
     if (!s.on && wet > 5) {                                     // over open water: long slow waves through the sky
       const path = []; let hold = false, mid = 12 + 5 * r(), t = 0; const goal = s.x + 400
@@ -53,19 +56,22 @@ export function course(way, k, far) {
     let n = 0; const roll = []; while (s.on && n++ < 400) { move(s, false, way); roll.push(s.x, s.y); if (n > 34 && way.slope(s.x + 3) < way.slope(s.x - 6) && way.slope(s.x) < .10 && way.slope(s.x - 8) > .06) break; if (n > 150) break; if (way.water(s.x + 16)) break }
     for (let i = 0; i < roll.length; i += 2) P.push(roll[i], roll[i + 1]); if (!s.on) continue
     const want = motif[m++ % motif.length] * (1 + .12 * (r() - .5)); let best = null
-    for (let h = .22; h < 1.9; h += .07) for (const fl of [0, 2.2, 4]) { const q = fly(s, h, fl); if (!q.ev) continue; const bad = q.ev[0] !== 'land' ? 4 : q.ev[3] === 2 ? 0 : q.ev[3] === 1 ? .55 : 3; const c = bad + Math.abs(h - want) * .9 + (way.slope(q.a.x) > -.02 ? .35 : 0) + fl * .03; if (!best || c < best.c) best = { c, q } }
+    for (let h = .22; h < 1.9; h += .07) { yield; for (const fl of [0, 2.2, 4]) { const q = fly(s, h, fl); if (!q.ev) continue; const bad = q.ev[0] !== 'land' ? 4 : q.ev[3] === 2 ? 0 : q.ev[3] === 1 ? .55 : 3; const c = bad + Math.abs(h - want) * .9 + (way.slope(q.a.x) > -.02 ? .35 : 0) + fl * .03; if (!best || c < best.c) best = { c, q } } }
     if (!best) { move(s, true, way); continue }
     Object.assign(s, best.q.a); add(best.q.path) }
   // halos on the beat of the flight, in arcs of three to seven
   const halos = []; for (const p of seg) { const n = p.length / 2; if (n < 70) continue; const step = 50, tot = Math.floor((n - 44) / step) + 1; let list = []; for (let i = 0; i < tot; i++) { const j = 30 + i * step; if (j >= n - 14) break; const x = p[j * 2], y = p[j * 2 + 1]; if (y - way.y(x) < 3.1 || x < x0 + 46 || x > x0 + L - 30) continue; list.push([x, y]) } while (list.length >= 2) { const take = list.length > 8 ? 4 + ((r() * 3) | 0) : list.length, part = list.splice(0, take); if (part.length < 2) break; id++; part.forEach(([x, y], i) => halos.push({ x, y, arc: id, i, of: part.length })); if (list.length) list.splice(0, 1 + ((r() * 2) | 0)) } }
   // clouds: beside the way, never on it
   const clouds = [], want = clamp(3 + lv * 1.5, 3, 18) | 0; let tries = 0; const near = (x, y, R0) => { let b = 1e9; for (let i = 0; i < P.length; i += 8) { const dx = (P[i] - x) * .72, dy = P[i + 1] - y; if (Math.abs(dx) > R0 + 12) continue; b = Math.min(b, Math.hypot(dx, dy)) } return b }
-  while (clouds.length < want && tries++ < 900) { const x = x0 + 190 + r() * (L - 330), rad = 4.2 + r() * 2.6, y = Math.max(way.y(x), 0) + 6 + r() * 24, d = near(x, y, rad); if (d < rad + 2.6 || d > rad + 9 + 2 * r()) continue; if (clouds.some((c) => Math.abs(c.x - x) < 62 - Math.min(26, lv * 2)) || halos.some((h) => Math.hypot(h.x - x, h.y - y) < rad + 3.6)) continue; clouds.push({ x, y, r: rad, seed: r() }) }
+  while (clouds.length < want && tries++ < 900) { if (tries % 6 === 0) yield; const x = x0 + 190 + r() * (L - 330), rad = 4.2 + r() * 2.6, y = Math.max(way.y(x), 0) + 6 + r() * 24, d = near(x, y, rad); if (d < rad + 2.6 || d > rad + 9 + 2 * r()) continue; if (clouds.some((c) => Math.abs(c.x - x) < 62 - Math.min(26, lv * 2)) || halos.some((h) => Math.hypot(h.x - x, h.y - y) < rad + 3.6)) continue; clouds.push({ x, y, r: rad, seed: r() }) }
   return { k, x0, halos, clouds: clouds.sort((a, b) => a.x - b.x), path: P, motif } }
 /** A night. feed step(hold) 120 times a second; read events. */
 export class Night {
-  constructor(way, o = {}) { this.way = way; this.s = fresh(o.x || 0, o.y || 14); this.s.far = o.far || 0; this.light = 1; this.score = 0; this.chain = 1; this.best = 1; this.t = 0; this.ev = []; this.parts = new Map(); this.arc = { id: 0, got: 0 }; this.count = { halo: 0, heart: 0, arc: 0, clean: 0, skim: 0, hard: 0, cloud: 0, splash: 0, leap: 0, high: 0, air: 0 }; this.in = null; this.over = false; this.calm = o.calm || 0; this.k = -1; this.hx = this.cx = 0; this.need(0) }
-  need(k) { for (const q of [k, k + 1]) if (!this.parts.has(q)) this.parts.set(q, course(this.way, q, this.s.far)); for (const q of this.parts.keys()) if (q < k - 1) this.parts.delete(q) }
+  constructor(way, o = {}) { this.way = way; this.s = fresh(o.x || 0, o.y || 14); this.s.far = o.far || 0; this.light = 1; this.score = 0; this.chain = 1; this.best = 1; this.t = 0; this.ev = []; this.parts = new Map(); this.arc = { id: 0, got: 0 }; this.count = { halo: 0, heart: 0, arc: 0, clean: 0, skim: 0, hard: 0, cloud: 0, splash: 0, leap: 0, high: 0, air: 0 }; this.in = null; this.over = false; this.calm = o.calm || 0; this.sliced = o.sliced || false; this.k = -1; this.hx = this.cx = 0; this.need(0) }
+  need(k) { for (const q of [k, k + 1]) if (!this.parts.has(q) && (q === k || !this.sliced)) this.parts.set(q, this.job && this.job.k === q ? this.finish() : course(this.way, q, this.s.far)); for (const q of this.parts.keys()) if (q < k - 1) this.parts.delete(q) }
+  finish() { let r; do r = this.job.g.next(); while (!r.done); this.job = null; return r.value }
+  /** between two pictures: a little of the next place, never longer than ms */
+  ahead(ms) { const q = Math.max(0, this.k) + 1; if (this.parts.has(q)) return; if (!this.job || this.job.k !== q) this.job = { k: q, g: plan(this.way, q, this.s.far) }; const t = performance.now(); let r; do r = this.job.g.next(); while (!r.done && performance.now() - t < ms); if (r.done) { this.parts.set(q, r.value); this.job = null } }
   link(up) { const c = clamp(up ? this.chain + 1 : 1, 1, R.chainMax); if (!up && this.chain > 1) this.ev.push(['cut', this.chain]); this.chain = c; this.best = Math.max(this.best, c) }
   step(hold) {
     if (this.over) return; const s = this.s, w = this.way, ev = [], was = s.x, n = this.count; this.t += DT; move(s, hold, w, ev); const k = w.seg(s.x); if (k !== this.k) { this.k = k; this.need(k); this.hx = this.cx = 0; if (k > 0) { this.light = Math.min(1, this.light + R.gate) } this.ev.push(['place', k]) }

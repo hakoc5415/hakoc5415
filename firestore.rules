@@ -15,7 +15,9 @@ service cloud.firestore {
         && request.resource.data.avatar is int
         && request.resource.data.avatar >= 0
         && request.resource.data.avatar <= 9
-        && request.resource.data.best == 0;
+        && request.resource.data.best == 0
+        // yalnız bu alanlar: gece puanı (night, km, place) istemciden yazılamaz
+        && request.resource.data.keys().hasOnly(['name', 'nameLower', 'country', 'avatar', 'best', 'createdAt']);
       // profil güncelleme: yalnız ülke/avatar; isim ve skor sabit
       allow update: if request.auth != null
         && request.auth.uid == uid
@@ -26,6 +28,11 @@ service cloud.firestore {
         && request.resource.data.avatar >= 0
         && request.resource.data.avatar <= 9;
       allow delete: if false; // silme yalnız deleteAccount fonksiyonuyla
+    }
+    // POLARA 2 ülke sıralaması: herkes okur, yalnız Cloud Function yazar.
+    match /lands/{code} {
+      allow read: if true;
+      allow write: if false;
     }
     // Ülke sıralaması: herkes okur, yalnız Cloud Function yazar.
     match /countries/{code} {

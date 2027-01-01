@@ -53,6 +53,27 @@ exports.submitScore = onCall({ region: REGION }, async (req) => {
   return out;
 });
 
+// POLARA 2: a night. Kept apart from the scores of the first game (best / countries), which stay as they are:
+//   players/{uid}: night, km, place, nightAt      lands/{country}: top, topName, n
+const MAX_NIGHT = 3000000, MAX_KM = 6000;
+exports.submitNight = onCall({ region: REGION }, async (req) => {
+  if (!req.auth) throw new HttpsError('unauthenticated', 'login required');
+  const { score, km, place } = req.data || {};
+  if (!Number.isInteger(score) || score <= 0 || score > MAX_NIGHT || !Number.isInteger(km) || km < 0 || km > MAX_KM || !Number.isInteger(place) || place < 0 || place > 7) throw new HttpsError('invalid-argument', 'bad night');
+  // a kilometre is worth 50 points times the chain (12 at most); halos and arcs add to that. More than this cannot be flown.
+  if (score > (km + 2) * 1500) throw new HttpsError('invalid-argument', 'impossible night');
+  const ref = db.doc('players/' + req.auth.uid);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError('failed-precondition', 'no profile');
+    const p = snap.data(), was = p.night || 0, cref = p.country ? db.doc('lands/' + p.country) : null, c = cref ? ((await tx.get(cref)).data() || {}) : null;
+    if (score <= was || Date.now() - (p.nightAt ? p.nightAt.toMillis() : 0) < MIN_INTERVAL_MS) return { night: was };
+    tx.update(ref, { night: score, km, place, nightAt: FieldValue.serverTimestamp() });
+    if (cref) tx.set(cref, { top: Math.max(c.top || 0, score), topName: score > (c.top || 0) ? p.name : (c.topName || ''), n: (c.n || 0) + (was ? 0 : 1) }, { merge: true });
+    return { night: score };
+  });
+});
+
 exports.deleteAccount = onCall({ region: REGION }, async (req) => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'login required');
   const uid = req.auth.uid;
@@ -63,6 +84,9 @@ exports.deleteAccount = onCall({ region: REGION }, async (req) => {
     const p = snap.data();
     if (p.country && (p.best || 0) > 0) {
       try { await db.doc('countries/' + p.country).update({ n: FieldValue.increment(-1) }); } catch (e) {}
+    }
+    if (p.country && (p.night || 0) > 0) {
+      try { await db.doc('lands/' + p.country).update({ n: FieldValue.increment(-1) }); } catch (e) {}
     }
     await ref.delete();
   }

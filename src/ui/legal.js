@@ -1,5 +1,6 @@
 // Privacy, About Norient and account texts, unchanged from the first POLARA. Order: tr, en, no, fr, es, it.
 export const OLD = {
+  signupBtn: ["Kaydol","Sign Up","Registrer","S'inscrire","Regístrate","Registrati"],
   privacy: ["Gizlilik Politikası","Privacy Policy","Personvern","Politique de confidentialité","Política de privacidad","Informativa sulla privacy"],
   privUpdated: ["Son güncelleme: 30 Temmuz 2026","Last updated: July 30, 2026","Sist oppdatert: 30. juli 2026","Dernière mise à jour : 30 juillet 2026","Última actualización: 30 de julio de 2026","Ultimo aggiornamento: 30 luglio 2026"],
   privH1: ["1. Kapsam ve Veri Sorumlusu","1. Scope & Data Controller","1. Omfang og behandlingsansvarlig","1. Champ d'application et responsable du traitement","1. Alcance y responsable del tratamiento","1. Ambito e titolare del trattamento"],

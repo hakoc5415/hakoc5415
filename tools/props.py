@@ -4,10 +4,11 @@ import numpy as np, struct, os, sys, math; from numba import njit, prange
 O = os.path.join(os.path.dirname(__file__), '../public/life/'); os.makedirs(O, exist_ok=True); V = lambda *a: np.array(a, float)
 WOOD, WIN, LAMP, SNOW, CLOTH, PAINT = 0, 1, 2, 3, 4, 6                                     # PAINT takes the colour of the single house
 RED, WHITE, DARK, GREY, TAR = (.34, .042, .028), (.86, .85, .82), (.045, .040, .038), (.22, .21, .20), (.085, .070, .060)
+LO = False                                                                                  # the same things again with few corners, for far away
 class M:
     def __init__(s, cell=.16): s.q = []; s.cell = cell; s.rng = np.random.default_rng(3)
     def quad(s, a, b, c, d, col, k=WOOD, cell=None):
-        a, b, c, d = (np.array(p, float) for p in (a, b, c, d)); cell = cell or s.cell; n = max(1, math.ceil(max(np.linalg.norm(b - a), np.linalg.norm(c - d)) / cell)); m = max(1, math.ceil(max(np.linalg.norm(d - a), np.linalg.norm(c - b)) / cell)); P = lambda u, v: (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v
+        a, b, c, d = (np.array(p, float) for p in (a, b, c, d)); cell = 99 if LO else cell or s.cell; n = max(1, math.ceil(max(np.linalg.norm(b - a), np.linalg.norm(c - d)) / cell)); m = max(1, math.ceil(max(np.linalg.norm(d - a), np.linalg.norm(c - b)) / cell)); P = lambda u, v: (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v
         for i in range(n):
             for j in range(m): s.q.append((P(i / n, j / m), P((i + 1) / n, j / m), P((i + 1) / n, (j + 1) / m), P(i / n, (j + 1) / m), col, k))
         return s
@@ -21,15 +22,21 @@ class M:
         if 'd' not in skip: s.quad((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), col, k, cell)
         return s
     def stick(s, a, b, r, col, n=5, r1=None, k=WOOD):
+        if LO and r < .013: return s
+        if LO: n = 3
         a, b = V(*a), V(*b); r1 = r if r1 is None else r1; d = (b - a) / np.linalg.norm(b - a); u = np.cross(d, (0, 1, 0) if abs(d[1]) < .9 else (1, 0, 0)); u /= np.linalg.norm(u); v = np.cross(d, u); R = lambda c, q, i: c + (u * math.cos(i / n * 2 * math.pi) + v * math.sin(i / n * 2 * math.pi)) * q
         for i in range(n): s.q.append((R(a, r, i), R(b, r1, i), R(b, r1, i + 1), R(a, r, i + 1), col, k))
         return s
     def ring(s, prof, col, n=14, cx=0., cz=0., k=WOOD):                                     # turned shape: [(y, r), ...]
+        if LO: n = min(n, 7)
         for (y0, r0), (y1, r1) in zip(prof, prof[1:]):
             for i in range(n): a, b = i / n * 2 * math.pi, (i + 1) / n * 2 * math.pi; s.q.append(((cx + math.cos(b) * r0, y0, cz + math.sin(b) * r0), (cx + math.cos(a) * r0, y0, cz + math.sin(a) * r0), (cx + math.cos(a) * r1, y1, cz + math.sin(a) * r1), (cx + math.cos(b) * r1, y1, cz + math.sin(b) * r1), col, k))
         return s
     def pillow(s, a, b, c, d, t, n=8, m=5, over=.0, rough=.25):
         """snow that lies on a surface: thick in the middle, round at the rim, never the same twice"""
+        if LO:
+            if t < .035: return s
+            n, m, rough = 2, 2, .1
         a, b, c, d = (np.array(p, float) for p in (a, b, c, d)); ph = s.rng.uniform(0, 6.28, 6); P = np.zeros((n + 1, m + 1, 3))
         for i in range(n + 1):
             for j in range(m + 1):
@@ -43,7 +50,7 @@ class M:
     def window(s, c, w, h, n, panes=(2, 2), frame=WHITE, f=.018, sill=True):
         """c: middle of the lower edge, n: which way it looks (axis, sign)"""
         ax, sg = n; u = V(sg, 0, 0) if ax == 'z' else V(0, 0, -sg); o = V(0, 0, sg) if ax == 'z' else V(sg, 0, 0); c = V(*c); up = V(0, 1, 0); q = lambda x0, y0, x1, y1, e, col, k: s.q.append((c + u * x0 + up * y0 + o * e, c + u * x1 + up * y0 + o * e, c + u * x1 + up * y1 + o * e, c + u * x0 + up * y1 + o * e, col, k))
-        q(-w / 2 - f, -f, w / 2 + f, h + f, .006, frame, WOOD); pw, ph = w / panes[0], h / panes[1]; b = f * .36
+        panes, sill = ((1, 1), False) if LO else (panes, sill); q(-w / 2 - f, -f, w / 2 + f, h + f, .006, frame, WOOD) if not LO else None; pw, ph = w / panes[0], h / panes[1]; b = f * .36
         for i in range(panes[0]):
             for j in range(panes[1]): q(-w / 2 + i * pw + b, j * ph + b, -w / 2 + (i + 1) * pw - b, (j + 1) * ph - b, .010, (1., .60, .24), WIN)
         if sill: lo = c + o * .004 - up * f; s.pillow(lo - u * (w / 2 + f) + o * .03, lo + u * (w / 2 + f) + o * .03, lo + u * (w / 2 + f), lo - u * (w / 2 + f), .016, 3, 2)
@@ -61,12 +68,13 @@ class M:
             for x, sx in ((x0 - over, -1), (x1 + over, 1)): a, b = V(x, yo, sg * zo), V(x, r, 0); q = (a, b, b + up, a + up); s.quad(*(q if sx * sg < 0 else (b, a, a + up, b + up)), trim)
             s.pillow(*[V(*p) + up for p in f], t, 9, 5)
         w = .022
-        for x in (x0, x1):
+        for x in (x0, x1) if not LO else ():
             for z in (-W, W): s.box(x - w, y, z - w, x + w, y + h0, z + w, trim, skip='td', cell=.3)                                                       # corner boards
         return s
     def chimney(s, x, z, y0, y1, r=.045): s.box(x - r, y0, z - r, x + r, y1, z + r, (.20, .15, .13)); s.box(x - r * 1.25, y1, z - r * 1.25, x + r * 1.25, y1 + .02, z + r * 1.25, GREY); s.pillow((x - r * 1.2, y1 + .02, z + r * 1.2), (x + r * 1.2, y1 + .02, z + r * 1.2), (x + r * 1.2, y1 + .02, z - r * 1.2), (x - r * 1.2, y1 + .02, z - r * 1.2), .05, 4, 4); return s
     def door(s, c, w, h, n, col=WHITE): ax, sg = n; u = V(sg, 0, 0) if ax == 'z' else V(0, 0, -sg); o = V(0, 0, sg) if ax == 'z' else V(sg, 0, 0); c = V(*c); up = V(0, 1, 0); q = lambda x0, y0, x1, y1, e, k, kk=WOOD: s.q.append((c + u * x0 + up * y0 + o * e, c + u * x1 + up * y0 + o * e, c + u * x1 + up * y1 + o * e, c + u * x0 + up * y1 + o * e, k, kk)); q(-w / 2 - .016, 0, w / 2 + .016, h + .016, .006, WHITE); q(-w / 2, 0, w / 2, h, .010, col); q(-w / 2 + .025, h * .58, w / 2 - .025, h * .9, .013, (1., .60, .24), WIN); return s
     def save(s, name, floor=0., ground=True):
+        name += '_lo' if LO else ''
         P = np.array([[np.array(p, float) for p in q[:4]] for q in s.q]); C = np.array([q[4] for q in s.q]); K = np.array([q[5] for q in s.q]); n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); n2 = np.cross(P[:, 2] - P[:, 0], P[:, 3] - P[:, 0]); n = n + n2; l = np.linalg.norm(n, axis=1); ok = l > 1e-9; P, C, K, n = P[ok], C[ok], K[ok], n[ok] / l[ok, None]; m = len(P)
         N = np.repeat(n[:, None], 4, 1); sn = np.nonzero(K == SNOW)[0]                       # snow is smooth, wood has edges
         if len(sn): key = np.round(P[sn].reshape(-1, 3) * 400).astype(int); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); acc = np.zeros((inv.max() + 1, 3)); np.add.at(acc, inv, np.repeat(n[sn], 4, 0)); acc /= np.linalg.norm(acc, axis=1, keepdims=True) + 1e-9; N[sn] = acc[inv].reshape(-1, 4, 3)
@@ -230,4 +238,5 @@ def post():
     m = M(.5); g = (.30, .31, .32); m.stick((0, -.2, 0), (0, .74, 0), .013, g, 6, .009); m.stick((0, .73, 0), (.15, .78, 0), .008, g, 5); m.box(.10, .765, -.022, .21, .785, .022, (1., .72, .40), LAMP, top=(g, WOOD)); m.pillow((.10, .785, .022), (.21, .785, .022), (.21, .785, -.022), (.10, .785, -.022), .02, 3, 2); m.save('post')
 if __name__ == '__main__':
     A = dict(rorbu=rorbu, house=house, naust=naust, rack=rack, church=church, light=light, boat=boat, ship=ship, bridge=bridge, lavvo=lavvo, post=post)
-    for n in sys.argv[1:] or A: A[n]()
+    for n in sys.argv[1:] or A:
+        for LO in (False, True) if n in ('rorbu', 'house', 'naust', 'church', 'light', 'boat') else (False,): A[n]()

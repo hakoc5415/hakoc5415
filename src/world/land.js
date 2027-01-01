@@ -1,17 +1,19 @@
 // The unrolled coast of one place: heights, normals, open sky and moonlight are baked (tools/land.py), the fox lights it live.
 import * as T from 'three'; import { mat, img } from './glsl.js'
 const H_W = 1024, H_H = 192
-let geo, snow, rock; const dark = new T.DataTexture(new Uint8Array(2), 1, 1, T.RGFormat, T.UnsignedByteType); dark.needsUpdate = true
+let geo, snow, rock, fine = 1.35; const dark = new T.DataTexture(new Uint8Array(2), 1, 1, T.RGFormat, T.UnsignedByteType); dark.needsUpdate = true
 const grid = (q) => {                                     // columns: close near the fox, wide apart far ahead
   const xs = []; for (let x = -72; x < 232; x += 1.6 * q) xs.push(x); for (let x = 232; x < 440; x += 3.2 * q) xs.push(x); for (let x = 440; x <= 1180; x += 6.4 * q) xs.push(x)
   const n = xs.length, R = H_H, pos = new Float32Array(n * R * 3), ix = []; let k = 0
   for (let r = 0; r < R; r++) for (let c = 0; c < n; c++) { pos[k++] = xs[c]; pos[k++] = 0; pos[k++] = r }
   for (let r = 0; r < R - 1; r++) for (let c = 0; c < n - 1; c++) { const a = r * n + c, b = a + n; ix.push(a, a + 1, b, a + 1, b + 1, b) }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setIndex(new T.BufferAttribute(new Uint32Array(ix), 1)); g.boundingSphere = new T.Sphere(new T.Vector3(), 1e6); return g }
+/** how close the columns stand: 1 is as close as the data */
+export const weave = (q) => { if (q === fine) return geo; fine = q; return geo = grid(q) }
 export const pixels = (bmp) => { const c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0); return g.getImageData(0, 0, bmp.width, bmp.height).data }
 export async function land(name, base = './', J) {
   const [hb, nt, mt] = await Promise.all([img(`${base}land/${name}.h.webp`, { raw: true }), img(`${base}land/${name}.n.webp`, { clamp: true, aniso: 8 }), img(`${base}land/${name}.m.webp`, { clamp: true })])
-  snow ||= await img(base + 'land/snow.webp', { aniso: 4 }); rock ||= await img(base + 'land/rock.webp', { aniso: 4 }); geo ||= grid(1)
+  snow ||= await img(base + 'land/snow.webp', { aniso: 4 }); rock ||= await img(base + 'land/rock.webp', { aniso: 4 }); geo ||= grid(fine)
   const px = pixels(hb), f = new Float32Array(H_W * H_H); for (let i = 0; i < f.length; i++) f[i] = J.lo + (px[i * 4] * 256 + px[i * 4 + 1]) / 65535 * (J.hi - J.lo)
   const ht = new T.DataTexture(f, H_W, H_H, T.RedFormat, T.FloatType); ht.minFilter = ht.magFilter = T.NearestFilter; ht.needsUpdate = true
   const rz = new Float32Array(J.rows.slice(0, H_H)), zt = new T.DataTexture(rz, H_H, 1, T.RedFormat, T.FloatType); zt.needsUpdate = true
@@ -30,6 +32,6 @@ export async function land(name, base = './', J) {
         if(bare<.5){ vec3 V=normalize(uEye-vP); vec2 q=vP.xz*13.; vec2 id=floor(q); float h=h2(id); vec3 m=normalize(vec3(h2(id+7.)-.5,.55,h2(id+13.)-.5)); vec3 hv=normalize(V+uMoon); float sp=pow(max(dot(m,hv),0.),220.)*step(.72,h)*smoothstep(.34,.05,length(fract(q)-.5)); vec3 fl=normalize(V+normalize(uFox+vec3(-4.,3.,0.)-vP)); float sg=pow(max(dot(m,fl),0.),160.)*step(.55,h)*smoothstep(.34,.05,length(fract(q)-.5)); float nr=smoothstep(42.,8.,dist); c+=(vec3(.9,.95,1.)*sp*mo*2.6+g*sg*7.)*nr*(1.-bare*2.); }
         if(ice>.01){ vec3 V=normalize(vP-uEye); vec2 q=vP.xz; float cr=0.; for(int k=0;k<2;k++){ float z=k==0?.11:.27; vec2 w=q*z+vec2(n2(q*z*1.7),n2(q*z*1.7+9.))*.9; vec2 i=floor(w),f=fract(w); float a=9.,b2=9.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); float d2=length(g+vec2(h2(i+g),h2(i+g+31.))-f); if(d2<a){b2=a;a=d2;} else if(d2<b2)b2=d2; } cr+=smoothstep(.045,.0,b2-a)*(k==0?.7:.35); } float dr=smoothstep(.40,.72,n2(q*vec2(.05,.09)+4.)*.7+n2(q*.31)*.3); vec3 nn=normalize(vec3((sn.r-.5)*.10,1.,(sn.g-.5)*.10)); vec3 r=reflect(V,nn); r.y=abs(r.y); float fr=.04+.96*pow(1.-clamp(-dot(nn,V),0.,1.),5.); vec3 rc=sky(r)+texture2D(uSkyA,vec2(atan(r.x,-r.z)/3.6+.5,sqrt(clamp(r.y,0.,1.)))).rgb; vec3 ic=mix(vec3(.010,.040,.055)+uHor*.20+g*.10,rc,fr)+(amb*.30+g*.5)*cr*(1.-dr); vec3 hv=normalize(uMoon-V); ic+=uMoonC*pow(max(dot(nn,hv),0.),300.)*1.2; vec3 sw=vec3(.56,.625,.72)*(amb+uMoonC*.5*moon+g); c=mix(c,mix(ic,sw,dr*.85),ice); } c=haze(c,vP); gl_FragColor=show(c,1.); }` })
   const me = new T.Mesh(geo, m); me.frustumCulled = false
-  return { J, mesh: me, height: f, rows: rz, place(x0) { m.uniforms.uX0.value = x0 }, town(t) { m.uniforms.uTown.value = t || dark }, at(x) { m.uniforms.uAt.value = Math.floor(x / 6.4) * 6.4 }, free() { ht.dispose(); nt.dispose(); mt.dispose(); m.dispose() },
+  return { J, tex: [ht, zt, nt, mt], mesh: me, height: f, rows: rz, place(x0) { m.uniforms.uX0.value = x0 }, town(t) { m.uniforms.uTown.value = t || dark }, at(x) { m.uniforms.uAt.value = Math.floor(x / 6.4) * 6.4 }, free() { ht.dispose(); nt.dispose(); mt.dispose(); m.dispose() },
     h(x, z) { let r = 0; while (r < H_H - 2 && rz[r + 1] > z) r++; const c = Math.max(0, Math.min(H_W - 2, x / J.len * H_W)), i = c | 0, u = c - i, v = Math.max(0, Math.min(1, (rz[r] - z) / (rz[r] - rz[r + 1]))); const q = (a) => f[a * H_W + i] * (1 - u) + f[a * H_W + i + 1] * u; return q(r) * (1 - v) + q(r + 1) * v } }
 }
