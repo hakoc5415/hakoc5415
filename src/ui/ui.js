@@ -23,7 +23,7 @@ const MAP = { reine: [9.38, 90.49], trollfjord: [20.33, 86.08], narvik: [35.19, 
 export class UI {
   constructor(root, game, sound, on) {
     this.root = root; this.g = game; this.snd = sound; this.on = on; this.covered = false; this.user = null; this.v = new T.Vector3(); this.say = { now: null, until: 0, next: 0 }
-    const logo = '<div class="name"><img class="rays" src="./ui/rays.webp" alt=""><img src="./ui/name.webp" alt="POLARA"></div>'
+    const logo = '<div class="name"><img src="./ui/name.svg" alt="POLARA"></div>'
     root.append(
       this.title = el('title', `${logo}<div class="go"><b></b><span class="num"></span></div><div class="top"></div><div class="extra"></div><div class="where"></div><nav class="menu"></nav>`), this.hud = el('hud', `<div class="score num"><span>0</span><i></i></div><div class="light"><i></i></div><div class="fire"><i></i></div><div class="has"></div><div class="purse num">${STAR}<span>0</span></div><button class="stop" data-do="pause"></button><div class="dim"></div><div class="plus"></div><div class="call"></div><div class="hint fade"></div>`),
       this.place = el('place', '<div><b></b><span></span></div>'), this.story = el('story', '<p></p>'), this.pauseE = el('pause', '<div></div>', 'fade veil'), this.askE = el('ask', '<div></div>'), this.restE = el('rest', '<div class="in"></div>'), this.panel = el('panel', '', 'fade panel'), this.shot = el('shot', '', 'fade'), this.dark = el('dark', '', ''))
