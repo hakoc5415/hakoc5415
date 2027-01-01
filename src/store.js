@@ -1,0 +1,7 @@
+// What stays from night to night. Kept apart from the first POLARA, whose data (aurora_*) is left as it is.
+const KEY = 'polara2'
+const fresh = () => ({ v: 2, best: 0, bestKm: 0, nights: 0, reach: 0, first: 0, tail: 'own', done: [], sum: {}, top: {}, places: {}, cards: {}, hints: {}, story: false, sent: 0, set: { music: true, sound: true, buzz: true, picture: 'auto', lang: '' } })
+const read = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.v === 2) { const f = fresh(); return { ...f, ...d, set: { ...f.set, ...d.set } } } } catch { /* a broken or closed store: start fresh */ } return fresh() }
+export const D = read()
+export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(D)) } catch { D.cards = Object.fromEntries(Object.entries(D.cards).slice(-3)); try { localStorage.setItem(KEY, JSON.stringify(D)) } catch { /* no room at all: the game goes on */ } } }
+export const firstLang = () => { if (D.set.lang) return D.set.lang; let old = ''; try { old = (localStorage.getItem('aurora_lang') || '').replace(/"/g, '') } catch { /* closed */ } const ok = ['tr', 'en', 'no', 'fr', 'es', 'it']; if (ok.includes(old)) return old; for (const l of navigator.languages || [navigator.language || 'en']) { const s = l.slice(0, 2).toLowerCase(); if (ok.includes(s)) return s; if (s === 'nb' || s === 'nn') return 'no' } return 'en' }

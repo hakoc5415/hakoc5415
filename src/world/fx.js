@@ -35,7 +35,7 @@ export function spray() {
   return { mesh: m, px, flush() { p.needsUpdate = v.needsUpdate = c.needsUpdate = true },
     run(x, y, sl, vx, n, lit) { for (let k = 0; k < n; k++) { const b = Math.random() < .28; put(x - 1.6 + R(1.4), y - 1.15 + Math.random() * .2, R(.7), vx * (.50 + Math.random() * .3), 3 + Math.random() * 7 + sl * 6, R(5), 9, .5 + Math.random() * .6, b ? .9 + Math.random() * 1.1 : .05 + Math.random() * .09, Math.random() < lit ? 1 : 0) } },
     burst(x, y, vx, how) { const n = how ? 46 : 90; for (let k = 0; k < n; k++) { const a = Math.random() * Math.PI, f = (how ? 7 : 12) * (.4 + Math.random()); put(x + R(1), y - 1.0, R(.9), vx * .42 + Math.cos(a) * f, Math.sin(a) * f * 1.05, R(8), 12, .6 + Math.random() * .7, Math.random() < .35 ? 1. + Math.random() * 1.7 : .05 + Math.random() * .11, 0) } },
-    splash(x, vx) { for (let k = 0; k < 80; k++) { const f = 6 + Math.random() * 13; put(x + R(1.4), .2, R(1.2), vx * .3 + R(6), f, R(6), 24, .7 + Math.random() * .5, Math.random() < .2 ? 1.3 : .06 + Math.random() * .12, Math.random() < .3 ? 1 : 0) } },
+    splash(x, vx, z = 0) { const big = z ? 1.7 : 1; for (let k = 0; k < 80 * big; k++) { const f = (6 + Math.random() * 13) * big; put(x + R(1.4 * big), .2, z + R(1.2 * big), vx * .3 + R(6), f, R(6), 24, .7 + Math.random() * .5, Math.random() < .2 ? 1.3 : .06 + Math.random() * .12, Math.random() < .3 ? 1 : 0) } },
     stars(x, y, vx, n) { for (let k = 0; k < n; k++) { const a = Math.random() * 6.283, f = 2 + Math.random() * 8; put(x, y, R(.5), vx * .9 + Math.cos(a) * f, Math.sin(a) * f, R(6), 2, .3 + Math.random() * .5, .04 + Math.random() * .07, 1) } } }
 }
 export function dust() {                                   // diamond dust: it is that cold

@@ -1,9 +1,39 @@
-import { Game } from './game.js'; import { U } from './world/glsl.js'; import { PLACES } from './journey.js'; import { S } from './world/stage.js'
-const Q = new URLSearchParams(location.search), g = new Game(document.getElementById('c')); const first = Math.max(0, PLACES.findIndex((p) => p.id === Q.get('p')))
-const size = () => g.st.size(innerWidth, innerHeight, +(Q.get('dpr') || Math.min(devicePixelRatio, 2)))
-await g.load('./', first); size(); addEventListener('resize', size); g.onevent = null
-addEventListener('pointerdown', () => g.press(true)); addEventListener('pointerup', () => g.press(false)); addEventListener('pointercancel', () => g.press(false))
-const pilot = () => { const n = g.night, s = n.s, p = n.parts.get(Math.max(0, n.k)).path; let i = 0, a = 0, b = p.length / 2 - 1; while (a < b) { const m = (a + b) >> 1; p[m * 2] < s.x + 6 ? a = m + 1 : b = m } i = a * 2; g.hold = p[i + 1] > s.y + s.vy * .16; n.light = Math.max(n.light, +(Q.get('light') || .5)) }
-window.P = { g, U, S, PLACES, /** a close look at one thing */ near(x, y, z, dist, yaw = 0, pitch = 8, fov = 30) { const c = g.st.cam, a = yaw * Math.PI / 180, b = pitch * Math.PI / 180; c.fov = fov; c.updateProjectionMatrix(); c.position.set(x + Math.sin(a) * Math.cos(b) * dist, y + Math.sin(b) * dist, z + Math.cos(a) * Math.cos(b) * dist); c.lookAt(x, y, z); c.updateMatrixWorld(); U.uEye.value.copy(c.position); U.uFox.value.x = Math.max(U.uFox.value.x, x - 8); g.draw(true); g.draw(true) }, find(kind, i = 0) { let r = null; g.st.life.group.traverse((m) => { if (m.userData.kind === kind && !r) { const a = m.geometry.attributes.iP; r = [a.getX(i), a.getY(i), a.getZ(i)] } }); return r }, jump(x) { const s = g.night.s; if (g.mode === 'title') g.go(); g.sit = 0; g.runT = 9; s.x = x; s.y = Math.max(0, g.way.y(x)) + 14; s.vx = 28; s.vy = 0; s.on = false; g.held = false; g.night.k = g.way.seg(x); g.night.need(g.night.k); g.night.hx = g.night.cx = 0; g.shown = -1; g.st.rib.clear(x, s.y); g.st.q = null; g.cut = true }, async ready() { await Promise.all([...g.st.lands.values()]) }, go(sec) { for (let i = 0; i < sec * 30; i++) { if (g.mode === 'run' && Q.has('auto')) pilot(); g.step(1 / 30) } g.draw(true); g.draw(true) }, cam(yaw, pitch, fov = 60) { const st = g.st, y = yaw * Math.PI / 180, q = pitch * Math.PI / 180; st.cam.fov = fov; st.cam.updateProjectionMatrix(); st.cam.lookAt(st.cam.position.x + Math.sin(y) * Math.cos(q), st.cam.position.y + Math.sin(q), st.cam.position.z - Math.cos(y) * Math.cos(q)); st.cam.updateMatrixWorld(); g.draw(true); g.draw(true) } }
-if (Q.has('x')) { await window.P.ready(); window.P.jump(+Q.get('x')) }
-if (!Q.has('still')) { let last = 0; const loop = (n) => { const dt = Math.min(.05, (n - last) / 1000 || .016); last = n; if (Q.has('auto') && g.mode === 'run') pilot(); g.step(dt); g.draw(); requestAnimationFrame(loop) }; requestAnimationFrame(loop) } window.ready = true
+// Starts the game, keeps its clock, and keeps it smooth: the picture gets a little coarser before it ever gets slow.
+import { Game } from './game.js'
+import { UI } from './ui/ui.js'
+import { Sound } from './sound.js'
+import { D, firstLang } from './store.js'
+import { setLang, t } from './ui/text.js'
+
+const canvas = document.getElementById('c'), root = document.getElementById('ui'), load = document.getElementById('load')
+setLang(firstLang()); D.first = Math.min(D.first, D.reach)
+const progress = (p) => load.style.setProperty('--p', Math.round(p * 100) + '%')
+
+// the picture: how fine it may be, and how fine it is
+const STEPS = [1, .86, .74, .63, .54, .46]; let step = 0, game
+const size = () => { const full = D.set.picture === 'high' ? 2.5 : D.set.picture === 'light' ? 1.15 : 2, most = Math.sqrt((D.set.picture === 'high' ? 3.4e6 : 2.1e6) / (innerWidth * innerHeight)); game.st.size(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, full, most) * (D.set.picture === 'auto' ? STEPS[step] : 1)) }
+
+async function start() {
+  let ui; const sound = new Sound('./', D.set)
+  game = new Game(canvas, (...a) => sound.hear(...a), (...a) => ui && ui.tell(...a))
+  ui = new UI(root, game, sound, { picture: () => { step = 0; size() } }); if (import.meta.env.DEV) window.P = { game, ui, sound, D }
+  await game.load('./', D.first, progress); ui.wear(); size()
+  addEventListener('resize', size)
+
+  // one finger, or one key
+  let finger = null; const down = (e) => { sound.wake(); if (e.target !== canvas && !e.target.closest?.('#story')) return; if (finger !== null) return; finger = e.pointerId; ui.press(true) }, up = (e) => { if (e.pointerId === finger) { finger = null; ui.press(false) } }
+  addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('contextmenu', (e) => e.preventDefault())
+  const KEY = new Set(['Space', 'ArrowUp', 'KeyW', 'Enter']); addEventListener('keydown', (e) => { if (e.code === 'Escape') return game.mode === 'run' ? game.pause(true) : game.pause(false); if (!KEY.has(e.code) || e.repeat || /INPUT|SELECT|BUTTON/.test(document.activeElement?.tagName)) return; e.preventDefault(); sound.wake(); ui.press(true) }); addEventListener('keyup', (e) => { if (KEY.has(e.code)) ui.press(false) })
+  const leave = () => { ui.press(false); finger = null; game.pause(true); sound.hush(true) }; document.addEventListener('visibilitychange', () => document.hidden ? leave() : game.mode !== 'pause' && sound.hush(false)); addEventListener('pagehide', leave)
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); leave() }); canvas.addEventListener('webglcontextrestored', () => location.reload())
+
+  ui.home(); load.classList.add('off'); setTimeout(() => load.remove(), 950); ui.restore()
+  let last = performance.now(), slow = 0, n = 0, sum = 0
+  const loop = (now) => {
+    requestAnimationFrame(loop); const real = (now - last) / 1000; last = now; if (document.hidden) return; const dt = Math.min(.05, Math.max(.001, real))
+    if (!ui.covered) { game.step(dt); game.draw() } ui.frame(dt); sound.frame(dt, game, ui.covered)
+    // measured in the run only, over forty pictures; single hiccups do not count
+    if (D.set.picture === 'auto' && game.mode === 'run' && !ui.covered) { sum += Math.min(real, .1); if (++n === 40) { const ms = sum / n * 1000; sum = n = 0; slow = ms > 21 ? slow + 1 : 0; if (slow >= 2 && step < STEPS.length - 1) { step++; slow = 0; size() } } } }
+  requestAnimationFrame(loop); window.ready = true }
+
+start().catch((e) => { console.error(e); load.querySelector('p').textContent = /webgl|context/i.test(String(e)) ? t('noGl') : t('errNet'); window.failed = String(e.stack || e) })

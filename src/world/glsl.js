@@ -4,11 +4,11 @@ export const RIB = 512                                   // the way just flown, 
 export const U = {
   uTime: { value: 0 }, uFox: { value: new T.Vector3() }, uGlow: { value: 1 }, uRib: { value: null }, uMoon: { value: new T.Vector3(-.55, .42, .62).normalize() }, uEye: { value: new T.Vector3() },
   uZen: { value: new T.Color(.0045, .014, .052) }, uHor: { value: new T.Color(.060, .122, .235) }, uWarm: { value: new T.Color(.40, .17, .15) }, uWarmDir: { value: new T.Vector3(.8, 0, -.6).normalize() }, uMoonC: { value: new T.Color(.70, .80, 1.0) }, uHaze: { value: .00115 },
-  uA1: { value: new T.Color(.10, 1., .42) }, uA2: { value: new T.Color(.62, .12, .55) }, uA3: { value: new T.Color(.85, .10, .22) }, uSkyA: { value: null }, uSkyK: { value: .5 }, uExp: { value: 1 }, uRidge: { value: null }
+  uA1: { value: new T.Color(.10, 1., .42) }, uA2: { value: new T.Color(.62, .12, .55) }, uA3: { value: new T.Color(.85, .10, .22) }, uS1: { value: new T.Color(.10, 1., .42) }, uS2: { value: new T.Color(.62, .12, .55) }, uS3: { value: new T.Color(.85, .10, .22) }, uSkyA: { value: null }, uSkyK: { value: .5 }, uExp: { value: 1 }, uRidge: { value: null }
 }
 export const HEAD = /* glsl */`
 precision highp float; precision highp sampler2D;
-uniform float uTime, uGlow, uHaze, uSkyK, uExp; uniform vec3 uFox, uMoon, uEye, uZen, uHor, uWarm, uWarmDir, uMoonC, uA1, uA2, uA3; uniform sampler2D uRib, uSkyA;
+uniform float uTime, uGlow, uHaze, uSkyK, uExp; uniform vec3 uFox, uMoon, uEye, uZen, uHor, uWarm, uWarmDir, uMoonC, uA1, uA2, uA3, uS1, uS2, uS3; uniform sampler2D uRib, uSkyA;
 #define PI 3.14159265
 float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
 float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }

@@ -9,7 +9,7 @@ const PAINT = [[.36, .045, .030], [.36, .045, .030], [.40, .052, .034], [.42, .2
 const MAP_W = 1024, MAP_H = 128, MAP_Z0 = -3, MAP_DZ = 96                                                                                    // where lamps and windows light the snow of a place
 
 const LIT = /* glsl */`
-vec3 lit(vec3 al,vec3 n,vec3 p,float ao){ float mo=clamp(dot(n,uMoon)*.85+.15,0.,1.)*smoothstep(.05,.6,ao); vec3 amb=mix(uHor*.85,uZen*3.+uHor*.42,.5+.5*n.y)*(.10+.90*ao)+uWarm*.20*ao*clamp(dot(n,uWarmDir),0.,1.)+uA1*uSkyK*.05*ao*(.4+.6*n.y); return al*(amb+uMoonC*mo*.62+glow(p,n,.4)*(.25+.75*ao)); }
+vec3 lit(vec3 al,vec3 n,vec3 p,float ao){ float mo=clamp(dot(n,uMoon)*.85+.15,0.,1.)*smoothstep(.05,.6,ao); vec3 amb=mix(uHor*.85,uZen*3.+uHor*.42,.5+.5*n.y)*(.10+.90*ao)+uWarm*.20*ao*clamp(dot(n,uWarmDir),0.,1.)+uS1*uSkyK*.05*ao*(.4+.6*n.y); return al*(amb+uMoonC*mo*.62+glow(p,n,.4)*(.25+.75*ao)); }
 float wake(float x,float r){ return smoothstep(0.,1.,(uFox.x-x+25.-20.*r)*.22); }`
 
 const still = (wind) => mat({
@@ -110,7 +110,7 @@ export async function life(base, blow) {
       small(lamps, M.halo, 20); if (!ice) small(lamps.filter((l) => l.wet), M.streak, 4); if (chim.length) g.add(mesh(inst(bb, chim.length / 4, { iP: new Float32Array(chim) }), M.smoke, 21)); if (beams.length) g.add(mesh(inst(ray, 2, { iP: new Float32Array(beams) }), M.beam, 20))
       const herds = (P.deer || []).map((x) => { const n = 90, a = new Float32Array(n * 4), q = new Float32Array(n * 4), B = []; for (let i = 0; i < n; i++) { const c = Math.floor(r() * 7), bx = x0 + x + (c - 3) * 9 + (r() + r() - 1) * 9, bz = -(3.9 + (c * 5 % 7) * 1.5 + r() * 3.2); B.push({ x: bx, z: bz, v: 0, top: 9.5 + r() * 4, ph: r() * 6.28, s: .56 + r() * .15, d: r(), a: (r() - .5) * 2.4 + (r() < .4 ? 3.14 : 0), wait: r() * .7 }) } const hg = inst(deer, n, { iP: a, iQ: q }); hg.attributes.iP.setUsage(T.DynamicDrawUsage); hg.attributes.iQ.setUsage(T.DynamicDrawUsage); const m = mesh(hg, M.herd); m.userData.kind = 'deer'; g.add(m); return { iP: hg.attributes.iP, iQ: hg.attributes.iQ, B, x: x0 + x, H, first: true } })
       const map = new T.DataTexture(light, MAP_W, MAP_H, T.RGFormat, T.UnsignedByteType); map.minFilter = map.magFilter = T.LinearFilter; map.needsUpdate = true; land.town(map); group.add(g)
-      live.set(key, { g, land, map, herds, x0, whales: (P.whales || []).map((x) => ({ x: x0 + x })), birds: (P.birds || []).map((x) => ({ x: x0 + x, y: Math.max(0, H(x0 + x, -4.2)) })) })
+      live.set(key, { g, land, map, herds, x0, whales: (P.whales || []).map((x) => ({ x: x0 + x, done: U.uFox.value.x > x0 + x })), birds: (P.birds || []).map((x) => ({ x: x0 + x, done: U.uFox.value.x > x0 + x, y: Math.max(0, H(x0 + x, -4.2)) })) })
     },
     drop(key) { const l = live.get(key); if (!l) return; group.remove(l.g); l.g.traverse((m) => m.isMesh && m.geometry.dispose()); l.land.town(null); l.map.dispose(); live.delete(key) },
     /** s: the fox; tell(what, x): something happened */

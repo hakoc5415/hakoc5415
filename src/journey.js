@@ -10,3 +10,11 @@ export const PLACES = [
   { id: 'nordkapp', life: { seed: 7, village: [{ x: 365, w: 130, n: 14, huts: 9, racks: 5 }, { x: 1255, w: 130, n: 14, huts: 9, church: 1, racks: 5 }], boats: 6, tower: 985, whales: [520, 1420], birds: [770, 1120] }, name: 'Nordkapp', land: 'Magerøya', lat: 71.17, lon: 25.78, heading: 282, lst: 7, zen: [.0014, .0032, .0085], hor: [.014, .024, .036], warm: [.03, .028, .040], from: [.1, 0, -1], moon: [.60, .72, .88], a: [[.20, 1, .34], [1, .10, .35], [1.1, .06, .10]], haze: .0030, sky: 1.15, fall: 1, blow: 1, exp: 1.2, bpm: 108 },
   { id: 'svalbard', life: { seed: 8, ice: 1, awake: .3, village: [{ x: 345, w: 150, n: 28, h: 9, rows: 6, church: 1 }, { x: 545, w: 110, n: 16, h: 9 }, { x: 1120, w: 130, n: 14, h: 8 }], deer: [800], birds: [680, 1300] }, name: 'Svalbard', land: 'Spitsbergen', lat: 78.19, lon: 15.12, heading: 228, lst: 9, zen: [.0012, .0026, .012], hor: [.010, .022, .050], warm: [.03, .03, .08], from: [-.5, 0, -.9], moon: [.80, .90, 1.16], a: [[.16, .62, 1], [.62, .20, 1], [.95, .14, .60]], haze: .0010, sky: 1.25, fall: .05, blow: .05, exp: 1.18, bpm: 108 }
 ]
+// Tails: light of the sky, by its wavelength. at: tasks done before it opens; css: how it looks in the notebook
+export const TAILS = [
+  { id: 'own', k: 'tOwn', at: 0, a: null, css: ['#7af0b4', '#9a6fd8', '#58b8f0'] },
+  { id: 'blue', k: 'tBlue', at: 3, a: [[.22, .42, 1.15], [.55, .14, .95], [.75, .18, .80]], css: ['#6f8dff', '#8a5cf0'] },
+  { id: 'red', k: 'tRed', at: 8, a: [[1.05, .17, .20], [.90, .10, .38], [.55, .08, .30]], css: ['#ff6a66', '#d83a62'] },
+  { id: 'steve', k: 'tSteve', at: 14, a: [[.86, .46, 1.02], [.95, .30, .60], [.42, .80, .50]], css: ['#dba4f5', '#f08fc0'] },
+  { id: 'moon', k: 'tMoon', at: 20, a: [[.74, .86, 1.02], [.95, .62, .44], [.40, .58, .95]], css: ['#e8f0fb', '#ffc9a6', '#9cc4ff'] }
+]
