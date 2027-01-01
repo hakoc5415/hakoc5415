@@ -1,6 +1,7 @@
 // Everything the game says, in six languages: tr, en, no, fr, es, it.
 import { OLD } from './legal.js'
 import { MORE } from './more.js'
+import { NORIENT } from './norient.js'
 import { RANKS, FROM } from './ranks.js'
 export const LANGS = [['tr', 'Türkçe'], ['en', 'English'], ['no', 'Norsk'], ['fr', 'Français'], ['es', 'Español'], ['it', 'Italiano']]
 const S = {
@@ -86,8 +87,8 @@ let at = 1, tag = 'en'
 export const LOC = ['tr-TR', 'en-GB', 'nb-NO', 'fr-FR', 'es-ES', 'it-IT']
 export const setLang = (id) => { at = Math.max(0, LANGS.findIndex((l) => l[0] === id)); tag = LANGS[at][0]; document.documentElement.lang = tag === 'no' ? 'nb' : tag }
 export const lang = () => tag, loc = () => LOC[at]
-export const t = (k, o) => { let s = (S[k] || MORE[k] || OLD[k] || [k])[at] ?? k; if (o) for (const q in o) s = s.replace('{' + q + '}', o[q]); return s }
+export const t = (k, o) => { let s = (S[k] || MORE[k] || NORIENT[k] || OLD[k] || [k])[at] ?? k; if (o) for (const q in o) s = s.replace('{' + q + '}', o[q]); return s }
 export const num = (n, d = 0) => new Intl.NumberFormat(loc(), { maximumFractionDigits: d, minimumFractionDigits: d, useGrouping: 'always' }).format(n)
 /** rank by all points made so far: its number, its name, the next one and how far it is */
 export const rankOf = (xp) => { let i = 0; while (i < FROM.length - 1 && xp >= FROM[i + 1]) i++; const top = i === FROM.length - 1; return { i, name: RANKS[i][at], next: top ? '' : RANKS[i + 1][at], left: top ? 0 : FROM[i + 1] - xp, part: top ? 1 : (xp - FROM[i]) / (FROM[i + 1] - FROM[i]) } }
-export const keys = () => [...Object.keys(S), ...Object.keys(MORE)]; export const raw = { ...S, ...MORE }
+export const keys = () => [...Object.keys(S), ...Object.keys(MORE), ...Object.keys(NORIENT)]; export const raw = { ...S, ...MORE, ...NORIENT }
