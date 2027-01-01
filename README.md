@@ -26,7 +26,8 @@ node test/pilots.mjs                     # yapay oyuncular: beş ustalık düzey
 npx vite preview --port 5300 &           # aşağıdakiler playwright ister
 node test/play.mjs night                 # derlenmiş oyunu baştan sona oynar
 node test/play.mjs rooms                 # bütün sayfaları açar
-node test/play.mjs meta                  # hediye, tilki, güç, günün gecesi, ikinci şans
+node test/play.mjs meta                  # hediye, tilki, güç, günün gecesi
+node test/play.mjs again                 # ışık söner, ikinci şans
 ```
 
 ## Nerede ne var
